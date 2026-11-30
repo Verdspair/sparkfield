@@ -26,6 +26,96 @@ function createFakeAudioParam(initialValue = 0) {
   return param;
 }
 
+function mockWebAudio() {
+  const createdGains: Array<{ gain: ReturnType<typeof createFakeAudioParam>; connect: ReturnType<typeof vi.fn>; disconnect: ReturnType<typeof vi.fn> }> = [];
+  const createdFilters: Array<{ type: string; Q: ReturnType<typeof createFakeAudioParam>; frequency: ReturnType<typeof createFakeAudioParam>; connect: ReturnType<typeof vi.fn> }> = [];
+  const createdSources: Array<{ buffer: unknown; loop: boolean; playbackRate: ReturnType<typeof createFakeAudioParam>; connect: ReturnType<typeof vi.fn>; disconnect: ReturnType<typeof vi.fn>; start: ReturnType<typeof vi.fn>; stop: ReturnType<typeof vi.fn>; onended: (() => void) | null }> = [];
+
+  function MockAudioContext() {
+    return {
+      state: 'running',
+      currentTime: 10,
+      destination: {},
+      resume: vi.fn().mockResolvedValue(undefined),
+      close: vi.fn().mockResolvedValue(undefined),
+      decodeAudioData: vi.fn(async (bytes: ArrayBuffer) => {
+        const url = urlsByBytes.get(bytes);
+        if (url && decodeFailures.has(url)) throw new Error('decode failed');
+        return { duration: 4, url };
+      }),
+      createDynamicsCompressor: () => ({
+        threshold: createFakeAudioParam(-12),
+        knee: createFakeAudioParam(18),
+        ratio: createFakeAudioParam(4),
+        attack: createFakeAudioParam(0.005),
+        release: createFakeAudioParam(0.15),
+        connect: vi.fn(),
+      }),
+      createGain: () => {
+        const g = {
+          gain: createFakeAudioParam(1),
+          connect: vi.fn(),
+          disconnect: vi.fn(),
+        };
+        createdGains.push(g);
+        return g;
+      },
+      createBiquadFilter: () => {
+        const f = {
+          type: 'lowpass',
+          Q: createFakeAudioParam(0.7),
+          frequency: createFakeAudioParam(20000),
+          connect: vi.fn(),
+        };
+        createdFilters.push(f);
+        return f;
+      },
+      createBufferSource: () => {
+        const s = {
+          buffer: null,
+          loop: false,
+          playbackRate: createFakeAudioParam(1),
+          connect: vi.fn(),
+          disconnect: vi.fn(),
+          start: vi.fn(),
+          stop: vi.fn(),
+          onended: null as (() => void) | null,
+        };
+        createdSources.push(s);
+        return s;
+      },
+    };
+  }
+
+  const urlsByBytes = new Map<ArrayBuffer, string>();
+  const missing = new Set<string>();
+  const decodeFailures = new Set<string>();
+  const deferred = new Map<string, Promise<void>>();
+  const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+    const pause = deferred.get(url);
+    if (pause && init?.signal) {
+      const signal = init.signal;
+      await new Promise<void>((resolve, reject) => {
+        const abort = () => reject(new DOMException('aborted', 'AbortError'));
+        if (signal.aborted) { abort(); return; }
+        signal.addEventListener('abort', abort, { once: true });
+        void pause.then(() => {
+          signal.removeEventListener('abort', abort);
+          resolve();
+        }, reject);
+      });
+    } else if (pause) {
+      await pause;
+    }
+    const bytes = new ArrayBuffer(8);
+    urlsByBytes.set(bytes, url);
+    return { ok: !missing.has(url), arrayBuffer: async () => bytes };
+  });
+  vi.stubGlobal('window', { AudioContext: MockAudioContext });
+  vi.stubGlobal('fetch', fetchMock);
+  return { createdGains, createdFilters, createdSources, missing, decodeFailures, deferred, fetchMock };
+}
+
 describe('WebAudioEngine & adaptive audio contracts', () => {
   afterEach(() => {
     vi.restoreAllMocks();
@@ -123,72 +213,7 @@ describe('WebAudioEngine & adaptive audio contracts', () => {
   });
 
   it('drives Web Audio bus, focus lowpass ducking, crossfade, and hit cooldown with mocked AudioContext', async () => {
-    const createdGains: Array<{ gain: ReturnType<typeof createFakeAudioParam>; connect: ReturnType<typeof vi.fn>; disconnect: ReturnType<typeof vi.fn> }> = [];
-    const createdFilters: Array<{ type: string; Q: ReturnType<typeof createFakeAudioParam>; frequency: ReturnType<typeof createFakeAudioParam>; connect: ReturnType<typeof vi.fn> }> = [];
-    const createdSources: Array<{ buffer: unknown; loop: boolean; playbackRate: ReturnType<typeof createFakeAudioParam>; connect: ReturnType<typeof vi.fn>; disconnect: ReturnType<typeof vi.fn>; start: ReturnType<typeof vi.fn>; stop: ReturnType<typeof vi.fn>; onended: (() => void) | null }> = [];
-
-    function MockAudioContext() {
-      return {
-        state: 'running',
-        currentTime: 10,
-        destination: {},
-        resume: vi.fn().mockResolvedValue(undefined),
-        close: vi.fn().mockResolvedValue(undefined),
-        decodeAudioData: vi.fn().mockResolvedValue({ duration: 4 }),
-        createDynamicsCompressor: () => ({
-          threshold: createFakeAudioParam(-12),
-          knee: createFakeAudioParam(18),
-          ratio: createFakeAudioParam(4),
-          attack: createFakeAudioParam(0.005),
-          release: createFakeAudioParam(0.15),
-          connect: vi.fn(),
-        }),
-        createGain: () => {
-          const g = {
-            gain: createFakeAudioParam(1),
-            connect: vi.fn(),
-            disconnect: vi.fn(),
-          };
-          createdGains.push(g);
-          return g;
-        },
-        createBiquadFilter: () => {
-          const f = {
-            type: 'lowpass',
-            Q: createFakeAudioParam(0.7),
-            frequency: createFakeAudioParam(20000),
-            connect: vi.fn(),
-          };
-          createdFilters.push(f);
-          return f;
-        },
-        createBufferSource: () => {
-          const s = {
-            buffer: null,
-            loop: false,
-            playbackRate: createFakeAudioParam(1),
-            connect: vi.fn(),
-            disconnect: vi.fn(),
-            start: vi.fn(),
-            stop: vi.fn(),
-            onended: null as (() => void) | null,
-          };
-          createdSources.push(s);
-          return s;
-        },
-      };
-    }
-
-    vi.stubGlobal('window', {
-      AudioContext: MockAudioContext,
-    });
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockResolvedValue({
-        ok: true,
-        arrayBuffer: async () => new ArrayBuffer(8),
-      }),
-    );
+    const { createdGains, createdFilters, createdSources } = mockWebAudio();
 
     const engine = new WebAudioEngine();
     engine.onBgmContext({ scene: 'match', roundIndex: 1, totalRounds: 8, phase: 'strategy' });
@@ -209,6 +234,130 @@ describe('WebAudioEngine & adaptive audio contracts', () => {
     engine.onCombatHit({ damageType: 'physical' });
     await vi.waitFor(() => expect(createdSources.length).toBe(beforeSfx + 1));
 
+    engine.dispose();
+  });
+
+  it('loads dedicated clips only on their attack and cast events and plays the decoded URLs', async () => {
+    const { createdSources, fetchMock } = mockWebAudio();
+    const engine = new WebAudioEngine();
+    const bus = new AudioEventBus();
+    bus.setAdapter(engine);
+    await engine.unlock();
+    expect(fetchMock.mock.calls.map(([url]) => url).some((url) => url.startsWith('/audio/sfx/units/'))).toBe(false);
+
+    bus.emit('onUnitAttack', { unitId: 'S01', attackerInstanceId: 'a' });
+    bus.emit('onUnitAttack', { unitId: 'S01', attackerInstanceId: 'b' });
+    bus.emit('onUnitAttack', { unitId: 'S29', attackerInstanceId: 'c', range: 4 });
+    bus.emit('onSkillCast', { unitId: 's36', casterInstanceId: 'd' });
+    await vi.waitFor(() => expect(createdSources.filter((source) => !source.loop)).toHaveLength(3));
+    const urls = [
+      '/audio/sfx/units/sfx_u_s01_atk.mp3',
+      '/audio/sfx/units/sfx_u_s29_atk.mp3',
+      '/audio/sfx/units/sfx_u_s36_cast.mp3',
+    ];
+    expect(fetchMock.mock.calls.map(([url]) => url).filter((url) => url.startsWith('/audio/sfx/units/'))).toEqual(urls);
+    expect(createdSources.filter((source) => !source.loop).map((source) => source.buffer)).toEqual(
+      urls.map((url) => expect.objectContaining({ url })),
+    );
+    engine.dispose();
+  });
+
+  it('plays exactly one generic voice for invalid IDs, missing clips, and decode failures', async () => {
+    const { createdSources, missing, decodeFailures, fetchMock } = mockWebAudio();
+    let clock = 1000;
+    vi.spyOn(performance, 'now').mockImplementation(() => clock);
+    const engine = new WebAudioEngine();
+    const missingAttack = '/audio/sfx/units/sfx_u_s35_atk.mp3';
+    const corruptCast = '/audio/sfx/units/sfx_u_s12_cast.mp3';
+    missing.add(missingAttack);
+    decodeFailures.add(corruptCast);
+    engine.onUnitAttack({ unitId: 'S35', attackerInstanceId: 'a' });
+    engine.onSkillCast({ unitId: 'S12', casterInstanceId: 'b' });
+    await vi.waitFor(() => expect(createdSources).toHaveLength(2));
+    expect(createdSources.map((source) => source.buffer)).toEqual(expect.arrayContaining([
+      expect.objectContaining({ url: SFX_PATHS.hit_phys }),
+      expect.objectContaining({ url: SFX_PATHS.skill_cast }),
+    ]));
+    expect(fetchMock).toHaveBeenCalledWith(missingAttack, { signal: expect.any(AbortSignal) });
+    expect(fetchMock).toHaveBeenCalledWith(corruptCast, { signal: expect.any(AbortSignal) });
+
+    clock += 1000;
+    engine.onUnitAttack({ unitId: 'S35', attackerInstanceId: 'a' });
+    engine.onSkillCast({ unitId: '../S12', casterInstanceId: 'b' });
+    await vi.waitFor(() => expect(createdSources).toHaveLength(4));
+    expect(fetchMock.mock.calls.map(([url]) => url).sort()).toEqual([
+      missingAttack,
+      corruptCast,
+      SFX_PATHS.hit_phys,
+      SFX_PATHS.skill_cast,
+    ].sort());
+    engine.dispose();
+  });
+
+  it('starts a warm fallback for a slow cold load and caches the late clip without double playing', async () => {
+    const { createdSources, deferred, fetchMock } = mockWebAudio();
+    let clock = 1000;
+    vi.spyOn(performance, 'now').mockImplementation(() => clock);
+    let release!: () => void;
+    const attackUrl = '/audio/sfx/units/sfx_u_s09_atk.mp3';
+    deferred.set(attackUrl, new Promise<void>((resolve) => { release = resolve; }));
+    const engine = new WebAudioEngine();
+    await engine.unlock();
+    engine.onUnitAttack({ unitId: 'S09', attackerInstanceId: 'a' });
+    await vi.waitFor(() => expect(createdSources.filter((source) => !source.loop)).toHaveLength(1));
+    const oneShot = () => createdSources.filter((source) => !source.loop);
+    expect(oneShot()[0]?.buffer).toMatchObject({ url: SFX_PATHS.hit_phys });
+    release();
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    expect(oneShot()).toHaveLength(1);
+    clock += 1000;
+    engine.onUnitAttack({ unitId: 'S09', attackerInstanceId: 'a' });
+    await vi.waitFor(() => expect(oneShot()).toHaveLength(2));
+    expect(oneShot()[1]?.buffer).toMatchObject({ url: attackUrl });
+    expect(fetchMock.mock.calls.map(([url]) => url).filter((url) => url === attackUrl)).toHaveLength(1);
+    engine.dispose();
+  });
+
+  it('bounds concurrent cold unit loads and aborts them on disposal', async () => {
+    const { createdSources, deferred, fetchMock } = mockWebAudio();
+    const engine = new WebAudioEngine();
+    const hold = new Promise<void>(() => {});
+    for (let n = 1; n <= 10; n += 1) {
+      const id = `s${String(n).padStart(2, '0')}`;
+      deferred.set(`/audio/sfx/units/sfx_u_${id}_atk.mp3`, hold);
+      engine.onUnitAttack({ unitId: id, attackerInstanceId: `unit-${n}` });
+    }
+    await vi.waitFor(() => expect(createdSources).toHaveLength(1));
+    expect(createdSources[0]?.buffer).toMatchObject({ url: SFX_PATHS.hit_phys });
+    const pending = fetchMock.mock.calls.filter(([url]) => url.startsWith('/audio/sfx/units/'));
+    expect(pending).toHaveLength(8);
+    expect(pending.every(([, init]) => init?.signal && !init.signal.aborted)).toBe(true);
+    engine.dispose();
+    expect(pending.every(([, init]) => init?.signal?.aborted)).toBe(true);
+  });
+
+  it('refreshes touched clips and evicts the least recently used decoded unit clip', async () => {
+    const { createdSources, fetchMock } = mockWebAudio();
+    let clock = 1000;
+    vi.spyOn(performance, 'now').mockImplementation(() => clock);
+    const engine = new WebAudioEngine();
+    async function attack(n: number) {
+      const expected = createdSources.length + 1;
+      clock += 250;
+      engine.onUnitAttack({ unitId: `S${String(n).padStart(2, '0')}`, attackerInstanceId: `unit-${n}` });
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
+      expect(createdSources).toHaveLength(expected);
+      createdSources.at(-1)?.onended?.();
+    }
+    for (let n = 1; n <= 24; n += 1) await attack(n);
+    await attack(1);
+    await attack(25);
+    await attack(1);
+    await attack(2);
+    const calls = fetchMock.mock.calls.map(([url]) => url);
+    expect(calls.filter((url) => url.endsWith('s01_atk.mp3'))).toHaveLength(1);
+    expect(calls.filter((url) => url.endsWith('s02_atk.mp3'))).toHaveLength(2);
+    expect(calls).toHaveLength(26);
     engine.dispose();
   });
 });

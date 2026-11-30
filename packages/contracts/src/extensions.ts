@@ -106,6 +106,7 @@ export interface AudioExtendedEventPayloads {
       | 'victory_fanfare';
   };
   onLearningFeedback: { correct: boolean };
+  onUnitAttack: { unitId: string; attackerInstanceId: string; range?: number };
   onCombatHit: { damageType: 'physical' | 'magic' | 'true' };
   onCountdownTick: { secondsLeft: number; urgent: boolean };
   onBgmContext: {
@@ -141,6 +142,7 @@ export const NullAudioAdapter: Required<AudioAdapter> = {
   onLootOrb: () => {},
   onUiFeedback: () => {},
   onLearningFeedback: () => {},
+  onUnitAttack: () => {},
   onCombatHit: () => {},
   onCountdownTick: () => {},
   onBgmContext: () => {},

@@ -1,1105 +1,875 @@
 import * as THREE from 'three';
 import {
-  createBevelExtrudePart,
+  createArchRibPart,
+  createChamferedHexPart,
   createCurvedBladePart,
   createCurvedVisorPart,
   createFacetedCrystalPart,
+  createGearWheelPart,
   createHexMirrorTilePart,
   createLathePart,
+  createLoftSurfacePart,
+  createOrganicShellPart,
   createTaperedTubePart,
-  makeSegmentTransform,
+  createTubePathPart,
   makeTransform,
   trackGeo,
   type BespokeUnitBuilder,
   type RgbTriple,
   type UnitBlueprintParts,
   type UnitBuilderContext,
+  type Vec3Tuple,
 } from './unitBuilderCore.js';
 
-function pushDriveBell(
+interface LoftZSection {
+  readonly z: number;
+  readonly rx: number;
+  readonly ry: number;
+  readonly cy: number;
+  readonly flatBottom?: number;
+  readonly dorsalRidge?: number;
+}
+
+function createLoftAlongZ(
   out: UnitBlueprintParts,
-  pos: readonly [number, number, number],
-  outerRadius: number,
-  length: number,
-  shroudColor: RgbTriple,
-  glowColor: RgbTriple,
-  rx = 0,
-  ry = 0,
-  rz = 0,
-): void {
-  const bellGeo = trackGeo(
+  sections: readonly LoftZSection[],
+  radialSegs = 12,
+): THREE.BufferGeometry {
+  const rings: Vec3Tuple[][] = [];
+  for (const sec of sections) {
+    const ring: Vec3Tuple[] = [];
+    const fb = sec.flatBottom ?? 0;
+    const ridge = sec.dorsalRidge ?? 0;
+    for (let s = 0; s < radialSegs; s += 1) {
+      const a = (s / radialSegs) * Math.PI * 2;
+      const sx = Math.sin(a);
+      const cyCos = Math.cos(a);
+      let y = sec.cy + cyCos * sec.ry;
+      if (fb > 0 && cyCos < 0) {
+        y = sec.cy + cyCos * sec.ry * (1 - fb);
+      }
+      if (ridge > 0 && cyCos > 0.6) {
+        y += ridge * Math.pow((cyCos - 0.6) / 0.4, 2);
+      }
+      ring.push([sx * sec.rx, y, sec.z]);
+    }
+    rings.push(ring);
+  }
+  return trackGeo(out, createLoftSurfacePart(rings, false));
+}
+
+function createParabolicDishSolid(
+  out: UnitBlueprintParts,
+  radius: number,
+  depth: number,
+  thickness: number,
+  uSegs = 20,
+  vSegs = 10,
+): THREE.BufferGeometry {
+  return trackGeo(
     out,
-    createLathePart(
-      [
-        [outerRadius * 0.54, length * 0.5],
-        [outerRadius * 0.72, length * 0.2],
-        [outerRadius * 0.96, -length * 0.3],
-        [outerRadius, -length * 0.5],
-        [outerRadius * 0.80, -length * 0.46],
-        [outerRadius * 0.56, length * 0.2],
-      ],
-      14,
+    createOrganicShellPart(
+      uSegs,
+      vSegs,
+      (u, v) => {
+        const a = u * Math.PI * 2;
+        const ca = Math.cos(a);
+        const sa = Math.sin(a);
+        if (v <= 0.46) {
+          const t = v / 0.46;
+          const r = Math.max(0.004, t * radius);
+          const z = depth * t * t;
+          return [ca * r, sa * r, z];
+        }
+        if (v <= 0.54) {
+          const t = (v - 0.46) / 0.08;
+          const r = radius + Math.sin(t * Math.PI) * 0.014;
+          const z = depth - t * thickness;
+          return [ca * r, sa * r, z];
+        }
+        const t = 1 - (v - 0.54) / 0.46;
+        const r = Math.max(0.004, t * radius);
+        const z = depth * t * t - thickness;
+        return [ca * r, sa * r, z];
+      },
+      true,
     ),
   );
-  bellGeo.rotateX(Math.PI * 0.5);
-
-  const plumeGeo = trackGeo(
-    out,
-    new THREE.ConeGeometry(outerRadius * 0.62, length * 1.10, 12),
-  );
-  plumeGeo.rotateX(-Math.PI * 0.5);
-
-  const base = makeTransform(pos[0], pos[1], pos[2], rx, ry, rz);
-  out.trim.push({ geo: bellGeo, matrix: base, colorRgb: shroudColor });
-  out.energy.push({
-    geo: plumeGeo,
-    matrix: base.clone().multiply(makeTransform(0, 0, -length * 0.54)),
-    colorRgb: glowColor,
-  });
 }
 
 function buildS04(_ctx: UnitBuilderContext, out: UnitBlueprintParts): void {
+  const warmBronze: RgbTriple = [0.78, 0.56, 0.28];
+  const darkBronze: RgbTriple = [0.54, 0.37, 0.19];
+  const agedBrass: RgbTriple = [0.92, 0.76, 0.42];
   const starIndigo: RgbTriple = [0.16, 0.27, 0.46];
-  const deepIndigo: RgbTriple = [0.11, 0.19, 0.34];
-  const warmBronze: RgbTriple = [0.78, 0.58, 0.30];
-  const agedBrass: RgbTriple = [0.89, 0.74, 0.44];
-  const darkIron: RgbTriple = [0.16, 0.19, 0.25];
-  const empCyan: RgbTriple = [0.24, 0.86, 0.96];
-  const arcCore: RgbTriple = [0.70, 0.96, 1.0];
-  const warmAmber: RgbTriple = [0.96, 0.78, 0.38];
+  const darkIron: RgbTriple = [0.15, 0.18, 0.24];
+  const plasmaCyan: RgbTriple = [0.24, 0.90, 1.0];
+  const arcWhite: RgbTriple = [0.80, 0.98, 1.0];
 
-  const pressureHullGeo = trackGeo(
+  const beetleHullGeo = createLoftAlongZ(
     out,
-    createLathePart(
-      [
-        [0.001, -0.48],
-        [0.16, -0.46],
-        [0.24, -0.34],
-        [0.26, -0.10],
-        [0.27, 0.16],
-        [0.23, 0.36],
-        [0.15, 0.44],
-        [0.001, 0.46],
-      ],
-      16,
-    ),
+    [
+      { z: -0.46, rx: 0.008, ry: 0.008, cy: 0.52 },
+      { z: -0.42, rx: 0.22, ry: 0.16, cy: 0.54, flatBottom: 0.45 },
+      { z: -0.26, rx: 0.34, ry: 0.26, cy: 0.56, flatBottom: 0.55, dorsalRidge: 0.04 },
+      { z: 0.02, rx: 0.37, ry: 0.28, cy: 0.57, flatBottom: 0.55, dorsalRidge: 0.05 },
+      { z: 0.26, rx: 0.31, ry: 0.22, cy: 0.54, flatBottom: 0.50, dorsalRidge: 0.03 },
+      { z: 0.44, rx: 0.20, ry: 0.13, cy: 0.50, flatBottom: 0.45 },
+      { z: 0.52, rx: 0.09, ry: 0.05, cy: 0.47, flatBottom: 0.40 },
+      { z: 0.54, rx: 0.006, ry: 0.006, cy: 0.46 },
+    ],
+    12,
   );
-  pressureHullGeo.rotateX(Math.PI * 0.5);
   out.armor.push({
-    geo: pressureHullGeo,
-    matrix: makeTransform(0, 0.78, 0.0),
-    colorRgb: starIndigo,
+    geo: beetleHullGeo,
+    matrix: makeTransform(0, 0, 0),
+    colorRgb: warmBronze,
   });
 
-  const bulkheadRingGeo = trackGeo(out, new THREE.TorusGeometry(0.268, 0.022, 8, 20));
-  for (const bz of [-0.28, -0.05, 0.18]) {
-    out.trim.push({
-      geo: bulkheadRingGeo,
-      matrix: makeTransform(0, 0.78, bz),
-      colorRgb: warmBronze,
+  const underChassisGeo = createLoftAlongZ(
+    out,
+    [
+      { z: -0.40, rx: 0.008, ry: 0.008, cy: 0.36 },
+      { z: -0.34, rx: 0.24, ry: 0.09, cy: 0.36, flatBottom: 0.5 },
+      { z: 0.0, rx: 0.28, ry: 0.11, cy: 0.36, flatBottom: 0.5 },
+      { z: 0.34, rx: 0.22, ry: 0.09, cy: 0.36, flatBottom: 0.5 },
+      { z: 0.42, rx: 0.008, ry: 0.008, cy: 0.36 },
+    ],
+    10,
+  );
+  out.matte.push({
+    geo: underChassisGeo,
+    matrix: makeTransform(0, 0, 0),
+    colorRgb: darkIron,
+  });
+
+  const elytraShellGeo = trackGeo(
+    out,
+    createOrganicShellPart(
+      10,
+      7,
+      (u, v) => {
+        const theta = (u - 0.5) * 1.18;
+        const z = -0.34 + v * 0.66;
+        const archEnv = Math.sin(v * Math.PI);
+        const r = 0.29 + archEnv * 0.09;
+        return [
+          Math.sin(theta) * r,
+          0.55 + Math.cos(theta) * (0.20 + archEnv * 0.10),
+          z,
+        ];
+      },
+      false,
+    ),
+  );
+  for (const side of [-1, 1] as const) {
+    out.armor.push({
+      geo: elytraShellGeo,
+      matrix: makeTransform(side * 0.05, 0.02, 0.0, 0, 0, -side * 0.16),
+      colorRgb: starIndigo,
     });
   }
 
-  const dorsalBridgeGeo = trackGeo(
-    out,
-    createBevelExtrudePart(
-      [
-        [-0.12, -0.32],
-        [0.12, -0.32],
-        [0.14, 0.15],
-        [0.08, 0.28],
-        [-0.08, 0.28],
-        [-0.14, 0.15],
-      ],
-      0.16,
-      0.022,
-      0.022,
-      2,
-      6,
-    ),
-  );
-  dorsalBridgeGeo.rotateX(Math.PI * 0.5);
-  out.armor.push({
-    geo: dorsalBridgeGeo,
-    matrix: makeTransform(0, 1.04, -0.02),
-    colorRgb: deepIndigo,
-  });
-
-  const bridgeSpineGeo = trackGeo(
-    out,
-    createBevelExtrudePart(
-      [
-        [-0.036, -0.26],
-        [0.036, -0.26],
-        [0.028, 0.20],
-        [-0.028, 0.20],
-      ],
-      0.055,
-      0.009,
-      0.009,
-      2,
-      4,
-    ),
-  );
-  bridgeSpineGeo.rotateX(Math.PI * 0.5);
+  const prowArchGeo = trackGeo(out, createArchRibPart(0.25, 0.19, Math.PI * 0.86, 0.05, 0));
   out.trim.push({
-    geo: bridgeSpineGeo,
-    matrix: makeTransform(0, 1.14, -0.04),
+    geo: prowArchGeo,
+    matrix: makeTransform(0, 0.51, 0.40, Math.PI * 0.5, 0, 0),
     colorRgb: agedBrass,
   });
 
-  const bridgeVisorGeo = trackGeo(
-    out,
-    createCurvedVisorPart(0.11, 0.055, 0.12, 1.44, 0.96, 0.60, 12, 6),
-  );
-  out.crystal.push({
-    geo: bridgeVisorGeo,
-    matrix: makeTransform(0, 1.08, 0.16),
-    colorRgb: arcCore,
-  });
+  const mandibleGeo = trackGeo(out, createCurvedBladePart(0.22, 0.075, 0.036, 0.09, 0.03, 6));
+  for (const side of [-1, 1] as const) {
+    out.trim.push({
+      geo: mandibleGeo,
+      matrix: makeTransform(side * 0.17, 0.44, 0.39, Math.PI * 0.48, -side * 0.28, side * 0.22, -side, 1, 1),
+      colorRgb: agedBrass,
+    });
+  }
 
-  const bridgeHudGeo = trackGeo(out, new THREE.CylinderGeometry(0.075, 0.075, 0.030, 10));
+  const visorGeo = trackGeo(out, createCurvedVisorPart(0.18, 0.065, 0.14, 1.46, 0.98, 0.58, 10, 5));
   out.energy.push({
-    geo: bridgeHudGeo,
-    matrix: makeTransform(0, 1.08, 0.14),
-    colorRgb: empCyan,
+    geo: visorGeo,
+    matrix: makeTransform(0, 0.54, 0.38),
+    colorRgb: plasmaCyan,
   });
 
-  const commMastGeo = trackGeo(out, new THREE.CylinderGeometry(0.015, 0.024, 0.20, 8));
+  const bigGearGeo = trackGeo(out, createGearWheelPart(0.19, 0.07, 8, 0.055, 0));
+  const smallGearGeo = trackGeo(out, createGearWheelPart(0.14, 0.05, 6, 0.052, 0));
+  const treadGuardGeo = trackGeo(out, createArchRibPart(0.24, 0.19, Math.PI * 0.95, 0.09, 0));
+  const axleCapGeo = trackGeo(out, createChamferedHexPart(0.058, 0.075, 0.008));
+
+  for (const side of [-1, 1] as const) {
+    out.trim.push(
+      {
+        geo: bigGearGeo,
+        matrix: makeTransform(side * 0.40, 0.41, -0.15, 0, Math.PI * 0.5, 0),
+        colorRgb: warmBronze,
+      },
+      {
+        geo: smallGearGeo,
+        matrix: makeTransform(side * 0.40, 0.36, 0.18, 0, Math.PI * 0.5, 0.28),
+        colorRgb: agedBrass,
+      },
+      {
+        geo: axleCapGeo,
+        matrix: makeTransform(side * 0.43, 0.41, -0.15, 0, Math.PI * 0.5, 0),
+        colorRgb: darkIron,
+      },
+      {
+        geo: axleCapGeo,
+        matrix: makeTransform(side * 0.43, 0.36, 0.18, 0, Math.PI * 0.5, 0),
+        colorRgb: darkIron,
+      },
+    );
+    out.armor.push({
+      geo: treadGuardGeo,
+      matrix: makeTransform(side * 0.39, 0.41, -0.15, 0, Math.PI * 0.5, 0),
+      colorRgb: darkBronze,
+    });
+    const conduitGeo = trackGeo(
+      out,
+      createTubePathPart(
+        [
+          [side * 0.35, 0.54, -0.18],
+          [side * 0.36, 0.70, -0.14],
+          [side * 0.24, 0.80, -0.06],
+        ],
+        0.022,
+        9,
+        6,
+        false,
+      ),
+    );
+    out.trim.push({
+      geo: conduitGeo,
+      matrix: makeTransform(0, 0, 0),
+      colorRgb: agedBrass,
+    });
+  }
+
+  const turretRingGearGeo = trackGeo(out, createGearWheelPart(0.24, 0.14, 10, 0.042, 0));
   out.trim.push({
-    geo: commMastGeo,
-    matrix: makeTransform(0, 1.24, -0.18),
+    geo: turretRingGearGeo,
+    matrix: makeTransform(0, 0.82, -0.02, Math.PI * 0.5, 0, 0),
     colorRgb: agedBrass,
   });
 
-  const commDishGeo = trackGeo(
+  const turretBodyGeo = createLoftAlongZ(
+    out,
+    [
+      { z: -0.26, rx: 0.008, ry: 0.008, cy: 0.16 },
+      { z: -0.22, rx: 0.17, ry: 0.14, cy: 0.16, flatBottom: 0.4 },
+      { z: 0.02, rx: 0.20, ry: 0.17, cy: 0.17, flatBottom: 0.45 },
+      { z: 0.18, rx: 0.16, ry: 0.13, cy: 0.16, flatBottom: 0.4 },
+      { z: 0.22, rx: 0.008, ry: 0.008, cy: 0.16 },
+    ],
+    10,
+  );
+
+  const glassTubeGeo = trackGeo(
     out,
     createLathePart(
       [
-        [0.001, 0.0],
-        [0.05, 0.012],
-        [0.095, 0.044],
-        [0.088, 0.048],
-        [0.001, 0.016],
+        [0.036, 0.0],
+        [0.046, 0.05],
+        [0.046, 0.44],
+        [0.038, 0.48],
+        [0.028, 0.48],
+      ],
+      10,
+    ),
+  );
+  glassTubeGeo.rotateX(Math.PI * 0.5);
+
+  const filamentGeo = trackGeo(
+    out,
+    createTaperedTubePart(
+      [
+        [0, 0, 0.02],
+        [0, 0, 0.24],
+        [0, 0, 0.46],
+      ],
+      0.020,
+      0.016,
+      6,
+      6,
+    ),
+  );
+
+  const coilRingGeo = trackGeo(out, new THREE.TorusGeometry(0.054, 0.010, 5, 10));
+  const capacitorOrbGeo = trackGeo(out, createFacetedCrystalPart(0.20, 0.12, 6, 0.5, 0.5));
+  const trunnionHexGeo = trackGeo(out, createChamferedHexPart(0.095, 0.034, 0.008));
+
+  const turretArmor: UnitBlueprintParts['armor'] = [
+    { geo: turretBodyGeo, matrix: makeTransform(0, 0, 0), colorRgb: starIndigo },
+  ];
+  const turretTrim: UnitBlueprintParts['trim'] = [
+    { geo: trunnionHexGeo, matrix: makeTransform(-0.21, 0.16, -0.02, 0, Math.PI * 0.5, 0), colorRgb: agedBrass },
+    { geo: trunnionHexGeo, matrix: makeTransform(0.21, 0.16, -0.02, 0, Math.PI * 0.5, 0), colorRgb: agedBrass },
+  ];
+  const turretCrystal: UnitBlueprintParts['crystal'] = [];
+  const turretEnergy: UnitBlueprintParts['energy'] = [
+    { geo: capacitorOrbGeo, matrix: makeTransform(0, 0.20, -0.22, Math.PI * 0.5, 0, 0), colorRgb: plasmaCyan },
+  ];
+
+  const barrelOffsets: readonly (readonly [number, number])[] = [
+    [-0.10, 0.27],
+    [0.10, 0.27],
+    [-0.11, 0.13],
+    [0.11, 0.13],
+  ];
+  for (const [bx, by] of barrelOffsets) {
+    turretCrystal.push({
+      geo: glassTubeGeo,
+      matrix: makeTransform(bx, by, 0.10),
+      colorRgb: arcWhite,
+    });
+    turretEnergy.push({
+      geo: filamentGeo,
+      matrix: makeTransform(bx, by, 0.10),
+      colorRgb: plasmaCyan,
+    });
+    for (const cz of [0.24, 0.44]) {
+      turretTrim.push({
+        geo: coilRingGeo,
+        matrix: makeTransform(bx, by, cz),
+        colorRgb: agedBrass,
+      });
+    }
+  }
+
+  out.articulated.push({
+    name: 'plasma_battery_turret',
+    pivot: [0, 0.85, -0.02],
+    motion: 'turret_aim',
+    speed: 2.0,
+    amp: 0.34,
+    phase: 0,
+    castBoost: 2.8,
+    attackBoost: 2.0,
+    armor: turretArmor,
+    trim: turretTrim,
+    energy: turretEnergy,
+    crystal: turretCrystal,
+  });
+
+  const starWingGeo = trackGeo(out, createCurvedBladePart(0.54, 0.10, 0.022, 0.16, 0.04, 8));
+  for (const side of [-1, 1] as const) {
+    out.wingParts.push({
+      geo: starWingGeo,
+      matrix: makeTransform(side * 0.44, 0.92, -0.22, -0.18, side * 0.25, -side * 0.56, side, 1, 1),
+      colorRgb: agedBrass,
+    });
+  }
+
+  out.moveStyle = 'heavy_tread';
+  out.headTopLocalY = 1.46;
+  out.weaponGlowHex = 0x38e4ff;
+  out.crystalHex = 0x9cf4ff;
+  out.crystalOpacity = 0.56;
+  out.crystalIntensity = 0.52;
+}
+
+function buildS16(_ctx: UnitBuilderContext, out: UnitBlueprintParts): void {
+  const titaniumSilver: RgbTriple = [0.66, 0.76, 0.86];
+  const arraySlate: RgbTriple = [0.24, 0.35, 0.52];
+  const darkGraphite: RgbTriple = [0.16, 0.20, 0.28];
+  const gildedGold: RgbTriple = [0.95, 0.78, 0.36];
+  const deepGold: RgbTriple = [0.78, 0.58, 0.22];
+  const arrayBlue: RgbTriple = [0.44, 0.78, 1.0];
+  const focusGold: RgbTriple = [1.0, 0.90, 0.54];
+
+  const pedestalHubGeo = trackGeo(
+    out,
+    createLathePart(
+      [
+        [0.14, 0.50],
+        [0.24, 0.54],
+        [0.26, 0.64],
+        [0.21, 0.74],
+        [0.17, 0.80],
+        [0.12, 0.84],
       ],
       12,
     ),
   );
-  commDishGeo.rotateX(Math.PI * 0.5);
+  out.armor.push({
+    geo: pedestalHubGeo,
+    matrix: makeTransform(0, 0, 0),
+    colorRgb: arraySlate,
+  });
+
+  const hubCollarGeo = trackGeo(out, createChamferedHexPart(0.27, 0.065, 0.01));
   out.trim.push({
-    geo: commDishGeo,
-    matrix: makeTransform(0, 1.32, -0.16, -0.26, 0, 0),
-    colorRgb: warmBronze,
+    geo: hubCollarGeo,
+    matrix: makeTransform(0, 0.62, 0, Math.PI * 0.5, 0, 0),
+    colorRgb: titaniumSilver,
   });
 
-  const ventralKeelGeo = trackGeo(
-    out,
-    createBevelExtrudePart(
-      [
-        [-0.12, -0.32],
-        [0.12, -0.32],
-        [0.15, 0.24],
-        [-0.15, 0.24],
-      ],
-      0.11,
-      0.016,
-      0.016,
-      2,
-      4,
-    ),
-  );
-  ventralKeelGeo.rotateX(Math.PI * 0.5);
-  out.matte.push({
-    geo: ventralKeelGeo,
-    matrix: makeTransform(0, 0.52, -0.02),
-    colorRgb: darkIron,
-  });
-
-  const airlockGeo = trackGeo(out, new THREE.CylinderGeometry(0.10, 0.11, 0.08, 12));
+  const slewGearGeo = trackGeo(out, createGearWheelPart(0.20, 0.09, 10, 0.045, 0));
   out.trim.push({
-    geo: airlockGeo,
-    matrix: makeTransform(0, 0.44, 0.04),
-    colorRgb: warmBronze,
+    geo: slewGearGeo,
+    matrix: makeTransform(0, 0.80, 0, Math.PI * 0.5, 0, 0),
+    colorRgb: gildedGold,
   });
 
-  const ventralSensorGeo = trackGeo(out, new THREE.SphereGeometry(0.062, 10, 8));
-  out.crystal.push({
-    geo: ventralSensorGeo,
-    matrix: makeTransform(0, 0.48, 0.24),
-    colorRgb: arcCore,
-  });
+  const footPadGeo = trackGeo(out, createChamferedHexPart(0.14, 0.055, 0.01));
+  const kneeGearGeo = trackGeo(out, createGearWheelPart(0.085, 0.03, 7, 0.042, 0));
+  const legAngles: readonly number[] = [Math.PI, Math.PI / 3, -Math.PI / 3];
 
-  const prowCollarGeo = trackGeo(out, new THREE.CylinderGeometry(0.145, 0.175, 0.14, 14));
-  prowCollarGeo.rotateX(Math.PI * 0.5);
-  out.matte.push({
-    geo: prowCollarGeo,
-    matrix: makeTransform(0, 0.78, 0.44),
-    colorRgb: darkIron,
-  });
+  for (const ang of legAngles) {
+    const sx = Math.sin(ang);
+    const sz = Math.cos(ang);
+    const footX = sx * 0.44;
+    const footZ = sz * 0.44;
+    const kneeX = sx * 0.34;
+    const kneeZ = sz * 0.34;
+    const hipX = sx * 0.18;
+    const hipZ = sz * 0.18;
 
-  const coaxialSleeveGeo = trackGeo(
-    out,
-    createLathePart(
-      [
-        [0.115, 0.0],
-        [0.115, 0.10],
-        [0.088, 0.24],
-        [0.095, 0.30],
-        [0.072, 0.32],
-        [0.054, 0.32],
-        [0.054, 0.04],
-      ],
-      14,
-    ),
-  );
-  coaxialSleeveGeo.rotateX(Math.PI * 0.5);
-  out.trim.push({
-    geo: coaxialSleeveGeo,
-    matrix: makeTransform(0, 0.78, 0.46),
-    colorRgb: warmBronze,
-  });
-
-  const focusRingGeo = trackGeo(out, new THREE.TorusGeometry(0.108, 0.015, 8, 18));
-  for (const fz of [0.54, 0.65, 0.75]) {
-    out.trim.push({
-      geo: focusRingGeo,
-      matrix: makeTransform(0, 0.78, fz),
-      colorRgb: agedBrass,
-    });
-  }
-
-  const emitterRodGeo = trackGeo(out, new THREE.CylinderGeometry(0.032, 0.048, 0.36, 12));
-  emitterRodGeo.rotateX(Math.PI * 0.5);
-  out.energy.push({
-    geo: emitterRodGeo,
-    matrix: makeTransform(0, 0.78, 0.64),
-    colorRgb: arcCore,
-  });
-
-  const boomStrutGeo = trackGeo(out, new THREE.CylinderGeometry(0.028, 0.032, 0.24, 8));
-  boomStrutGeo.rotateZ(Math.PI * 0.5);
-
-  const capHousingGeo = trackGeo(out, new THREE.CylinderGeometry(0.105, 0.105, 0.14, 12));
-  capHousingGeo.rotateX(Math.PI * 0.5);
-
-  const capGlassGeo = trackGeo(out, new THREE.CylinderGeometry(0.092, 0.092, 0.42, 14));
-  capGlassGeo.rotateX(Math.PI * 0.5);
-
-  const capCoreGeo = trackGeo(out, new THREE.CylinderGeometry(0.046, 0.046, 0.40, 12));
-  capCoreGeo.rotateX(Math.PI * 0.5);
-
-  const capCoilGeo = trackGeo(out, new THREE.TorusGeometry(0.106, 0.016, 8, 16));
-
-  const busbarGeo = trackGeo(out, new THREE.CylinderGeometry(0.014, 0.014, 0.48, 8));
-  busbarGeo.rotateX(Math.PI * 0.5);
-
-  const radiatorFinGeo = trackGeo(
-    out,
-    createBevelExtrudePart(
-      [
-        [0.0, -0.16],
-        [0.24, -0.22],
-        [0.26, 0.14],
-        [0.0, 0.18],
-      ],
-      0.026,
-      0.007,
-      0.007,
-      2,
-      4,
-    ),
-  );
-
-  const rcsPodGeo = trackGeo(out, new THREE.CylinderGeometry(0.030, 0.036, 0.08, 8));
-  rcsPodGeo.rotateX(Math.PI * 0.5);
-
-  for (const side of [-1, 1] as const) {
-    out.matte.push(
-      {
-        geo: boomStrutGeo,
-        matrix: makeTransform(side * 0.30, 0.78, 0.16),
-        colorRgb: darkIron,
-      },
-      {
-        geo: boomStrutGeo,
-        matrix: makeTransform(side * 0.30, 0.78, -0.14),
-        colorRgb: darkIron,
-      },
+    const upperStrutGeo = trackGeo(
+      out,
+      createTubePathPart(
+        [
+          [hipX, 0.66, hipZ],
+          [kneeX, 0.50, kneeZ],
+          [footX, 0.22, footZ],
+        ],
+        0.042,
+        10,
+        6,
+        false,
+      ),
     );
-    out.crystal.push({
-      geo: capGlassGeo,
-      matrix: makeTransform(side * 0.43, 0.78, 0.02),
-      colorRgb: arcCore,
-    });
-    out.energy.push({
-      geo: capCoreGeo,
-      matrix: makeTransform(side * 0.43, 0.78, 0.02),
-      colorRgb: empCyan,
-    });
-    out.armor.push(
-      {
-        geo: capHousingGeo,
-        matrix: makeTransform(side * 0.43, 0.78, 0.27),
-        colorRgb: starIndigo,
-      },
-      {
-        geo: capHousingGeo,
-        matrix: makeTransform(side * 0.43, 0.78, -0.23),
-        colorRgb: starIndigo,
-      },
+    const braceStrutGeo = trackGeo(
+      out,
+      createTubePathPart(
+        [
+          [hipX * 0.8, 0.52, hipZ * 0.8],
+          [kneeX * 0.84, 0.38, kneeZ * 0.84],
+          [footX * 0.90, 0.23, footZ * 0.90],
+        ],
+        0.022,
+        8,
+        6,
+        false,
+      ),
     );
-    for (const cz of [-0.11, 0.02, 0.15]) {
-      out.trim.push({
-        geo: capCoilGeo,
-        matrix: makeTransform(side * 0.43, 0.78, cz),
-        colorRgb: warmBronze,
-      });
-    }
-    out.trim.push({
-      geo: busbarGeo,
-      matrix: makeTransform(side * 0.43, 0.90, 0.02),
-      colorRgb: agedBrass,
+    out.armor.push({
+      geo: upperStrutGeo,
+      matrix: makeTransform(0, 0, 0),
+      colorRgb: titaniumSilver,
     });
     out.matte.push({
-      geo: rcsPodGeo,
-      matrix: makeTransform(side * 0.26, 0.92, 0.24),
-      colorRgb: darkIron,
+      geo: braceStrutGeo,
+      matrix: makeTransform(0, 0, 0),
+      colorRgb: darkGraphite,
     });
-    out.armor.push(
+    out.trim.push(
       {
-        geo: radiatorFinGeo,
-        matrix: makeTransform(side * 0.22, 0.94, -0.32, 0, Math.PI * 0.5, -side * 0.62, side, 1, 1),
-        colorRgb: deepIndigo,
+        geo: footPadGeo,
+        matrix: makeTransform(footX, 0.20, footZ, Math.PI * 0.5, 0, ang),
+        colorRgb: darkGraphite,
       },
       {
-        geo: radiatorFinGeo,
-        matrix: makeTransform(side * 0.22, 0.62, -0.32, 0, Math.PI * 0.5, side * 0.62, side, 1, 1),
-        colorRgb: deepIndigo,
+        geo: kneeGearGeo,
+        matrix: makeTransform(kneeX, 0.50, kneeZ, 0, ang, 0),
+        colorRgb: gildedGold,
       },
     );
-    pushDriveBell(out, [side * 0.16, 0.78, -0.50], 0.068, 0.14, agedBrass, warmAmber);
   }
 
-  pushDriveBell(out, [0, 0.78, -0.52], 0.125, 0.20, warmBronze, empCyan);
+  const dishPivotMatrix = makeTransform(0, 0.10, -0.02, -0.26, 0, 0);
+  const dishRadius = 0.50;
+  const dishDepth = 0.19;
+  const dishSolidGeo = createParabolicDishSolid(out, dishRadius, dishDepth, 0.042, 20, 10);
 
-  const star3RadiatorGeo = trackGeo(
-    out,
-    createBevelExtrudePart(
-      [
-        [0.0, -0.06],
-        [0.44, -0.14],
-        [0.50, 0.08],
-        [0.06, 0.12],
-      ],
-      0.022,
-      0.006,
-      0.006,
-      2,
-      4,
-    ),
-  );
-  for (const side of [-1, 1] as const) {
-    out.wingParts.push({
-      geo: star3RadiatorGeo,
-      matrix: makeTransform(side * 0.34, 1.02, -0.24, -0.18, -side * 0.24, side * 0.34, side, 1, 1),
-      colorRgb: agedBrass,
-    });
-  }
-
-  out.headTopLocalY = 1.56;
-  out.weaponGlowHex = 0x38d8f5;
-  out.crystalHex = 0x7ce8ff;
-  out.crystalOpacity = 0.54;
-  out.crystalIntensity = 0.46;
-}
-
-function buildS16(_ctx: UnitBuilderContext, out: UnitBlueprintParts): void {
-  const navyBlue: RgbTriple = [0.18, 0.30, 0.49];
-  const deepNavy: RgbTriple = [0.12, 0.21, 0.36];
-  const titanium: RgbTriple = [0.70, 0.75, 0.82];
-  const carbonFrame: RgbTriple = [0.16, 0.19, 0.25];
-  const mirrorGold: RgbTriple = [0.92, 0.75, 0.36];
-  const mirrorGoldEdge: RgbTriple = [0.76, 0.58, 0.24];
-  const foilSilver: RgbTriple = [0.64, 0.70, 0.78];
-  const laserCyan: RgbTriple = [0.44, 0.86, 1.0];
-  const prismTint: RgbTriple = [0.74, 0.94, 1.0];
-
-  const busCoreGeo = trackGeo(out, new THREE.CylinderGeometry(0.24, 0.28, 0.30, 8));
-  out.armor.push({
-    geo: busCoreGeo,
-    matrix: makeTransform(0, 0.44, -0.06),
-    colorRgb: navyBlue,
-  });
-
-  const busRingGeo = trackGeo(out, new THREE.TorusGeometry(0.275, 0.018, 8, 20));
-  busRingGeo.rotateX(Math.PI * 0.5);
-  out.trim.push({
-    geo: busRingGeo,
-    matrix: makeTransform(0, 0.46, -0.06),
-    colorRgb: titanium,
-  });
-
-  const sunshieldLayerGeo = trackGeo(
-    out,
-    createBevelExtrudePart(
-      [
-        [0.0, 0.46],
-        [0.44, 0.16],
-        [0.38, -0.34],
-        [0.0, -0.46],
-        [-0.38, -0.34],
-        [-0.44, 0.16],
-      ],
-      0.022,
-      0.008,
-      0.008,
-      2,
-      6,
-    ),
-  );
-  sunshieldLayerGeo.rotateX(Math.PI * 0.5);
-  out.armor.push(
+  const dishArmor: UnitBlueprintParts['armor'] = [
     {
-      geo: sunshieldLayerGeo,
-      matrix: makeTransform(0, 0.26, -0.04, 0.06, 0, 0, 1.0, 1, 1.0),
-      colorRgb: foilSilver,
+      geo: dishSolidGeo,
+      matrix: dishPivotMatrix,
+      colorRgb: titaniumSilver,
     },
-    {
-      geo: sunshieldLayerGeo,
-      matrix: makeTransform(0, 0.32, -0.04, 0.06, 0, 0, 0.88, 1, 0.88),
-      colorRgb: deepNavy,
-    },
-  );
+  ];
+  const dishMatte: UnitBlueprintParts['matte'] = [];
+  const dishTrim: UnitBlueprintParts['trim'] = [];
+  const dishEnergy: UnitBlueprintParts['energy'] = [];
+  const dishCrystal: UnitBlueprintParts['crystal'] = [];
 
-  const busSolarGeo = trackGeo(
-    out,
-    createBevelExtrudePart(
-      [
-        [0.0, -0.10],
-        [0.24, -0.12],
-        [0.24, 0.10],
-        [0.0, 0.08],
-      ],
-      0.018,
-      0.005,
-      0.005,
-      2,
-      4,
-    ),
-  );
-  const whipAntGeo = trackGeo(out, new THREE.CylinderGeometry(0.010, 0.014, 0.26, 6));
-  for (const side of [-1, 1] as const) {
-    out.armor.push({
-      geo: busSolarGeo,
-      matrix: makeTransform(side * 0.26, 0.46, -0.16, 0.28, -side * 0.22, 0, side, 1, 1),
-      colorRgb: deepNavy,
-    });
-    out.trim.push({
-      geo: whipAntGeo,
-      matrix: makeTransform(side * 0.22, 0.62, -0.26, -0.32, 0, -side * 0.24),
-      colorRgb: titanium,
-    });
-  }
-
-  const trussLegGeo = trackGeo(out, new THREE.CylinderGeometry(0.026, 0.032, 1.0, 8));
-  const thrusterPodGeo = trackGeo(out, new THREE.CylinderGeometry(0.064, 0.078, 0.14, 10));
-  const rcsGlowGeo = trackGeo(out, new THREE.ConeGeometry(0.044, 0.10, 8));
-  rcsGlowGeo.rotateX(Math.PI);
-
-  for (let i = 0; i < 3; i += 1) {
-    const a = (i / 3) * Math.PI * 2 + Math.PI / 6;
-    const tipX = Math.cos(a) * 0.50;
-    const tipZ = Math.sin(a) * 0.50 - 0.04;
-    out.matte.push({
-      geo: trussLegGeo,
-      matrix: makeSegmentTransform(
-        new THREE.Vector3(Math.cos(a) * 0.20, 0.50, Math.sin(a) * 0.20 - 0.06),
-        new THREE.Vector3(tipX, 0.26, tipZ),
-        1,
-        1,
-      ),
-      colorRgb: carbonFrame,
-    });
-    out.trim.push({
-      geo: trussLegGeo,
-      matrix: makeSegmentTransform(
-        new THREE.Vector3(Math.cos(a) * 0.18, 0.32, Math.sin(a) * 0.18 - 0.06),
-        new THREE.Vector3(tipX, 0.26, tipZ),
-        0.75,
-        0.75,
-      ),
-      colorRgb: titanium,
-    });
-    out.armor.push({
-      geo: thrusterPodGeo,
-      matrix: makeTransform(tipX, 0.24, tipZ),
-      colorRgb: navyBlue,
-    });
-    out.energy.push({
-      geo: rcsGlowGeo,
-      matrix: makeTransform(tipX, 0.14, tipZ),
-      colorRgb: laserCyan,
-    });
-  }
-
-  const gimbalNeckGeo = trackGeo(out, new THREE.CylinderGeometry(0.14, 0.19, 0.34, 12));
-  out.matte.push({
-    geo: gimbalNeckGeo,
-    matrix: makeTransform(0, 0.70, -0.10, 0.22, 0, 0),
-    colorRgb: carbonFrame,
-  });
-
-  const gimbalRingGeo = trackGeo(out, new THREE.TorusGeometry(0.18, 0.024, 8, 18));
-  gimbalRingGeo.rotateX(Math.PI * 0.5);
-  out.trim.push({
-    geo: gimbalRingGeo,
-    matrix: makeTransform(0, 0.62, -0.08),
-    colorRgb: titanium,
-  });
-
-  const dishPivot = makeTransform(0, 1.12, -0.06, 0.92, 0, 0);
-
-  const dishBackplateGeo = trackGeo(
-    out,
-    createLathePart(
-      [
-        [0.001, -0.14],
-        [0.20, -0.12],
-        [0.42, -0.02],
-        [0.56, 0.12],
-        [0.58, 0.16],
-        [0.52, 0.17],
-        [0.36, 0.03],
-        [0.16, -0.06],
-        [0.001, -0.08],
-      ],
-      18,
-    ),
-  );
-  out.armor.push({
-    geo: dishBackplateGeo,
-    matrix: dishPivot,
-    colorRgb: deepNavy,
-  });
-
-  const dishRimGeo = trackGeo(out, new THREE.TorusGeometry(0.57, 0.022, 8, 24));
-  dishRimGeo.rotateX(Math.PI * 0.5);
-  out.trim.push({
-    geo: dishRimGeo,
-    matrix: dishPivot.clone().multiply(makeTransform(0, 0.16, 0)),
-    colorRgb: titanium,
-  });
-
-  const hexMirrorGeo = trackGeo(
-    out,
-    createHexMirrorTilePart(0.112, 0.024, 0.010, 0.010, mirrorGold, mirrorGoldEdge),
-  );
-  hexMirrorGeo.rotateX(-Math.PI * 0.5);
-
-  out.trim.push({
-    geo: hexMirrorGeo,
-    matrix: dishPivot.clone().multiply(makeTransform(0, -0.04, 0)),
-    colorRgb: mirrorGold,
-  });
-
+  const rearSpineGeo = trackGeo(out, createArchRibPart(0.51, 0.45, Math.PI * 0.42, 0.036, 0));
   for (let i = 0; i < 6; i += 1) {
     const a = (i / 6) * Math.PI * 2;
-    const rx = Math.cos(a) * 0.215;
-    const rz = Math.sin(a) * 0.215;
-    out.trim.push({
-      geo: hexMirrorGeo,
-      matrix: dishPivot.clone().multiply(
-        makeTransform(rx, 0.005, rz, -Math.sin(a) * 0.24, 0, Math.cos(a) * 0.24),
-      ),
-      colorRgb: mirrorGold,
+    dishMatte.push({
+      geo: rearSpineGeo,
+      matrix: dishPivotMatrix
+        .clone()
+        .multiply(makeTransform(0, 0, 0.04, 0, 0, a))
+        .multiply(makeTransform(0, 0, 0, 0, Math.PI * 0.5, 0)),
+      colorRgb: darkGraphite,
     });
   }
 
+  const dishRimGeo = trackGeo(out, new THREE.TorusGeometry(dishRadius + 0.008, 0.022, 7, 24));
+  dishTrim.push({
+    geo: dishRimGeo,
+    matrix: dishPivotMatrix.clone().multiply(makeTransform(0, 0, dishDepth - 0.012)),
+    colorRgb: arraySlate,
+  });
+
+  const hexTileGeo = trackGeo(out, createHexMirrorTilePart(0.088, 0.018, 0.008, 0.006));
+  const placeHexOnParaboloid = (x: number, y: number, col: RgbTriple): void => {
+    const r2 = x * x + y * y;
+    const z = (dishDepth / (dishRadius * dishRadius)) * r2 + 0.014;
+    const dzdx = (2 * dishDepth * x) / (dishRadius * dishRadius);
+    const dzdy = (2 * dishDepth * y) / (dishRadius * dishRadius);
+    const normal = new THREE.Vector3(-dzdx, -dzdy, 1).normalize();
+    const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), normal);
+    const m = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(1, 1, 1));
+    dishTrim.push({
+      geo: hexTileGeo,
+      matrix: dishPivotMatrix.clone().multiply(m),
+      colorRgb: col,
+    });
+  };
+
+  placeHexOnParaboloid(0, 0, focusGold);
+  for (let i = 0; i < 6; i += 1) {
+    const a = (i / 6) * Math.PI * 2;
+    placeHexOnParaboloid(Math.cos(a) * 0.168, Math.sin(a) * 0.168, gildedGold);
+  }
   for (let i = 0; i < 12; i += 1) {
     const a = (i / 12) * Math.PI * 2 + Math.PI / 12;
-    const r = i % 2 === 0 ? 0.415 : 0.435;
-    const rx = Math.cos(a) * r;
-    const rz = Math.sin(a) * r;
-    out.trim.push({
-      geo: hexMirrorGeo,
-      matrix: dishPivot.clone().multiply(
-        makeTransform(rx, 0.095, rz, -Math.sin(a) * 0.42, 0, Math.cos(a) * 0.42),
-      ),
-      colorRgb: mirrorGold,
-    });
+    placeHexOnParaboloid(Math.cos(a) * 0.335, Math.sin(a) * 0.335, i % 2 === 0 ? gildedGold : deepGold);
   }
 
-  const tripodStrutGeo = trackGeo(out, new THREE.CylinderGeometry(0.016, 0.020, 1.0, 8));
-  const feedApex = new THREE.Vector3(0, 0.54, 0);
-  const strutMidPts: THREE.Vector3[] = [];
   for (let i = 0; i < 3; i += 1) {
     const a = (i / 3) * Math.PI * 2 + Math.PI / 2;
-    const foot = new THREE.Vector3(Math.cos(a) * 0.52, 0.14, Math.sin(a) * 0.52);
-    out.matte.push({
-      geo: tripodStrutGeo,
-      matrix: dishPivot.clone().multiply(makeSegmentTransform(foot, feedApex, 1, 1)),
-      colorRgb: carbonFrame,
+    const ca = Math.cos(a);
+    const sa = Math.sin(a);
+    const feedArmGeo = trackGeo(
+      out,
+      createTubePathPart(
+        [
+          [ca * 0.47, sa * 0.47, dishDepth - 0.01],
+          [ca * 0.34, sa * 0.34, dishDepth + 0.19],
+          [ca * 0.09, sa * 0.09, dishDepth + 0.31],
+        ],
+        0.018,
+        10,
+        6,
+        false,
+      ),
+    );
+    dishArmor.push({
+      geo: feedArmGeo,
+      matrix: dishPivotMatrix,
+      colorRgb: titaniumSilver,
     });
-    strutMidPts.push(foot.clone().lerp(feedApex, 0.52));
   }
 
-  for (let i = 0; i < 3; i += 1) {
-    const pA = strutMidPts[i]!;
-    const pB = strutMidPts[(i + 1) % 3]!;
-    out.trim.push({
-      geo: tripodStrutGeo,
-      matrix: dishPivot.clone().multiply(makeSegmentTransform(pA, pB, 0.65, 0.65)),
-      colorRgb: titanium,
-    });
-  }
-
-  const feedHornGeo = trackGeo(
+  const receiverPodGeo = trackGeo(
     out,
     createLathePart(
       [
-        [0.055, -0.06],
-        [0.105, 0.02],
-        [0.092, 0.12],
-        [0.048, 0.16],
-        [0.001, 0.16],
+        [0.02, -0.08],
+        [0.075, -0.04],
+        [0.095, 0.02],
+        [0.068, 0.09],
+        [0.024, 0.12],
       ],
-      14,
+      10,
     ),
   );
-  out.armor.push({
-    geo: feedHornGeo,
-    matrix: dishPivot.clone().multiply(makeTransform(0, 0.50, 0)),
-    colorRgb: navyBlue,
+  receiverPodGeo.rotateX(Math.PI * 0.5);
+  dishTrim.push({
+    geo: receiverPodGeo,
+    matrix: dishPivotMatrix.clone().multiply(makeTransform(0, 0, dishDepth + 0.31)),
+    colorRgb: gildedGold,
   });
 
-  const laserCrystalGeo = trackGeo(out, createFacetedCrystalPart(0.18, 0.062, 6, 0.62, 0.38));
-  out.crystal.push({
-    geo: laserCrystalGeo,
-    matrix: dishPivot.clone().multiply(makeTransform(0, 0.46, 0)),
-    colorRgb: prismTint,
+  const focalCrystalGeo = trackGeo(out, createFacetedCrystalPart(0.18, 0.068, 6, 0.58, 0.42));
+  dishEnergy.push({
+    geo: focalCrystalGeo,
+    matrix: dishPivotMatrix.clone().multiply(makeTransform(0, 0, dishDepth + 0.35, Math.PI * 0.5, 0, 0)),
+    colorRgb: focusGold,
   });
 
-  const laserEmitterGeo = trackGeo(out, new THREE.SphereGeometry(0.050, 12, 10));
-  out.energy.push({
-    geo: laserEmitterGeo,
-    matrix: dishPivot.clone().multiply(makeTransform(0, 0.58, 0)),
-    colorRgb: laserCyan,
+  const focusHaloGeo = trackGeo(out, new THREE.TorusGeometry(0.11, 0.014, 6, 16));
+  dishCrystal.push({
+    geo: focusHaloGeo,
+    matrix: dishPivotMatrix.clone().multiply(makeTransform(0, 0, dishDepth + 0.28)),
+    colorRgb: arrayBlue,
   });
 
-  const laserRingGeo = trackGeo(out, new THREE.TorusGeometry(0.088, 0.013, 8, 16));
-  laserRingGeo.rotateX(Math.PI * 0.5);
-  out.energy.push({
-    geo: laserRingGeo,
-    matrix: dishPivot.clone().multiply(makeTransform(0, 0.64, 0)),
-    colorRgb: laserCyan,
-  });
-
-  const rearCounterGeo = trackGeo(out, new THREE.CylinderGeometry(0.16, 0.18, 0.14, 12));
-  out.matte.push({
-    geo: rearCounterGeo,
-    matrix: dishPivot.clone().multiply(makeTransform(0, -0.18, 0)),
-    colorRgb: carbonFrame,
-  });
-
-  const rearCoolerGeo = trackGeo(out, new THREE.TorusGeometry(0.20, 0.016, 8, 18));
-  rearCoolerGeo.rotateX(Math.PI * 0.5);
-  out.trim.push({
-    geo: rearCoolerGeo,
-    matrix: dishPivot.clone().multiply(makeTransform(0, -0.20, 0)),
-    colorRgb: titanium,
-  });
-
-  const star3SolarGeo = trackGeo(
+  const rearCounterweightGeo = createLoftAlongZ(
     out,
-    createBevelExtrudePart(
-      [
-        [0.0, -0.12],
-        [0.42, -0.18],
-        [0.46, 0.14],
-        [0.0, 0.10],
-      ],
-      0.020,
-      0.006,
-      0.006,
-      2,
-      4,
-    ),
+    [
+      { z: -0.26, rx: 0.008, ry: 0.008, cy: 0 },
+      { z: -0.22, rx: 0.14, ry: 0.11, cy: 0 },
+      { z: -0.05, rx: 0.18, ry: 0.14, cy: 0 },
+      { z: 0.0, rx: 0.008, ry: 0.008, cy: 0 },
+    ],
+    10,
   );
+  dishArmor.push({
+    geo: rearCounterweightGeo,
+    matrix: dishPivotMatrix,
+    colorRgb: arraySlate,
+  });
+
+  out.articulated.push({
+    name: 'parabolic_dish_array',
+    pivot: [0, 0.94, 0.02],
+    motion: 'turret_aim',
+    speed: 1.5,
+    amp: 0.40,
+    phase: 0.4,
+    castBoost: 2.8,
+    attackBoost: 1.8,
+    armor: dishArmor,
+    matte: dishMatte,
+    trim: dishTrim,
+    energy: dishEnergy,
+    crystal: dishCrystal,
+  });
+
+  const starWingGeo = trackGeo(out, createCurvedBladePart(0.56, 0.11, 0.024, 0.18, 0.04, 8));
   for (const side of [-1, 1] as const) {
     out.wingParts.push({
-      geo: star3SolarGeo,
-      matrix: makeTransform(side * 0.38, 0.54, -0.18, -0.14, -side * 0.24, side * 0.16, side, 1, 1),
-      colorRgb: mirrorGold,
+      geo: starWingGeo,
+      matrix: makeTransform(side * 0.48, 1.04, -0.24, -0.14, side * 0.24, -side * 0.50, side, 1, 1),
+      colorRgb: gildedGold,
     });
   }
 
-  out.headTopLocalY = 1.84;
-  out.weaponGlowHex = 0x52d6ff;
-  out.crystalHex = 0x9ceaff;
-  out.crystalOpacity = 0.56;
-  out.crystalIntensity = 0.50;
+  out.moveStyle = 'heavy_tread';
+  out.headTopLocalY = 1.72;
+  out.weaponGlowHex = 0xffd268;
+  out.crystalHex = 0x6cb8ff;
+  out.crystalOpacity = 0.54;
+  out.crystalIntensity = 0.56;
 }
 
 function buildS33(_ctx: UnitBuilderContext, out: UnitBlueprintParts): void {
-  const ceramicWhite: RgbTriple = [0.92, 0.94, 0.98];
-  const coolPorcelain: RgbTriple = [0.78, 0.84, 0.93];
-  const cobaltSlate: RgbTriple = [0.22, 0.42, 0.72];
-  const titaniumTrim: RgbTriple = [0.76, 0.80, 0.86];
-  const paleGold: RgbTriple = [0.88, 0.76, 0.48];
-  const darkCarbon: RgbTriple = [0.14, 0.18, 0.25];
-  const horizonBlack: RgbTriple = [0.04, 0.05, 0.09];
-  const dataCyan: RgbTriple = [0.30, 0.88, 1.0];
-  const gammaWhite: RgbTriple = [0.86, 0.98, 1.0];
+  const whitePorcelain: RgbTriple = [0.96, 0.98, 1.0];
+  const pearlPorcelain: RgbTriple = [0.85, 0.91, 0.99];
+  const cloudSapphire: RgbTriple = [0.18, 0.50, 0.96];
+  const celestialGold: RgbTriple = [0.96, 0.82, 0.44];
+  const voidBlack: RgbTriple = [0.02, 0.03, 0.06];
+  const ergosphereIce: RgbTriple = [0.74, 0.96, 1.0];
+  const gammaWhite: RgbTriple = [0.94, 0.99, 1.0];
 
-  const outerRingGeo = trackGeo(
-    out,
-    createLathePart(
-      [
-        [0.52, -0.055],
-        [0.64, -0.045],
-        [0.68, 0.0],
-        [0.64, 0.055],
-        [0.52, 0.065],
-        [0.50, 0.02],
-        [0.52, -0.055],
-      ],
-      32,
-    ),
-  );
-  out.armor.push({
-    geo: outerRingGeo,
-    matrix: makeTransform(0, 1.04, 0),
-    colorRgb: ceramicWhite,
-  });
-
-  const outerTrackGeo = trackGeo(out, new THREE.TorusGeometry(0.678, 0.016, 8, 36));
-  outerTrackGeo.rotateX(Math.PI * 0.5);
-  out.trim.push({
-    geo: outerTrackGeo,
-    matrix: makeTransform(0, 1.04, 0),
-    colorRgb: titaniumTrim,
-  });
-
-  const outerRingLightGeo = trackGeo(out, new THREE.TorusGeometry(0.585, 0.012, 8, 36));
-  outerRingLightGeo.rotateX(Math.PI * 0.5);
-  out.energy.push({
-    geo: outerRingLightGeo,
-    matrix: makeTransform(0, 1.11, 0),
-    colorRgb: dataCyan,
-  });
-
-  const midRingGeo = trackGeo(
-    out,
-    createLathePart(
-      [
-        [0.36, -0.048],
-        [0.45, -0.036],
-        [0.48, 0.008],
-        [0.44, 0.052],
-        [0.36, 0.058],
-        [0.36, -0.048],
-      ],
-      28,
-    ),
-  );
-  out.armor.push({
-    geo: midRingGeo,
-    matrix: makeTransform(0, 1.16, 0, 0.14, 0, -0.08),
-    colorRgb: coolPorcelain,
-  });
-
-  const midTrackGeo = trackGeo(out, new THREE.TorusGeometry(0.478, 0.014, 8, 30));
-  midTrackGeo.rotateX(Math.PI * 0.5);
-  out.trim.push({
-    geo: midTrackGeo,
-    matrix: makeTransform(0, 1.16, 0, 0.14, 0, -0.08),
-    colorRgb: paleGold,
-  });
-
-  const innerRingGeo = trackGeo(
-    out,
-    createLathePart(
-      [
-        [0.21, -0.044],
-        [0.28, -0.034],
-        [0.31, 0.012],
-        [0.28, 0.054],
-        [0.21, 0.058],
-        [0.21, -0.044],
-      ],
-      24,
-    ),
-  );
-  out.armor.push({
-    geo: innerRingGeo,
-    matrix: makeTransform(0, 1.28, 0, -0.10, 0, 0.08),
-    colorRgb: ceramicWhite,
-  });
-
-  const innerLightGeo = trackGeo(out, new THREE.TorusGeometry(0.295, 0.012, 8, 24));
-  innerLightGeo.rotateX(Math.PI * 0.5);
-  out.energy.push({
-    geo: innerLightGeo,
-    matrix: makeTransform(0, 1.33, 0, -0.10, 0, 0.08),
-    colorRgb: dataCyan,
-  });
-
-  const stationPodGeo = trackGeo(
-    out,
-    createBevelExtrudePart(
-      [
-        [-0.065, -0.10],
-        [0.065, -0.10],
-        [0.075, 0.10],
-        [-0.075, 0.10],
-      ],
-      0.13,
-      0.014,
-      0.014,
-      2,
-      4,
-    ),
-  );
-  stationPodGeo.rotateX(Math.PI * 0.5);
-
-  const radialTrussGeo = trackGeo(out, new THREE.CylinderGeometry(0.022, 0.026, 0.34, 8));
-  radialTrussGeo.rotateX(Math.PI * 0.5);
-
-  const radiatorBladeGeo = trackGeo(
-    out,
-    createBevelExtrudePart(
-      [
-        [-0.045, 0.0],
-        [0.045, 0.0],
-        [0.032, 0.20],
-        [-0.032, 0.20],
-      ],
-      0.016,
-      0.005,
-      0.005,
-      2,
-      4,
-    ),
-  );
-
-  const podBeaconGeo = trackGeo(out, new THREE.SphereGeometry(0.026, 8, 6));
-
-  for (let i = 0; i < 6; i += 1) {
-    const a = (i / 6) * Math.PI * 2;
-    const sx = Math.sin(a);
-    const cz = Math.cos(a);
+  const baseCradleArchGeo = trackGeo(out, createArchRibPart(0.42, 0.35, Math.PI * 0.72, 0.045, 0));
+  for (const rotY of [0, Math.PI * 0.5]) {
     out.armor.push({
-      geo: stationPodGeo,
-      matrix: makeTransform(sx * 0.60, 1.04, cz * 0.60, 0, a, 0),
-      colorRgb: i % 2 === 0 ? cobaltSlate : ceramicWhite,
-    });
-    out.matte.push({
-      geo: radialTrussGeo,
-      matrix: makeTransform(sx * 0.44, 1.10, cz * 0.44, 0.28, a, 0),
-      colorRgb: darkCarbon,
-    });
-    out.trim.push({
-      geo: radiatorBladeGeo,
-      matrix: makeTransform(sx * 0.66, 1.04, cz * 0.66, Math.PI * 0.5, a, 0),
-      colorRgb: titaniumTrim,
-    });
-    out.energy.push({
-      geo: podBeaconGeo,
-      matrix: makeTransform(sx * 0.60, 1.13, cz * 0.60),
-      colorRgb: dataCyan,
+      geo: baseCradleArchGeo,
+      matrix: makeTransform(0, 0.60, 0, 0, rotY, -Math.PI * 0.5),
+      colorRgb: whitePorcelain,
     });
   }
 
-  const prowDockGeo = trackGeo(
-    out,
-    createBevelExtrudePart(
-      [
-        [-0.12, -0.14],
-        [0.12, -0.14],
-        [0.14, 0.10],
-        [0.06, 0.24],
-        [-0.06, 0.24],
-        [-0.14, 0.10],
-      ],
-      0.10,
-      0.016,
-      0.016,
-      2,
-      6,
-    ),
-  );
-  prowDockGeo.rotateX(Math.PI * 0.5);
-  out.armor.push({
-    geo: prowDockGeo,
-    matrix: makeTransform(0, 1.06, 0.62),
-    colorRgb: ceramicWhite,
+  const baseCompassGearGeo = trackGeo(out, createGearWheelPart(0.32, 0.22, 10, 0.032, 0));
+  out.trim.push({
+    geo: baseCompassGearGeo,
+    matrix: makeTransform(0, 0.22, 0, Math.PI * 0.5, 0, 0),
+    colorRgb: celestialGold,
   });
 
-  const prowVisorGeo = trackGeo(
-    out,
-    createCurvedVisorPart(0.095, 0.044, 0.08, 1.48, 0.96, 0.56, 12, 6),
-  );
-  out.crystal.push({
-    geo: prowVisorGeo,
-    matrix: makeTransform(0, 1.09, 0.72),
-    colorRgb: gammaWhite,
-  });
-
-  const commandHubGeo = trackGeo(
+  const polarSpireGeo = trackGeo(
     out,
     createLathePart(
       [
-        [0.14, 0.0],
-        [0.16, 0.12],
-        [0.13, 0.28],
-        [0.095, 0.40],
-        [0.075, 0.44],
+        [0.012, 0.0],
+        [0.048, 0.08],
+        [0.092, 0.16],
+        [0.072, 0.24],
+        [0.034, 0.32],
+        [0.006, 0.38],
       ],
-      16,
+      10,
     ),
   );
-  out.armor.push({
-    geo: commandHubGeo,
-    matrix: makeTransform(0, 1.34, 0),
-    colorRgb: ceramicWhite,
-  });
+  const spireFinGeo = trackGeo(out, createCurvedBladePart(0.30, 0.065, 0.020, 0.07, 0.02, 6));
 
-  const obsVisorGeo = trackGeo(
-    out,
-    createCurvedVisorPart(0.145, 0.060, 0.145, 2.20, 0.98, 0.54, 16, 6),
+  out.armor.push(
+    { geo: polarSpireGeo, matrix: makeTransform(0, 1.50, 0), colorRgb: whitePorcelain },
+    { geo: polarSpireGeo, matrix: makeTransform(0, 0.56, 0, Math.PI, 0, 0), colorRgb: whitePorcelain },
   );
-  out.crystal.push({
-    geo: obsVisorGeo,
-    matrix: makeTransform(0, 1.54, 0.01),
-    colorRgb: gammaWhite,
-  });
+  for (let i = 0; i < 4; i += 1) {
+    const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+    out.trim.push(
+      { geo: spireFinGeo, matrix: makeTransform(Math.cos(a) * 0.07, 1.56, Math.sin(a) * 0.07, 0, -a, -0.22), colorRgb: celestialGold },
+      { geo: spireFinGeo, matrix: makeTransform(Math.cos(a) * 0.07, 0.50, Math.sin(a) * 0.07, Math.PI, -a, -0.22), colorRgb: celestialGold },
+    );
+  }
 
-  const innerBridgeStrutGeo = trackGeo(out, new THREE.CylinderGeometry(0.018, 0.022, 0.26, 8));
-  const collectorPylonGeo = trackGeo(
+  const gammaColumnGeo = trackGeo(
     out,
     createTaperedTubePart(
       [
-        [0.34, 1.06, 0],
-        [0.30, 0.88, 0],
-        [0.20, 0.70, 0],
+        [0, 0.24, 0],
+        [0, 1.03, 0],
+        [0, 1.84, 0],
       ],
-      0.028,
-      0.016,
-      10,
+      0.024,
+      0.024,
       8,
+      6,
     ),
   );
-  const polarFinGeo = trackGeo(
-    out,
-    createBevelExtrudePart(
-      [
-        [0.0, 0.0],
-        [0.12, -0.04],
-        [0.10, 0.20],
-        [0.0, 0.24],
-      ],
-      0.016,
-      0.005,
-      0.005,
-      2,
-      4,
-    ),
+  out.energy.push({
+    geo: gammaColumnGeo,
+    matrix: makeTransform(0, 0, 0),
+    colorRgb: gammaWhite,
+  });
+
+  const polarNodeCrystalGeo = trackGeo(out, createFacetedCrystalPart(0.18, 0.065, 6, 0.5, 0.5));
+  out.crystal.push(
+    { geo: polarNodeCrystalGeo, matrix: makeTransform(0, 1.78, 0), colorRgb: ergosphereIce },
+    { geo: polarNodeCrystalGeo, matrix: makeTransform(0, 0.28, 0), colorRgb: ergosphereIce },
   );
 
-  for (let i = 0; i < 4; i += 1) {
-    const a = (i / 4) * Math.PI * 2 + Math.PI * 0.25;
-    out.armor.push({
-      geo: collectorPylonGeo,
-      matrix: makeTransform(0, 0, 0, 0, a, 0),
-      colorRgb: ceramicWhite,
-    });
-    out.matte.push({
-      geo: innerBridgeStrutGeo,
-      matrix: makeTransform(Math.cos(a) * 0.22, 1.34, Math.sin(a) * 0.22, 0, -a, 0.82),
-      colorRgb: darkCarbon,
-    });
-    out.trim.push({
-      geo: polarFinGeo,
-      matrix: makeTransform(Math.cos(a) * 0.08, 1.72, Math.sin(a) * 0.08, 0, -a, 0),
-      colorRgb: titaniumTrim,
-    });
-  }
-
-  const singularityGeo = trackGeo(out, new THREE.SphereGeometry(0.145, 20, 16));
+  const singularityGeo = trackGeo(out, new THREE.SphereGeometry(0.175, 16, 12));
   out.matte.push({
     geo: singularityGeo,
-    matrix: makeTransform(0, 0.86, 0),
-    colorRgb: horizonBlack,
+    matrix: makeTransform(0, 1.03, 0),
+    colorRgb: voidBlack,
   });
 
-  const photonRingGeo = trackGeo(out, new THREE.TorusGeometry(0.185, 0.018, 10, 30));
-  photonRingGeo.rotateX(Math.PI * 0.5);
-  out.energy.push({
-    geo: photonRingGeo,
-    matrix: makeTransform(0, 0.86, 0, 0.24, 0, 0.14),
-    colorRgb: gammaWhite,
-  });
-
-  const ergosphereDiscGeo = trackGeo(out, new THREE.TorusGeometry(0.285, 0.042, 10, 32));
-  ergosphereDiscGeo.rotateX(Math.PI * 0.5);
+  const ergosphereGeo = trackGeo(
+    out,
+    createOrganicShellPart(
+      16,
+      8,
+      (u, v) => {
+        const phi = u * Math.PI * 2;
+        const theta = (v - 0.5) * Math.PI;
+        const ct = Math.cos(theta);
+        const st = Math.sin(theta);
+        return [Math.cos(phi) * ct * 0.27, st * 0.21, Math.sin(phi) * ct * 0.27];
+      },
+      true,
+    ),
+  );
   out.crystal.push({
-    geo: ergosphereDiscGeo,
-    matrix: makeTransform(0, 0.86, 0, 0.24, 0, 0.14, 1, 0.30, 1),
-    colorRgb: dataCyan,
+    geo: ergosphereGeo,
+    matrix: makeTransform(0, 1.03, 0),
+    colorRgb: ergosphereIce,
   });
 
-  const jetSheathGeo = trackGeo(out, new THREE.CylinderGeometry(0.052, 0.052, 1.88, 14));
-  out.crystal.push({
-    geo: jetSheathGeo,
-    matrix: makeTransform(0, 1.10, 0),
-    colorRgb: dataCyan,
-  });
-
-  const jetCoreGeo = trackGeo(out, new THREE.CylinderGeometry(0.024, 0.024, 1.96, 12));
-  out.energy.push({
-    geo: jetCoreGeo,
-    matrix: makeTransform(0, 1.10, 0),
-    colorRgb: gammaWhite,
-  });
-
-  const collimatorRingGeo = trackGeo(out, new THREE.TorusGeometry(0.108, 0.016, 8, 20));
-  collimatorRingGeo.rotateX(Math.PI * 0.5);
-  for (const cy of [0.30, 0.52, 1.76, 1.96]) {
-    out.trim.push({
-      geo: collimatorRingGeo,
-      matrix: makeTransform(0, cy, 0),
-      colorRgb: paleGold,
-    });
-  }
-
-  const emitterTipGeo = trackGeo(out, new THREE.CylinderGeometry(0.036, 0.072, 0.12, 12));
-  out.trim.push(
-    {
-      geo: emitterTipGeo,
-      matrix: makeTransform(0, 2.02, 0),
-      colorRgb: titaniumTrim,
-    },
-    {
-      geo: emitterTipGeo,
-      matrix: makeTransform(0, 0.22, 0, Math.PI, 0, 0),
-      colorRgb: titaniumTrim,
-    },
+  const photonRingGeo = trackGeo(out, new THREE.TorusGeometry(0.255, 0.015, 6, 22));
+  out.energy.push(
+    { geo: photonRingGeo, matrix: makeTransform(0, 1.03, 0, Math.PI * 0.5 + 0.16, 0, 0), colorRgb: ergosphereIce },
+    { geo: photonRingGeo, matrix: makeTransform(0, 1.03, 0, 0.18, 0, 0), colorRgb: cloudSapphire },
   );
 
-  const star3CollectorGeo = trackGeo(out, createCurvedBladePart(0.72, 0.10, 0.022, 0.20, 0.05, 10));
-  for (const side of [-1, 1] as const) {
-    out.wingParts.push({
-      geo: star3CollectorGeo,
-      matrix: makeTransform(side * 0.62, 1.18, -0.22, -0.16, side * 0.28, -side * 0.44, side, 1, 1),
-      colorRgb: paleGold,
+  const outerArcGeo = trackGeo(out, createArchRibPart(0.60, 0.52, Math.PI * 0.44, 0.052, 0));
+  const outerGoldBandGeo = trackGeo(out, new THREE.TorusGeometry(0.56, 0.014, 6, 24));
+  const midArcGeo = trackGeo(out, createArchRibPart(0.49, 0.43, Math.PI * 0.46, 0.042, 0));
+  const vernierCrystalGeo = trackGeo(out, createFacetedCrystalPart(0.14, 0.045, 4, 0.6, 0.4));
+
+  const outerTilt = makeTransform(0, 0, 0, 0.46, 0, 0.24);
+  const midTilt = makeTransform(0, 0, 0, -0.32, 0.5, -0.58);
+
+  const outerArmor: UnitBlueprintParts['armor'] = [];
+  const outerTrim: UnitBlueprintParts['trim'] = [
+    { geo: outerGoldBandGeo, matrix: outerTilt, colorRgb: celestialGold },
+  ];
+  const outerEnergy: UnitBlueprintParts['energy'] = [];
+  const outerCrystal: UnitBlueprintParts['crystal'] = [];
+
+  for (let i = 0; i < 4; i += 1) {
+    const a = (i / 4) * Math.PI * 2;
+    outerArmor.push(
+      { geo: outerArcGeo, matrix: outerTilt.clone().multiply(makeTransform(0, 0, 0, 0, 0, a)), colorRgb: whitePorcelain },
+      { geo: midArcGeo, matrix: midTilt.clone().multiply(makeTransform(0, 0, 0, 0, 0, a + 0.35)), colorRgb: pearlPorcelain },
+    );
+    const vx = Math.cos(a + Math.PI / 4) * 0.56;
+    const vy = Math.sin(a + Math.PI / 4) * 0.56;
+    outerCrystal.push({
+      geo: vernierCrystalGeo,
+      matrix: outerTilt.clone().multiply(makeTransform(vx, vy, 0, 0, 0, a - Math.PI / 4)),
+      colorRgb: ergosphereIce,
     });
   }
 
-  out.headTopLocalY = 2.24;
-  out.weaponGlowHex = 0x52e2ff;
-  out.crystalHex = 0x94ecff;
+  const meridianDialGeo = trackGeo(out, createGearWheelPart(0.48, 0.41, 10, 0.022, 0));
+  outerTrim.push({
+    geo: meridianDialGeo,
+    matrix: midTilt,
+    colorRgb: celestialGold,
+  });
+
+  out.articulated.push({
+    name: 'outer_meridian_armillary',
+    pivot: [0, 1.03, 0],
+    motion: 'spin_y',
+    speed: 1.35,
+    amp: 1.0,
+    phase: 0,
+    castBoost: 4.2,
+    attackBoost: 2.2,
+    armor: outerArmor,
+    trim: outerTrim,
+    energy: outerEnergy,
+    crystal: outerCrystal,
+  });
+
+  const innerArcGeo = trackGeo(out, createArchRibPart(0.39, 0.34, Math.PI * 0.60, 0.036, 0));
+  const innerGearGeo = trackGeo(out, createGearWheelPart(0.38, 0.33, 8, 0.018, 0));
+  const innerTilt = makeTransform(0, 0, 0, 0.72, 0.4, -0.35);
+
+  const innerArmor: UnitBlueprintParts['armor'] = [];
+  const innerTrim: UnitBlueprintParts['trim'] = [
+    { geo: innerGearGeo, matrix: innerTilt, colorRgb: celestialGold },
+  ];
+  const innerEnergy: UnitBlueprintParts['energy'] = [];
+
+  for (let i = 0; i < 3; i += 1) {
+    const a = (i / 3) * Math.PI * 2;
+    innerArmor.push({
+      geo: innerArcGeo,
+      matrix: innerTilt.clone().multiply(makeTransform(0, 0, 0, 0, 0, a)),
+      colorRgb: whitePorcelain,
+    });
+    const px = Math.cos(a) * 0.36;
+    const py = Math.sin(a) * 0.36;
+    innerEnergy.push({
+      geo: vernierCrystalGeo,
+      matrix: innerTilt.clone().multiply(makeTransform(px, py, 0, 0, 0, a + Math.PI * 0.5)),
+      colorRgb: cloudSapphire,
+    });
+  }
+
+  out.articulated.push({
+    name: 'inner_ergosphere_gyro',
+    pivot: [0, 1.03, 0],
+    motion: 'spin_x',
+    speed: -2.1,
+    amp: 1.0,
+    phase: 0.9,
+    castBoost: 4.8,
+    attackBoost: 2.6,
+    armor: innerArmor,
+    trim: innerTrim,
+    energy: innerEnergy,
+  });
+
+  const starWingGeo = trackGeo(out, createCurvedBladePart(0.72, 0.11, 0.022, 0.20, 0.05, 8));
+  for (const side of [-1, 1] as const) {
+    out.wingParts.push({
+      geo: starWingGeo,
+      matrix: makeTransform(side * 0.62, 1.16, -0.22, -0.16, side * 0.28, -side * 0.44, side, 1, 1),
+      colorRgb: celestialGold,
+    });
+  }
+
+  out.moveStyle = 'gyro_orbit';
+  out.headTopLocalY = 2.00;
+  out.weaponGlowHex = 0x58e4ff;
+  out.crystalHex = 0x9cf0ff;
   out.crystalOpacity = 0.52;
-  out.crystalIntensity = 0.50;
+  out.crystalIntensity = 0.54;
 }
 
 export const UNIT_PACK_CORE_BUILDERS: Readonly<Record<string, BespokeUnitBuilder>> = {

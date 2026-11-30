@@ -9,8 +9,10 @@ import {
   makeTransform,
   mergePartsWithVertexColor,
   type BespokeUnitBuilder,
+  type ArticulatedMotionKind,
   type GeometryPartSpec,
   type UnitBlueprintParts,
+  type UnitMoveStyle,
 } from './unitBuilderCore.js';
 import { UNIT_PACK_CORE_BUILDERS } from './unitPackCore.js';
 import { UNIT_PACK_1_BUILDERS } from './unitPack1.js';
@@ -68,6 +70,28 @@ function buildSmoothOutlineGeometry(specs: readonly GeometryPartSpec[]): THREE.B
   return merged;
 }
 
+interface CachedArticulatedBlueprint {
+  readonly name: string;
+  readonly pivot: readonly [number, number, number];
+  readonly motion: ArticulatedMotionKind;
+  readonly speed: number;
+  readonly amp: number;
+  readonly phase: number;
+  readonly castBoost: number;
+  readonly attackBoost: number;
+  readonly armorGeo: THREE.BufferGeometry;
+  readonly matteGeo: THREE.BufferGeometry;
+  readonly trimGeo: THREE.BufferGeometry;
+  readonly energyGeo: THREE.BufferGeometry;
+  readonly crystalGeo: THREE.BufferGeometry;
+  readonly outlineGeo: THREE.BufferGeometry;
+  readonly hasArmor: boolean;
+  readonly hasMatte: boolean;
+  readonly hasTrim: boolean;
+  readonly hasEnergy: boolean;
+  readonly hasCrystal: boolean;
+}
+
 interface CachedUnitBlueprint {
   readonly armorGeo: THREE.BufferGeometry;
   readonly matteGeo: THREE.BufferGeometry;
@@ -76,6 +100,8 @@ interface CachedUnitBlueprint {
   readonly energyGeo: THREE.BufferGeometry;
   readonly crystalGeo: THREE.BufferGeometry;
   readonly star3WingsGeo: THREE.BufferGeometry;
+  readonly articulated: readonly CachedArticulatedBlueprint[];
+  readonly moveStyle: UnitMoveStyle;
   readonly headTopLocalY: number;
   readonly weaponGlowHex: number;
   readonly crystalHex: number;
@@ -260,6 +286,7 @@ export class UnitMeshFactory {
       bodyParts: [],
       weaponParts: [],
       wingParts: [],
+      articulated: [],
       disposables: [],
       headTopLocalY: 1.56,
       weaponGlowHex: ctx.palette.accentHex,
@@ -296,6 +323,35 @@ export class UnitMeshFactory {
     const energyCombined = out.weaponParts.length > 0 ? [...out.energy, ...out.weaponParts] : out.energy;
 
     const outlineParts = [...armorCombined, ...out.matte, ...out.trim];
+    const cachedArticulated: CachedArticulatedBlueprint[] = out.articulated.map((part) => {
+      const matteList = part.matte ?? [];
+      const trimList = part.trim ?? [];
+      const energyList = part.energy ?? [];
+      const crystalList = part.crystal ?? [];
+      const solidCombined = [...part.armor, ...matteList, ...trimList];
+      return {
+        name: part.name,
+        pivot: part.pivot,
+        motion: part.motion,
+        speed: part.speed,
+        amp: part.amp,
+        phase: part.phase ?? 0,
+        castBoost: part.castBoost ?? 2.2,
+        attackBoost: part.attackBoost ?? 1.6,
+        armorGeo: mergePartsWithVertexColor(solidCombined),
+        matteGeo: mergePartsWithVertexColor([]),
+        trimGeo: mergePartsWithVertexColor([]),
+        energyGeo: mergePartsWithVertexColor(energyList),
+        crystalGeo: mergePartsWithVertexColor(crystalList),
+        outlineGeo: buildSmoothOutlineGeometry(solidCombined),
+        hasArmor: solidCombined.length > 0,
+        hasMatte: false,
+        hasTrim: false,
+        hasEnergy: energyList.length > 0,
+        hasCrystal: crystalList.length > 0,
+      };
+    });
+
     const blueprint: CachedUnitBlueprint = {
       armorGeo: mergePartsWithVertexColor(armorCombined),
       matteGeo: mergePartsWithVertexColor(out.matte),
@@ -304,6 +360,8 @@ export class UnitMeshFactory {
       energyGeo: mergePartsWithVertexColor(energyCombined),
       crystalGeo: mergePartsWithVertexColor(out.crystal),
       star3WingsGeo: mergePartsWithVertexColor(out.wingParts),
+      articulated: cachedArticulated,
+      moveStyle: out.moveStyle ?? 'hover_glide',
       headTopLocalY: out.headTopLocalY,
       weaponGlowHex: out.weaponGlowHex,
       crystalHex: out.crystalHex,
@@ -339,10 +397,16 @@ export class UnitMeshFactory {
       const pos = g.getAttribute('position');
       return pos ? Math.floor(pos.count / 3) : 0;
     };
-    const armorTris = countTris(bp.armorGeo);
-    const matteTris = countTris(bp.matteGeo);
-    const trimTris = countTris(bp.trimGeo);
-    const energyTris = countTris(bp.energyGeo);
+    let armorTris = countTris(bp.armorGeo);
+    let matteTris = countTris(bp.matteGeo);
+    let trimTris = countTris(bp.trimGeo);
+    let energyTris = countTris(bp.energyGeo);
+    for (const part of bp.articulated) {
+      armorTris += countTris(part.armorGeo);
+      matteTris += countTris(part.matteGeo);
+      trimTris += countTris(part.trimGeo);
+      energyTris += countTris(part.energyGeo);
+    }
     return {
       armorTris,
       matteTris,
@@ -429,6 +493,51 @@ export class UnitMeshFactory {
     const fresnelShellMesh = new THREE.Mesh(blueprint.armorGeo, fresnelHitMat);
     fresnelShellMesh.visible = false;
     animatedCore.add(fresnelShellMesh);
+
+    const articulatedRigs: Array<{
+      readonly spec: CachedArticulatedBlueprint;
+      readonly pivot: THREE.Group;
+      spinAccum: number;
+    }> = [];
+    for (const partSpec of blueprint.articulated) {
+      const pivotGroup = new THREE.Group();
+      pivotGroup.name = `art_${partSpec.name}`;
+      pivotGroup.position.set(partSpec.pivot[0], partSpec.pivot[1], partSpec.pivot[2]);
+      if (partSpec.hasArmor || partSpec.hasMatte || partSpec.hasTrim) {
+        const pOutline = new THREE.Mesh(partSpec.outlineGeo, this.materials.unitOutlineMat);
+        pOutline.frustumCulled = false;
+        pivotGroup.add(pOutline);
+      }
+      if (partSpec.hasArmor) {
+        pivotGroup.add(new THREE.Mesh(partSpec.armorGeo, this.materials.unitArmorMat));
+      }
+      if (partSpec.hasMatte) {
+        pivotGroup.add(new THREE.Mesh(partSpec.matteGeo, this.materials.unitMatteMat));
+      }
+      if (partSpec.hasTrim) {
+        pivotGroup.add(new THREE.Mesh(partSpec.trimGeo, this.materials.unitTrimMat));
+      }
+      if (partSpec.hasEnergy) {
+        pivotGroup.add(new THREE.Mesh(partSpec.energyGeo, weaponGlowMat));
+      }
+      if (partSpec.hasCrystal) {
+        if (!crystalMat) {
+          crystalMat = this.materials.createUnitCrystalMaterial(
+            blueprint.crystalHex,
+            blueprint.crystalIntensity,
+            blueprint.crystalOpacity,
+          );
+        }
+        const pCrystal = new THREE.Mesh(partSpec.crystalGeo, crystalMat);
+        pCrystal.renderOrder = 2;
+        pivotGroup.add(pCrystal);
+      }
+      animatedCore.add(pivotGroup);
+      articulatedRigs.push({ spec: partSpec, pivot: pivotGroup, spinAccum: partSpec.phase });
+    }
+    let prevPosX = 0;
+    let prevPosZ = 0;
+    let moveSmoothSpeed = 0;
 
     const rig: UnitActorRig = {
       instanceId,
@@ -554,10 +663,162 @@ export class UnitMeshFactory {
           }
         }
 
-        const hoverAmp = unitDef.modelProfile.archetype === 'hard_surface_vessel' ? 0.048 : 0.020;
-        const idleY = Math.sin(elapsedSec * 2.6 + unitDef.cost) * hoverAmp;
-        animatedCore.position.y = idleY + actionOffsetY;
-        animatedCore.rotation.x = actionPitch;
+        const safeDt = Math.max(0.001, Math.min(0.05, dt));
+        const dxMove = p.x - prevPosX;
+        const dzMove = p.z - prevPosZ;
+        prevPosX = p.x;
+        prevPosZ = p.z;
+        const rawMoveSpeed = Math.hypot(dxMove, dzMove) / safeDt;
+        moveSmoothSpeed += (Math.min(6, rawMoveSpeed) - moveSmoothSpeed) * Math.min(1, safeDt * 10);
+        const moveRatio = Math.min(1, moveSmoothSpeed / 2.2);
+
+        let moveOffsetY = 0;
+        let movePitch = 0;
+        let moveRoll = 0;
+        let moveScaleXZ = 1;
+        if (moveRatio > 0.04) {
+          switch (blueprint.moveStyle) {
+            case 'heavy_tread':
+              moveOffsetY = Math.abs(Math.sin(elapsedSec * 12)) * 0.045 * moveRatio;
+              movePitch = 0.06 * moveRatio;
+              moveRoll = Math.sin(elapsedSec * 6) * 0.05 * moveRatio;
+              break;
+            case 'phase_blink':
+              moveOffsetY = 0.14 * moveRatio;
+              movePitch = 0.24 * moveRatio;
+              moveScaleXZ = 1 - 0.12 * moveRatio;
+              break;
+            case 'aero_bank':
+              moveOffsetY = 0.12 * moveRatio + Math.sin(elapsedSec * 7) * 0.03 * moveRatio;
+              movePitch = 0.22 * moveRatio;
+              moveRoll = Math.sin(elapsedSec * 5.2) * 0.24 * moveRatio;
+              break;
+            case 'jelly_pulse':
+              moveOffsetY = (0.1 + Math.sin(elapsedSec * 7.5) * 0.09) * moveRatio;
+              movePitch = 0.14 * moveRatio;
+              moveScaleXZ = 1 + Math.sin(elapsedSec * 7.5) * 0.08 * moveRatio;
+              break;
+            case 'gyro_orbit':
+              moveOffsetY = 0.11 * moveRatio;
+              movePitch = 0.14 * moveRatio;
+              moveRoll = Math.cos(elapsedSec * 6.5) * 0.14 * moveRatio;
+              break;
+            case 'serpent_weave':
+              moveOffsetY = 0.12 * moveRatio + Math.sin(elapsedSec * 8.5) * 0.05 * moveRatio;
+              movePitch = 0.16 * moveRatio;
+              moveRoll = Math.sin(elapsedSec * 8.5) * 0.22 * moveRatio;
+              break;
+            case 'swarm_surge':
+              moveOffsetY = 0.09 * moveRatio + Math.sin(elapsedSec * 15) * 0.03 * moveRatio;
+              movePitch = 0.18 * moveRatio;
+              break;
+            default:
+              moveOffsetY = 0.08 * moveRatio;
+              movePitch = 0.15 * moveRatio;
+              break;
+          }
+        }
+
+        const hoverAmp = unitDef.modelProfile.archetype === 'hard_surface_vessel' ? 0.042 : 0.022;
+        const idleY = Math.sin(elapsedSec * 2.5 + unitDef.cost * 1.1) * hoverAmp;
+        animatedCore.position.y = idleY + actionOffsetY + moveOffsetY;
+        animatedCore.rotation.x = actionPitch + movePitch;
+        animatedCore.rotation.z = moveRoll;
+        animatedCore.scale.set(moveScaleXZ, 1 + (1 - moveScaleXZ) * 0.8, moveScaleXZ);
+
+        const actionFrac =
+          rig.actionKind !== 'idle' && rig.actionTotalSec > 0
+            ? Math.min(1, rig.actionTimerSec / rig.actionTotalSec)
+            : 0;
+        const actionPulse =
+          rig.actionKind !== 'idle' ? Math.sin(actionFrac * Math.PI) : 0;
+        const isCast = rig.actionKind === 'cast';
+        const isAtk = rig.actionKind === 'attack';
+
+        for (const art of articulatedRigs) {
+          const sp = art.spec;
+          const speedMult = isCast
+            ? sp.castBoost
+            : isAtk
+              ? sp.attackBoost
+              : 1 + moveRatio * 0.85;
+          art.spinAccum += safeDt * sp.speed * speedMult;
+          const pv = art.pivot;
+          const bx = sp.pivot[0];
+          const by = sp.pivot[1];
+          const bz = sp.pivot[2];
+          pv.position.set(bx, by, bz);
+          pv.rotation.set(0, 0, 0);
+          pv.scale.setScalar(1);
+
+          switch (sp.motion) {
+            case 'spin_y':
+            case 'orbit_y':
+            case 'drone_ring':
+              pv.rotation.y = art.spinAccum;
+              if (sp.motion === 'drone_ring') {
+                const spread = 1 + (isCast ? 0.34 * actionPulse : isAtk ? 0.16 * actionPulse : 0.05 * Math.sin(elapsedSec * 3 + sp.phase));
+                pv.scale.set(spread, 1, spread);
+                pv.position.y = by + (isCast ? 0.14 * actionPulse : 0);
+              }
+              break;
+            case 'spin_x':
+              pv.rotation.x = art.spinAccum;
+              break;
+            case 'spin_z':
+              pv.rotation.z = art.spinAccum;
+              break;
+            case 'flap_left':
+              pv.rotation.z = Math.sin(art.spinAccum) * sp.amp + (isCast ? 0.38 * actionPulse : isAtk ? 0.22 * actionPulse : 0);
+              break;
+            case 'flap_right':
+              pv.rotation.z = -Math.sin(art.spinAccum) * sp.amp - (isCast ? 0.38 * actionPulse : isAtk ? 0.22 * actionPulse : 0);
+              break;
+            case 'wings_spread':
+              pv.rotation.x = -Math.abs(Math.sin(art.spinAccum * 0.5)) * sp.amp * 0.4 - (isCast ? 0.42 * actionPulse : isAtk ? 0.18 * actionPulse : 0);
+              pv.scale.setScalar(1 + (isCast ? 0.14 * actionPulse : 0));
+              break;
+            case 'recoil_z': {
+              const kick = isCast
+                ? -sp.amp * 1.6 * Math.sin(Math.min(1, actionFrac * 1.4) * Math.PI)
+                : isAtk
+                  ? -sp.amp * Math.sin(Math.min(1, actionFrac * 1.6) * Math.PI)
+                  : Math.sin(art.spinAccum) * sp.amp * 0.12;
+              pv.position.z = bz + kick;
+              break;
+            }
+            case 'bob_pulse': {
+              const lift = Math.sin(art.spinAccum) * sp.amp + (isCast ? sp.amp * 2.2 * actionPulse : 0);
+              pv.position.y = by + lift;
+              const s = 1 + (isCast ? 0.18 * actionPulse : Math.sin(art.spinAccum) * 0.04);
+              pv.scale.setScalar(s);
+              break;
+            }
+            case 'turret_aim':
+              pv.rotation.y = Math.sin(art.spinAccum * 0.7) * sp.amp * (isAtk || isCast ? 0.2 : 1);
+              pv.position.z = bz - (isAtk ? 0.07 * actionPulse : isCast ? 0.11 * actionPulse : 0);
+              break;
+            case 'petal_bloom': {
+              const bloom = Math.sin(art.spinAccum) * sp.amp * 0.45 + (isCast ? sp.amp * 1.45 * actionPulse : isAtk ? sp.amp * 0.65 * actionPulse : 0);
+              pv.rotation.x = bloom;
+              pv.scale.setScalar(1 + (isCast ? 0.16 * actionPulse : 0));
+              break;
+            }
+            case 'hammer_slam': {
+              const dir = sp.amp < 0 ? -1 : 1;
+              const slam = isCast
+                ? dir * (actionFrac < 0.38 ? -0.95 * (actionFrac / 0.38) : 0.72 * Math.sin(((actionFrac - 0.38) / 0.62) * Math.PI))
+                : isAtk
+                  ? dir * (actionFrac < 0.35 ? -0.55 * (actionFrac / 0.35) : 0.45 * Math.sin(((actionFrac - 0.35) / 0.65) * Math.PI))
+                  : Math.sin(art.spinAccum) * sp.amp;
+              pv.rotation.x = slam;
+              break;
+            }
+            case 'pendulum_z':
+              pv.rotation.z = Math.sin(art.spinAccum) * sp.amp * (isCast ? 1.8 : 1);
+              break;
+          }
+        }
 
         if (rig.star === 3) {
           pedestalMesh.rotation.y = elapsedSec * 0.95;
@@ -606,6 +867,14 @@ export class UnitMeshFactory {
       bp.energyGeo.dispose();
       bp.crystalGeo.dispose();
       bp.star3WingsGeo.dispose();
+      for (const part of bp.articulated) {
+        part.armorGeo.dispose();
+        part.matteGeo.dispose();
+        part.trimGeo.dispose();
+        part.energyGeo.dispose();
+        part.crystalGeo.dispose();
+        part.outlineGeo.dispose();
+      }
     }
     this.blueprintCache.clear();
     this.starCrownMat.dispose();

@@ -33,7 +33,16 @@ import {
   type TacticianRig,
 } from './tacticianMeshFactory.js';
 import { UnitMeshFactory, type UnitActorRig } from './unitMeshFactory.js';
-import { StageVfxManager } from './vfxManager.js';
+import {
+  StageVfxManager,
+  type ResolvedSkillTargets,
+  type ResolvedWorldTarget,
+} from './vfxManager.js';
+import {
+  getUnitChoreography,
+  type StageSkillCastContext,
+  type UnitChoreographySpec,
+} from './unitChoreography.js';
 import { StageHudOverlayProjector } from './hudOverlayProjector.js';
 import { attachPortraitBakerRenderer } from './unitPortraitBaker.js';
 import {
@@ -105,6 +114,39 @@ function computeMatchCameraMetrics(
   };
 }
 
+type UnitMotionMode =
+  | 'lunge'
+  | 'flank_arc'
+  | 'sidestep'
+  | 'leap_slam'
+  | 'zigzag_triple'
+  | 'ascend_channel';
+
+interface UnitMotionChoreo {
+  mode: UnitMotionMode;
+  ageSec: number;
+  durationSec: number;
+  w0x: number;
+  w0z: number;
+  w1x: number;
+  w1z: number;
+  w2x: number;
+  w2z: number;
+  waypointCount: number;
+  peakY: number;
+  colorHex: number;
+  ghostCadenceSec: number;
+  ghostAccumSec: number;
+  baseYaw: number;
+}
+
+interface UnitMoveVfxTracker {
+  prevX: number;
+  prevZ: number;
+  accumSec: number;
+  initialized: boolean;
+}
+
 export class BoardStageEngine {
   public readonly scene = new THREE.Scene();
   public readonly camera: THREE.PerspectiveCamera;
@@ -153,6 +195,8 @@ export class BoardStageEngine {
 
   private readonly unitStates = new Map<string, StageUnitState>();
   private readonly unitRigs = new Map<string, UnitActorRig>();
+  private readonly unitMotionChoreos = new Map<string, UnitMotionChoreo>();
+  private readonly unitMoveTrackers = new Map<string, UnitMoveVfxTracker>();
   private readonly unitsGroup = new THREE.Group();
 
   private readonly groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
@@ -336,6 +380,15 @@ export class BoardStageEngine {
     this.lobbyStage.applyQualityPreset(this.graphicsSettings.qualityPreset);
     this.unitFactory = new UnitMeshFactory(this.materials);
     this.vfx = new StageVfxManager(this.materials, this.tweenGroup);
+    this.vfx.setPositionResolver((id) => {
+      const rig = this.unitRigs.get(id);
+      if (!rig || !rig.root.visible) return null;
+      return {
+        x: rig.root.position.x,
+        y: rig.root.position.y,
+        z: rig.root.position.z,
+      };
+    });
 
     this.matchTacticianRig = this.getOrCreateMatchTacticianRig(this.currentTacticianId);
     this.matchTacticianRig.root.visible = true;
@@ -933,6 +986,9 @@ export class BoardStageEngine {
     this.currentPhase = phase;
     if (phase !== 'battle') {
       this.battleFrameActive = false;
+      this.vfx.clearCombatVfx();
+      this.unitMotionChoreos.clear();
+      this.unitMoveTrackers.clear();
     }
     this.arena.setBattleGridDimmed(phase === 'battle');
     if (changed) {
@@ -1045,6 +1101,8 @@ export class BoardStageEngine {
         rig.dispose();
         this.unitRigs.delete(id);
         this.unitStates.delete(id);
+        this.unitMotionChoreos.delete(id);
+        this.unitMoveTrackers.delete(id);
       }
     }
 
@@ -1236,48 +1294,545 @@ export class BoardStageEngine {
   public playUnitAttack(
     instanceId: string,
     targetInstanceIdOrPos?: string | { x: number; y?: number; z: number },
-    projectileKind?: DamageFloatKind,
+    _projectileKind?: DamageFloatKind,
   ): void {
     const attacker = this.unitRigs.get(instanceId);
     if (!attacker) return;
+    const choreo = getUnitChoreography(attacker.unitId);
     const targetPos = this.resolveTargetWorldPos(targetInstanceIdOrPos);
     attacker.playAction('attack', targetPos ?? undefined);
+    this.audioBus.emit('onUnitAttack', {
+      unitId: attacker.unitId,
+      attackerInstanceId: instanceId,
+      range: attacker.unitDef.stats.range,
+    });
 
-    if (targetPos && attacker.unitDef.stats.range > 1) {
-      this.vfx.spawnProjectile(
-        {
-          x: attacker.root.position.x,
-          y: attacker.root.position.y + 0.72,
-          z: attacker.root.position.z,
-        },
-        targetPos,
-        projectileKind ?? 'physical',
-      );
+    const ax = attacker.root.position.x;
+    const ay = attacker.root.position.y;
+    const az = attacker.root.position.z;
+    const yaw = targetPos
+      ? Math.atan2(targetPos.x - ax, targetPos.z - az)
+      : attacker.root.rotation.y;
+    const dirX = Math.sin(yaw);
+    const dirZ = Math.cos(yaw);
+    const resolvedTo = targetPos ?? {
+      x: ax + dirX * Math.max(1.15, attacker.unitDef.stats.range * 1.1),
+      y: ay + 0.72,
+      z: az + dirZ * Math.max(1.15, attacker.unitDef.stats.range * 1.1),
+    };
+
+    const kick = choreo.attackRecoil;
+    attacker.recoilX.impulse(dirX * kick * 4.2);
+    attacker.recoilZ.impulse(dirZ * kick * 4.2);
+    if (Math.abs(kick) >= 0.14 && !this.unitMotionChoreos.has(instanceId)) {
+      const distToTarget = Math.hypot(resolvedTo.x - ax, resolvedTo.z - az);
+      const stepDist = kick > 0 ? Math.min(distToTarget * 0.42, kick * 1.35) : kick * 0.85;
+      this.unitMotionChoreos.set(instanceId, {
+        mode: 'lunge',
+        ageSec: 0,
+        durationSec: kick > 0 ? 0.28 : 0.2,
+        w0x: dirX * stepDist,
+        w0z: dirZ * stepDist,
+        w1x: 0,
+        w1z: 0,
+        w2x: 0,
+        w2z: 0,
+        waypointCount: 1,
+        peakY: kick > 0 ? 0.14 : 0.03,
+        colorHex: choreo.primaryHex,
+        ghostCadenceSec: 0,
+        ghostAccumSec: 0,
+        baseYaw: yaw,
+      });
     }
+
+    const muzzlePos = {
+      x: ax + dirX * 0.28,
+      y: ay + choreo.attackMuzzleY,
+      z: az + dirZ * 0.28,
+    };
+    this.vfx.spawnBasicAttackVfx(choreo, muzzlePos, resolvedTo, yaw);
   }
 
   public playUnitSkillCast(
     instanceId: string,
     targetInstanceIdOrPos?: string | { x: number; y?: number; z: number },
+    context?: StageSkillCastContext,
   ): void {
     const caster = this.unitRigs.get(instanceId);
     if (!caster) return;
+    const choreo = getUnitChoreography(caster.unitId);
+    const primaryTargetId = typeof targetInstanceIdOrPos === 'string' ? targetInstanceIdOrPos : undefined;
     const targetPos = this.resolveTargetWorldPos(targetInstanceIdOrPos);
     caster.playAction('cast', targetPos ?? undefined);
     this.audioBus.emit('onSkillCast', { unitId: caster.unitId, casterInstanceId: instanceId });
 
-    if (targetPos) {
-      this.vfx.spawnProjectile(
-        {
-          x: caster.root.position.x,
-          y: caster.root.position.y + 0.88,
-          z: caster.root.position.z,
-        },
-        targetPos,
-        'magic',
-        12,
-        0.72,
-      );
+    const ax = caster.root.position.x;
+    const ay = caster.root.position.y;
+    const az = caster.root.position.z;
+    const resolvedTargets = this.resolveSkillTargets(instanceId, caster, primaryTargetId, context);
+    const primaryTarget =
+      targetPos ??
+      resolvedTargets.enemies[0] ?? {
+        x: ax + Math.sin(caster.root.rotation.y) * 2.2,
+        y: ay + 0.72,
+        z: az + Math.cos(caster.root.rotation.y) * 2.2,
+      };
+    const yaw = Math.atan2(primaryTarget.x - ax, primaryTarget.z - az);
+
+    this.triggerSkillBoardChoreo(instanceId, choreo, ax, az, primaryTarget, yaw, resolvedTargets);
+    this.vfx.spawnSkillChoreoVfx(
+      choreo,
+      instanceId,
+      { x: ax, y: ay + Math.max(0.76, choreo.attackMuzzleY), z: az },
+      primaryTarget,
+      yaw,
+      resolvedTargets,
+    );
+  }
+
+  private resolveTargetRefWithId(id: string): ResolvedWorldTarget | null {
+    const rig = this.unitRigs.get(id);
+    if (!rig || !rig.root.visible) return null;
+    return {
+      id,
+      x: rig.root.position.x,
+      y: rig.root.position.y + 0.72,
+      z: rig.root.position.z,
+    };
+  }
+
+  private resolveSkillTargets(
+    casterId: string,
+    caster: UnitActorRig,
+    primaryTargetId: string | undefined,
+    context?: StageSkillCastContext,
+  ): ResolvedSkillTargets {
+    const cx = caster.root.position.x;
+    const cz = caster.root.position.z;
+
+    const mapIds = (ids?: readonly string[]): ResolvedWorldTarget[] => {
+      if (!ids || ids.length === 0) return [];
+      const out: ResolvedWorldTarget[] = [];
+      for (const id of ids) {
+        const t = this.resolveTargetRefWithId(id);
+        if (t) out.push(t);
+      }
+      return out;
+    };
+
+    let enemies = mapIds(context?.enemyIds);
+    let lowestHpAllies = mapIds(context?.lowestHpAllyIds);
+    let nearestAllies = mapIds(context?.nearestAllyIds);
+    let frontlineAllies = mapIds(context?.frontlineAllyIds);
+    let farthestEnemy = context?.farthestEnemyId
+      ? (this.resolveTargetRefWithId(context.farthestEnemyId) ?? undefined)
+      : undefined;
+
+    if (
+      enemies.length === 0 ||
+      lowestHpAllies.length === 0 ||
+      nearestAllies.length === 0 ||
+      frontlineAllies.length === 0 ||
+      !farthestEnemy
+    ) {
+      const boardEnemies: { target: ResolvedWorldTarget; dist: number }[] = [];
+      const boardAllies: { target: ResolvedWorldTarget; dist: number; hpRatio: number; isFront: boolean }[] = [];
+      for (const [id, rig] of this.unitRigs.entries()) {
+        if (!rig.root.visible) continue;
+        const st = this.unitStates.get(id);
+        if (st && st.location.zone !== 'board') continue;
+        const d = Math.hypot(rig.root.position.x - cx, rig.root.position.z - cz);
+        const item: ResolvedWorldTarget = {
+          id,
+          x: rig.root.position.x,
+          y: rig.root.position.y + 0.72,
+          z: rig.root.position.z,
+        };
+        if (rig.allegiance !== caster.allegiance) {
+          boardEnemies.push({ target: item, dist: d });
+        } else {
+          const hpRatio = st && st.maxHp > 0 ? st.hp / st.maxHp : 1;
+          const row = st && st.location.zone === 'board' ? st.location.row : 4;
+          const isFront = st?.allegiance === 'enemy' ? row >= 2 : row <= 5;
+          boardAllies.push({ target: item, dist: d, hpRatio, isFront });
+        }
+      }
+      boardEnemies.sort((a, b) => a.dist - b.dist);
+      if (enemies.length === 0) {
+        enemies = boardEnemies.map((e) => e.target);
+      }
+      if (!farthestEnemy && boardEnemies.length > 0) {
+        farthestEnemy = boardEnemies[boardEnemies.length - 1]!.target;
+      }
+      if (lowestHpAllies.length === 0) {
+        lowestHpAllies = [...boardAllies]
+          .sort((a, b) => a.hpRatio - b.hpRatio)
+          .map((a) => a.target);
+      }
+      if (nearestAllies.length === 0) {
+        const others = boardAllies.filter((a) => a.target.id !== casterId);
+        const pool = others.length > 0 ? others : boardAllies;
+        nearestAllies = [...pool].sort((a, b) => a.dist - b.dist).map((a) => a.target);
+      }
+      if (frontlineAllies.length === 0) {
+        const front = boardAllies.filter((a) => a.isFront);
+        frontlineAllies = (front.length > 0 ? front : boardAllies).map((a) => a.target);
+      }
+    }
+
+    const casterState = this.unitStates.get(casterId);
+    let isFrontRow = context?.isFrontRow;
+    if (typeof isFrontRow !== 'boolean') {
+      if (casterState && casterState.location.zone === 'board') {
+        const r =
+          casterState.location.coordSpace === 'deploy4x7'
+            ? deployRowToBoardRow(casterState.location.row)
+            : casterState.location.row;
+        isFrontRow = caster.allegiance === 'ally' ? r <= 5 : r >= 2;
+      } else {
+        isFrontRow = true;
+      }
+    }
+
+    return {
+      primaryTargetId,
+      enemies,
+      farthestEnemy,
+      lowestHpAllies,
+      nearestAllies,
+      frontlineAllies,
+      isFrontRow,
+    };
+  }
+
+  private triggerSkillBoardChoreo(
+    instanceId: string,
+    choreo: UnitChoreographySpec,
+    cx: number,
+    cz: number,
+    target: { readonly x: number; readonly z: number },
+    yaw: number,
+    resolved: ResolvedSkillTargets,
+  ): void {
+    const dx = target.x - cx;
+    const dz = target.z - cz;
+    const dist = Math.hypot(dx, dz) || 1;
+    const dirX = dx / dist;
+    const dirZ = dz / dist;
+    const perpX = -dirZ;
+    const perpZ = dirX;
+
+    switch (choreo.skillKind) {
+      case 'flank_prism_dash':
+      case 'wingblade_flank_cleave':
+      case 'corona_flank_burst':
+      case 'chrono_flank_vamp': {
+        const reach = Math.min(dist + 0.35, 3.2);
+        const side = choreo.skillKind === 'wingblade_flank_cleave' ? -0.95 : 0.95;
+        this.unitMotionChoreos.set(instanceId, {
+          mode: 'flank_arc',
+          ageSec: 0,
+          durationSec: 0.56,
+          w0x: dirX * reach * 0.55 + perpX * side * 1.15,
+          w0z: dirZ * reach * 0.55 + perpZ * side * 1.15,
+          w1x: dirX * Math.max(0.45, dist - 0.55) + perpX * side * 0.65,
+          w1z: dirZ * Math.max(0.45, dist - 0.55) + perpZ * side * 0.65,
+          w2x: 0,
+          w2z: 0,
+          waypointCount: 2,
+          peakY: 0.42,
+          colorHex: choreo.primaryHex,
+          ghostCadenceSec: 0.055,
+          ghostAccumSec: 0,
+          baseYaw: yaw,
+        });
+        break;
+      }
+      case 'solar_sidestep_torpedoes': {
+        this.unitMotionChoreos.set(instanceId, {
+          mode: 'sidestep',
+          ageSec: 0,
+          durationSec: 0.62,
+          w0x: perpX * 1.25 - dirX * 0.35,
+          w0z: perpZ * 1.25 - dirZ * 0.35,
+          w1x: 0,
+          w1z: 0,
+          w2x: 0,
+          w2z: 0,
+          waypointCount: 1,
+          peakY: 0.28,
+          colorHex: choreo.primaryHex,
+          ghostCadenceSec: 0.06,
+          ghostAccumSec: 0,
+          baseYaw: yaw,
+        });
+        break;
+      }
+      case 'gravity_hammer_leap_slam': {
+        const leapX = dirX * Math.min(dist * 0.78, 2.2);
+        const leapZ = dirZ * Math.min(dist * 0.78, 2.2);
+        this.unitMotionChoreos.set(instanceId, {
+          mode: 'leap_slam',
+          ageSec: 0,
+          durationSec: 0.86,
+          w0x: leapX,
+          w0z: leapZ,
+          w1x: 0,
+          w1z: 0,
+          w2x: 0,
+          w2z: 0,
+          waypointCount: 1,
+          peakY: 1.62,
+          colorHex: choreo.primaryHex,
+          ghostCadenceSec: 0.075,
+          ghostAccumSec: 0,
+          baseYaw: yaw,
+        });
+        break;
+      }
+      case 'liquid_zigzag_triple_slash': {
+        const v0 = resolved.enemies[0] ?? target;
+        const v1 = resolved.enemies[1] ?? v0;
+        const v2 = resolved.enemies[2] ?? v1;
+        this.unitMotionChoreos.set(instanceId, {
+          mode: 'zigzag_triple',
+          ageSec: 0,
+          durationSec: 0.76,
+          w0x: (v0.x - cx) + perpX * 0.55,
+          w0z: (v0.z - cz) + perpZ * 0.55,
+          w1x: (v1.x - cx) - perpX * 0.6,
+          w1z: (v1.z - cz) - perpZ * 0.6,
+          w2x: (v2.x - cx) + perpX * 0.45,
+          w2z: (v2.z - cz) + perpZ * 0.45,
+          waypointCount: 3,
+          peakY: 0.32,
+          colorHex: choreo.primaryHex,
+          ghostCadenceSec: 0.045,
+          ghostAccumSec: 0,
+          baseYaw: yaw,
+        });
+        break;
+      }
+      case 'azure_dragon_dual_stance': {
+        if (resolved.isFrontRow) {
+          this.unitMotionChoreos.set(instanceId, {
+            mode: 'flank_arc',
+            ageSec: 0,
+            durationSec: 0.66,
+            w0x: dirX * Math.min(dist * 0.6, 1.8) + perpX * 0.8,
+            w0z: dirZ * Math.min(dist * 0.6, 1.8) + perpZ * 0.8,
+            w1x: dirX * Math.min(dist * 0.88, 2.2),
+            w1z: dirZ * Math.min(dist * 0.88, 2.2),
+            w2x: 0,
+            w2z: 0,
+            waypointCount: 2,
+            peakY: 0.58,
+            colorHex: choreo.primaryHex,
+            ghostCadenceSec: 0.055,
+            ghostAccumSec: 0,
+            baseYaw: yaw,
+          });
+        } else {
+          this.unitMotionChoreos.set(instanceId, {
+            mode: 'ascend_channel',
+            ageSec: 0,
+            durationSec: 0.92,
+            w0x: -dirX * 0.32,
+            w0z: -dirZ * 0.32,
+            w1x: 0,
+            w1z: 0,
+            w2x: 0,
+            w2z: 0,
+            waypointCount: 1,
+            peakY: 0.54,
+            colorHex: choreo.secondaryHex,
+            ghostCadenceSec: 0,
+            ghostAccumSec: 0,
+            baseYaw: yaw,
+          });
+        }
+        break;
+      }
+      case 'penrose_ergosphere_gamma':
+      case 'event_horizon_singularity':
+      case 'biosphere_sanctuary':
+      case 'binary_orbital_lens':
+      case 'hourglass_beacon_wave': {
+        this.unitMotionChoreos.set(instanceId, {
+          mode: 'ascend_channel',
+          ageSec: 0,
+          durationSec: 0.95,
+          w0x: 0,
+          w0z: 0,
+          w1x: 0,
+          w1z: 0,
+          w2x: 0,
+          w2z: 0,
+          waypointCount: 1,
+          peakY: 0.46,
+          colorHex: choreo.primaryHex,
+          ghostCadenceSec: 0,
+          ghostAccumSec: 0,
+          baseYaw: yaw,
+        });
+        break;
+      }
+      default:
+        break;
+    }
+  }
+
+  private stepUnitMotionAndMoveVfx(id: string, rig: UnitActorRig, dt: number): void {
+    const safeDt = Math.max(0.001, Math.min(0.05, dt));
+    const baseX = rig.root.position.x;
+    const baseY = rig.root.position.y;
+    const baseZ = rig.root.position.z;
+
+    if (this.currentPhase === 'battle' && rig.root.visible) {
+      let tr = this.unitMoveTrackers.get(id);
+      if (!tr) {
+        tr = { prevX: baseX, prevZ: baseZ, accumSec: 0, initialized: true };
+        this.unitMoveTrackers.set(id, tr);
+      } else {
+        const moveDist = Math.hypot(baseX - tr.prevX, baseZ - tr.prevZ);
+        const speed = moveDist / safeDt;
+        tr.prevX = baseX;
+        tr.prevZ = baseZ;
+        if (speed > 0.65) {
+          const choreo = getUnitChoreography(rig.unitId);
+          tr.accumSec += dt;
+          if (tr.accumSec >= choreo.moveCadenceSec) {
+            tr.accumSec = 0;
+            this.vfx.spawnMoveVfx(
+              choreo.moveVfxStyle,
+              baseX,
+              baseY,
+              baseZ,
+              rig.root.rotation.y,
+              choreo.primaryHex,
+              choreo.secondaryHex,
+            );
+          }
+        } else {
+          tr.accumSec = Math.min(tr.accumSec, 0.08);
+        }
+      }
+    }
+
+    const mc = this.unitMotionChoreos.get(id);
+    if (!mc) return;
+    mc.ageSec += dt;
+    const t = mc.ageSec / mc.durationSec;
+    if (t >= 1) {
+      this.unitMotionChoreos.delete(id);
+      return;
+    }
+
+    let ox = 0;
+    let oy = 0;
+    let oz = 0;
+    switch (mc.mode) {
+      case 'lunge': {
+        const s = t < 0.35 ? Math.sin((t / 0.35) * Math.PI * 0.5) : Math.cos(((t - 0.35) / 0.65) * Math.PI * 0.5);
+        ox = mc.w0x * s;
+        oz = mc.w0z * s;
+        oy = mc.peakY * Math.sin(t * Math.PI);
+        break;
+      }
+      case 'flank_arc': {
+        if (t < 0.42) {
+          const u = t / 0.42;
+          const omt = 1 - u;
+          ox = 2 * omt * u * mc.w0x + u * u * mc.w1x;
+          oz = 2 * omt * u * mc.w0z + u * u * mc.w1z;
+          oy = Math.sin(u * Math.PI) * mc.peakY;
+        } else if (t < 0.62) {
+          ox = mc.w1x;
+          oz = mc.w1z;
+          oy = 0.08;
+        } else {
+          const r = 1 - (t - 0.62) / 0.38;
+          const ease = r * r;
+          ox = mc.w1x * ease;
+          oz = mc.w1z * ease;
+          oy = Math.sin(r * Math.PI) * mc.peakY * 0.5;
+        }
+        break;
+      }
+      case 'sidestep': {
+        const env = t < 0.32 ? t / 0.32 : t < 0.68 ? 1 : (1 - t) / 0.32;
+        const ease = 1 - Math.pow(1 - env, 2);
+        ox = mc.w0x * ease;
+        oz = mc.w0z * ease;
+        oy = Math.sin(t * Math.PI) * mc.peakY;
+        break;
+      }
+      case 'leap_slam': {
+        if (t < 0.36) {
+          const u = t / 0.36;
+          ox = mc.w0x * u;
+          oz = mc.w0z * u;
+          oy = Math.sin(u * Math.PI) * mc.peakY;
+        } else if (t < 0.58) {
+          ox = mc.w0x;
+          oz = mc.w0z;
+          oy = 0;
+        } else {
+          const r = 1 - (t - 0.58) / 0.42;
+          ox = mc.w0x * r;
+          oz = mc.w0z * r;
+          oy = Math.sin(r * Math.PI) * 0.32;
+        }
+        break;
+      }
+      case 'zigzag_triple': {
+        if (t < 0.25) {
+          const u = t / 0.25;
+          ox = mc.w0x * u;
+          oz = mc.w0z * u;
+        } else if (t < 0.5) {
+          const u = (t - 0.25) / 0.25;
+          ox = mc.w0x + (mc.w1x - mc.w0x) * u;
+          oz = mc.w0z + (mc.w1z - mc.w0z) * u;
+        } else if (t < 0.75) {
+          const u = (t - 0.5) / 0.25;
+          ox = mc.w1x + (mc.w2x - mc.w1x) * u;
+          oz = mc.w1z + (mc.w2z - mc.w1z) * u;
+        } else {
+          const r = 1 - (t - 0.75) / 0.25;
+          ox = mc.w2x * r;
+          oz = mc.w2z * r;
+        }
+        oy = Math.sin(t * Math.PI) * mc.peakY;
+        break;
+      }
+      case 'ascend_channel': {
+        const s = Math.sin(t * Math.PI);
+        ox = mc.w0x * s;
+        oz = mc.w0z * s;
+        oy = s * mc.peakY;
+        break;
+      }
+    }
+
+    rig.root.position.set(baseX + ox, baseY + oy, baseZ + oz);
+
+    if (mc.ghostCadenceSec > 0) {
+      mc.ghostAccumSec += dt;
+      if (mc.ghostAccumSec >= mc.ghostCadenceSec) {
+        mc.ghostAccumSec = 0;
+        this.vfx.spawnAfterimageGhost(
+          rig.root.position.x,
+          rig.root.position.y,
+          rig.root.position.z,
+          rig.root.rotation.y,
+          mc.colorHex,
+          1.0,
+          0.26,
+          0.86,
+        );
+      }
     }
   }
 
@@ -1910,8 +2465,9 @@ export class BoardStageEngine {
 
     if (this.sceneMode === 'match') {
       this.arena.update(dt);
-      for (const rig of this.unitRigs.values()) {
+      for (const [id, rig] of this.unitRigs.entries()) {
         rig.update(dt, this.elapsedSec);
+        this.stepUnitMotionAndMoveVfx(id, rig, dt);
       }
       if (this.itemDropTargetUnitId) {
         const dropRig = this.unitRigs.get(this.itemDropTargetUnitId);

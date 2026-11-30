@@ -21,6 +21,10 @@ import {
   type StageLootOrbState,
   type StageUnitState,
 } from '../stage/index.js';
+import {
+  getUnitChoreography,
+  type StageSkillCastContext,
+} from '../stage/unitChoreography.js';
 import type { BattleBroadcastPayload, MatchRoomSnapshot } from '../api/matchSocket.js';
 
 export function toStageSeatIndex(seatId: string, mySeatId: string, allSeatIds: readonly string[]): number {
@@ -193,6 +197,52 @@ export class LiveBattleChoreographer {
     return u.instanceId || u.id;
   }
 
+  private buildSkillCastContext(
+    caster: CombatUnit,
+    primaryTarget?: CombatUnit,
+  ): StageSkillCastContext {
+    if (!this.combat) return { isFrontRow: caster.deployRow < 2 };
+    const anchor = primaryTarget ?? caster;
+    const distSq = (a: CombatUnit, b: CombatUnit): number => {
+      const dr = a.row - b.row;
+      const dc = a.col - b.col;
+      return dr * dr + dc * dc;
+    };
+
+    const aliveAllies = this.combat.units.filter((x) => x.alive && x.side === caster.side);
+    const aliveEnemies = this.combat.units.filter((x) => x.alive && x.side !== caster.side);
+
+    const enemiesByNear = [...aliveEnemies].sort((a, b) => distSq(anchor, a) - distSq(anchor, b));
+    let farthestEnemy = [...aliveEnemies].sort((a, b) => distSq(caster, b) - distSq(caster, a))[0];
+    if (caster.unitId === 'S34' && caster.deployRow >= 2 && aliveEnemies.length > 0) {
+      const topCarry = [...aliveEnemies].sort(
+        (a, b) =>
+          b.telemetry.physicalDealt + b.telemetry.magicDealt + b.telemetry.trueDealt -
+          (a.telemetry.physicalDealt + a.telemetry.magicDealt + a.telemetry.trueDealt),
+      )[0];
+      if (topCarry) farthestEnemy = topCarry;
+    }
+
+    const lowestHpAllies = [...aliveAllies].sort(
+      (a, b) => a.hp / Math.max(1, a.maxHp) - b.hp / Math.max(1, b.maxHp),
+    );
+    const otherAllies = aliveAllies.filter((x) => x.id !== caster.id);
+    const nearestAllies = [...(otherAllies.length > 0 ? otherAllies : aliveAllies)].sort(
+      (a, b) => distSq(caster, a) - distSq(caster, b),
+    );
+    const frontlinePool = aliveAllies.filter((x) => x.deployRow < 2);
+    const frontlineAllies = frontlinePool.length > 0 ? frontlinePool : aliveAllies;
+
+    return {
+      enemyIds: enemiesByNear.slice(0, 6).map((x) => this.stageUnitId(x)),
+      ...(farthestEnemy ? { farthestEnemyId: this.stageUnitId(farthestEnemy) } : {}),
+      lowestHpAllyIds: lowestHpAllies.slice(0, 4).map((x) => this.stageUnitId(x)),
+      nearestAllyIds: nearestAllies.slice(0, 4).map((x) => this.stageUnitId(x)),
+      frontlineAllyIds: frontlineAllies.slice(0, 6).map((x) => this.stageUnitId(x)),
+      isFrontRow: caster.deployRow < 2,
+    };
+  }
+
   private emitStepEffects(stage: BoardStageEngine): void {
     if (!this.combat) return;
 
@@ -204,9 +254,11 @@ export class LiveBattleChoreographer {
       const targetStageId = target ? this.stageUnitId(target) : undefined;
 
       if (u.castUntil > prev.castUntil && u.alive) {
-        stage.playUnitSkillCast(actorStageId, targetStageId);
+        const skillContext = this.buildSkillCastContext(u, target);
+        stage.playUnitSkillCast(actorStageId, targetStageId, skillContext);
       } else if (u.attacks > prev.attacks && u.alive) {
-        stage.playUnitAttack(actorStageId, targetStageId, 'physical');
+        const choreo = getUnitChoreography(u.unitId);
+        stage.playUnitAttack(actorStageId, targetStageId, choreo.attackDamageKind);
       }
 
       const hpDrop = prev.hp - u.hp;

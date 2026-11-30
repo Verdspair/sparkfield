@@ -1,15 +1,20 @@
 import * as THREE from 'three';
 import {
+  createArchRibPart,
   createBevelExtrudePart,
   createChamferedHexPart,
   createCurvedBladePart,
-  createCurvedVisorPart,
   createFacetedCrystalPart,
+  createGearWheelPart,
   createHexMirrorTilePart,
   createLathePart,
+  createLoftSurfacePart,
+  createOrganicShellPart,
+  createPetalPart,
   createTaperedTubePart,
-  makeSegmentTransform,
+  createTubePathPart,
   makeTransform,
+  normalizeBoxUvs,
   trackGeo,
   type BespokeUnitBuilder,
   type GeometryPartSpec,
@@ -18,7 +23,7 @@ import {
   type Vec3Tuple,
 } from './unitBuilderCore.js';
 
-function pushGeo(
+function addPart(
   bucket: GeometryPartSpec[],
   out: UnitBlueprintParts,
   geo: THREE.BufferGeometry,
@@ -29,3451 +34,2423 @@ function pushGeo(
   bucket.push(matrix ? { geo, matrix, colorRgb } : { geo, colorRgb });
 }
 
-function pushStrut(
-  bucket: GeometryPartSpec[],
-  out: UnitBlueprintParts,
-  start: Vec3Tuple,
-  end: Vec3Tuple,
-  radiusTop: number,
-  radiusBot: number,
-  colorRgb: RgbTriple,
-  radialSegs = 8,
-): void {
-  const geo = trackGeo(out, new THREE.CylinderGeometry(radiusTop, radiusBot, 1, radialSegs));
-  const mat = makeSegmentTransform(
-    new THREE.Vector3(start[0], start[1], start[2]),
-    new THREE.Vector3(end[0], end[1], end[2]),
-    1,
-    1,
-  );
-  bucket.push({ geo, matrix: mat, colorRgb });
+interface RadialRingY {
+  readonly y: number;
+  readonly rx: number;
+  readonly rz: number;
+  readonly cx?: number;
+  readonly cz?: number;
+  readonly rot?: number;
+  readonly pinch?: number;
 }
 
-function createThrusterBellGeo(
-  throatRadius: number,
-  exitRadius: number,
+function createLoftY(
+  profiles: readonly RadialRingY[],
+  sides: number,
+  closedEnds = true,
+): THREE.BufferGeometry {
+  const buildRing = (p: RadialRingY, scale = 1): Vec3Tuple[] => {
+    const ring: Vec3Tuple[] = [];
+    const cx = p.cx ?? 0;
+    const cz = p.cz ?? 0;
+    const rot = p.rot ?? 0;
+    const pinch = p.pinch ?? 0;
+    for (let i = 0; i < sides; i += 1) {
+      const a = (i / sides) * Math.PI * 2 + rot;
+      const ca = Math.cos(a);
+      const sa = Math.sin(a);
+      const mod = 1 + pinch * Math.cos(a * 4);
+      ring.push([cx + ca * p.rx * scale * mod, p.y, cz + sa * p.rz * scale * mod]);
+    }
+    return ring;
+  };
+  const rings: Vec3Tuple[][] = [];
+  if (closedEnds && profiles.length > 0) {
+    rings.push(buildRing(profiles[0]!, 0.02));
+  }
+  for (const p of profiles) {
+    rings.push(buildRing(p, 1));
+  }
+  if (closedEnds && profiles.length > 0) {
+    rings.push(buildRing(profiles[profiles.length - 1]!, 0.02));
+  }
+  return normalizeBoxUvs(createLoftSurfacePart(rings, false), 2.4);
+}
+
+interface HullSectionZ {
+  readonly z: number;
+  readonly halfW: number;
+  readonly topY: number;
+  readonly botY: number;
+  readonly deckFlat?: number;
+  readonly keelSharp?: number;
+  readonly shiftX?: number;
+}
+
+function createHullLoftZ(
+  sections: readonly HullSectionZ[],
+  closedEnds = true,
+): THREE.BufferGeometry {
+  const buildSection = (s: HullSectionZ, scale = 1): Vec3Tuple[] => {
+    const hw = s.halfW * scale;
+    const cy = (s.topY + s.botY) * 0.5;
+    const hy = (s.topY - s.botY) * 0.5 * scale;
+    const topY = cy + hy;
+    const botY = cy - hy;
+    const deckW = hw * (s.deckFlat ?? 0.55);
+    const keelW = hw * (s.keelSharp ?? 0.22);
+    const midY = cy + hy * 0.14;
+    const sx = s.shiftX ?? 0;
+    return [
+      [sx + hw, midY, s.z],
+      [sx + keelW, botY + hy * 0.14, s.z],
+      [sx, botY, s.z],
+      [sx - keelW, botY + hy * 0.14, s.z],
+      [sx - hw, midY, s.z],
+      [sx - deckW, topY, s.z],
+      [sx, topY + hy * 0.08, s.z],
+      [sx + deckW, topY, s.z],
+    ];
+  };
+  const rings: Vec3Tuple[][] = [];
+  if (closedEnds && sections.length > 0) {
+    rings.push(buildSection(sections[0]!, 0.02));
+  }
+  for (const s of sections) {
+    rings.push(buildSection(s, 1));
+  }
+  if (closedEnds && sections.length > 0) {
+    rings.push(buildSection(sections[sections.length - 1]!, 0.02));
+  }
+  return normalizeBoxUvs(createLoftSurfacePart(rings, false), 2.2);
+}
+
+function createCurvedSolarSailLoft(
   length: number,
-  segs = 14,
+  rootWidth: number,
+  tipWidth: number,
+  bellyZ: number,
+  sweepX: number,
+  thickness: number,
+  steps = 7,
+): THREE.BufferGeometry {
+  const rings: Vec3Tuple[][] = [];
+  const makeSlice = (t: number, capScale: number): Vec3Tuple[] => {
+    const y = t * length;
+    const env = Math.sin(Math.pow(Math.max(0.01, t), 0.78) * Math.PI * 0.92 + 0.12);
+    const w = (rootWidth + (tipWidth - rootWidth) * t) * Math.max(0.14, env) * capScale;
+    const cx = Math.pow(t, 1.45) * sweepX;
+    const cz = Math.sin(t * Math.PI) * bellyZ;
+    const ht = thickness * 0.5 * (1 - t * 0.52) * capScale;
+    const hw = w * 0.5;
+    const camber = w * 0.16 * Math.sin(t * Math.PI);
+    return [
+      [cx + hw, y, cz - camber * 0.4],
+      [cx + hw * 0.42, y, cz + camber + ht],
+      [cx - hw * 0.42, y, cz + camber + ht],
+      [cx - hw, y, cz - camber * 0.4],
+      [cx - hw * 0.42, y, cz + camber - ht],
+      [cx + hw * 0.42, y, cz + camber - ht],
+    ];
+  };
+  rings.push(makeSlice(0, 0.08));
+  for (let i = 0; i <= steps; i += 1) {
+    rings.push(makeSlice(i / steps, 1));
+  }
+  rings.push(makeSlice(1, 0.08));
+  return normalizeBoxUvs(createLoftSurfacePart(rings, false), 2.3);
+}
+
+function createNozzleBell(
+  throatR: number,
+  exitR: number,
+  length: number,
+  segs = 10,
 ): THREE.BufferGeometry {
   return createLathePart(
     [
-      [exitRadius, 0],
-      [exitRadius * 0.94, length * 0.16],
-      [throatRadius * 1.18, length * 0.56],
-      [throatRadius, length * 0.86],
-      [throatRadius * 1.08, length],
+      [exitR, 0],
+      [exitR * 0.92, length * 0.2],
+      [throatR * 1.15, length * 0.6],
+      [throatR, length * 0.88],
+      [throatR * 1.06, length],
     ],
     segs,
   );
 }
 
-function createBillowingSailGeometry(
-  widthBottom: number,
-  widthTop: number,
-  height: number,
-  bellyDepth: number,
-  rakeX: number,
-  colorBot: RgbTriple,
-  colorTop: RgbTriple,
-): THREE.BufferGeometry {
-  const segU = 10;
-  const segV = 12;
-  const positions: number[] = [];
-  const uvs: number[] = [];
-  const colors: number[] = [];
-  const indices: number[] = [];
-  const halfThick = 0.005;
-
-  for (let side = 0; side < 2; side += 1) {
-    const sign = side === 0 ? 1 : -1;
-    const base = side * (segU + 1) * (segV + 1);
-    for (let iv = 0; iv <= segV; iv += 1) {
-      const v = iv / segV;
-      const y = v * height;
-      const w = widthBottom + (widthTop - widthBottom) * Math.pow(v, 0.85);
-      const centerShiftX = rakeX * Math.pow(v, 1.2);
-      const r = colorBot[0] + (colorTop[0] - colorBot[0]) * v;
-      const g = colorBot[1] + (colorTop[1] - colorBot[1]) * v;
-      const b = colorBot[2] + (colorTop[2] - colorBot[2]) * v;
-
-      for (let iu = 0; iu <= segU; iu += 1) {
-        const u = iu / segU;
-        const s = u * 2 - 1;
-        const x = centerShiftX + s * w * 0.5;
-        const windBell = Math.sin(u * Math.PI) * Math.sin(v * Math.PI * 0.92 + 0.08);
-        const z = windBell * bellyDepth + sign * halfThick;
-        positions.push(x, y, z);
-        uvs.push(u, v);
-        colors.push(r, g, b);
-      }
-    }
-
-    const stride = segU + 1;
-    for (let iv = 0; iv < segV; iv += 1) {
-      for (let iu = 0; iu < segU; iu += 1) {
-        const a = base + iv * stride + iu;
-        const b = a + 1;
-        const c = a + stride;
-        const d = c + 1;
-        if (side === 0) {
-          indices.push(a, b, d, a, d, c);
-        } else {
-          indices.push(a, d, b, a, c, d);
-        }
-      }
+function createCircularRingPoints(
+  radius: number,
+  segments: number,
+  plane: 'xz' | 'xy' | 'yz' = 'xz',
+  offset: Vec3Tuple = [0, 0, 0],
+): Vec3Tuple[] {
+  const pts: Vec3Tuple[] = [];
+  for (let i = 0; i < segments; i += 1) {
+    const a = (i / segments) * Math.PI * 2;
+    const c = Math.cos(a) * radius;
+    const s = Math.sin(a) * radius;
+    if (plane === 'xz') {
+      pts.push([offset[0] + c, offset[1], offset[2] + s]);
+    } else if (plane === 'xy') {
+      pts.push([offset[0] + c, offset[1] + s, offset[2]]);
+    } else {
+      pts.push([offset[0], offset[1] + c, offset[2] + s]);
     }
   }
-
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-  geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-  geo.setIndex(indices);
-  geo.computeVertexNormals();
-  return geo;
+  return pts;
 }
 
 const buildS20Michael: BespokeUnitBuilder = (_ctx, out) => {
-  const ceramicWhite: RgbTriple = [0.89, 0.93, 0.98];
-  const iceSilver: RgbTriple = [0.72, 0.80, 0.90];
-  const cobaltPlate: RgbTriple = [0.22, 0.44, 0.78];
-  const darkTitanium: RgbTriple = [0.20, 0.25, 0.34];
-  const brightAlloy: RgbTriple = [0.82, 0.88, 0.95];
-  const cyanGlow: RgbTriple = [0.92, 0.98, 1.0];
-  const crystalCyan: RgbTriple = [0.56, 0.92, 1.0];
+  const porcelain: RgbTriple = [0.95, 0.97, 1.0];
+  const skyBlue: RgbTriple = [0.24, 0.56, 0.96];
+  const gold: RgbTriple = [0.92, 0.78, 0.42];
+  const slate: RgbTriple = [0.24, 0.32, 0.44];
+  const iceCyan: RgbTriple = [0.46, 0.90, 1.0];
 
-  out.weaponGlowHex = 0x3ee2ff;
-  out.crystalHex = 0x52dcff;
-  out.crystalOpacity = 0.64;
-  out.crystalIntensity = 0.58;
-  out.headTopLocalY = 1.69;
+  out.moveStyle = 'hover_glide';
+  out.headTopLocalY = 1.64;
+  out.weaponGlowHex = 0x5ee4ff;
+  out.crystalHex = 0x76d6ff;
+  out.crystalOpacity = 0.62;
+  out.crystalIntensity = 0.56;
 
-  const yMid = 1.02;
-
-  pushGeo(
+  addPart(
     out.armor,
     out,
-    createBevelExtrudePart(
+    createLathePart(
       [
-        [0, 0.46],
-        [0.18, 0.26],
-        [0.25, -0.14],
-        [0.24, -0.46],
-        [0.16, -0.60],
-        [-0.16, -0.60],
-        [-0.24, -0.46],
-        [-0.25, -0.14],
-        [-0.18, 0.26],
+        [0.08, 0.18],
+        [0.24, 0.22],
+        [0.34, 0.28],
+        [0.28, 0.34],
+        [0.16, 0.40],
+        [0.12, 0.48],
       ],
-      0.16,
-      0.016,
-      0.014,
-      2,
-      4,
+      12,
     ),
-    makeTransform(0, yMid, -0.02, Math.PI * 0.5, 0, 0),
-    ceramicWhite,
+    undefined,
+    porcelain,
   );
-
-  pushGeo(
-    out.armor,
-    out,
-    createBevelExtrudePart(
-      [
-        [0, 0.36],
-        [0.16, 0.14],
-        [0.19, -0.34],
-        [0.11, -0.54],
-        [-0.11, -0.54],
-        [-0.19, -0.34],
-        [-0.16, 0.14],
-      ],
-      0.095,
-      0.013,
-      0.012,
-      2,
-      4,
-    ),
-    makeTransform(0, yMid + 0.11, -0.06, Math.PI * 0.5, 0, 0),
-    iceSilver,
-  );
-
-  pushGeo(
-    out.matte,
-    out,
-    createBevelExtrudePart(
-      [
-        [0, 0.42],
-        [0.15, 0.16],
-        [0.20, -0.34],
-        [0.14, -0.56],
-        [-0.14, -0.56],
-        [-0.20, -0.34],
-        [-0.15, 0.16],
-      ],
-      0.10,
-      0.012,
-      0.010,
-      2,
-      4,
-    ),
-    makeTransform(0, yMid - 0.11, -0.04, Math.PI * 0.5, 0, 0),
-    darkTitanium,
-  );
-
-  for (const side of [-1, 1] as const) {
-    pushGeo(
-      out.armor,
-      out,
-      createBevelExtrudePart(
-        [
-          [0, 0.94],
-          [0.056, 0.80],
-          [0.070, 0.12],
-          [0.052, -0.18],
-          [-0.018, -0.18],
-          [-0.026, 0.14],
-          [-0.020, 0.90],
-        ],
-        0.092,
-        0.010,
-        0.010,
-        2,
-        4,
-      ),
-      makeTransform(side * 0.088, yMid + 0.02, 0.02, Math.PI * 0.5, 0, 0),
-      ceramicWhite,
-    );
-
-    pushGeo(
-      out.trim,
-      out,
-      new THREE.CylinderGeometry(0.017, 0.022, 1.02, 10),
-      makeTransform(side * 0.046, yMid + 0.02, 0.46, Math.PI * 0.5, 0, 0),
-      brightAlloy,
-    );
-
-    pushGeo(
-      out.matte,
-      out,
-      createBevelExtrudePart(
-        [
-          [0.01, 0.18],
-          [0.045, 0.06],
-          [0.045, -0.18],
-          [-0.01, -0.18],
-        ],
-        0.036,
-        0.004,
-        0.004,
-        1,
-        2,
-      ),
-      makeTransform(side * 0.068, yMid + 0.02, 0.80, Math.PI * 0.5, 0, 0),
-      darkTitanium,
-    );
-
-    pushGeo(
-      out.armor,
-      out,
-      createBevelExtrudePart(
-        [
-          [0.02, 0.28],
-          [0.12, 0.12],
-          [0.14, -0.24],
-          [0.04, -0.36],
-          [-0.04, -0.28],
-          [-0.04, 0.20],
-        ],
-        0.076,
-        0.009,
-        0.009,
-        2,
-        4,
-      ),
-      makeTransform(side * 0.22, yMid + 0.02, -0.18, Math.PI * 0.5, 0, 0),
-      cobaltPlate,
-    );
-  }
-
-  pushGeo(
-    out.matte,
-    out,
-    new THREE.CylinderGeometry(0.022, 0.030, 0.96, 8),
-    makeTransform(0, yMid + 0.02, 0.38, Math.PI * 0.5, 0, 0),
-    darkTitanium,
-  );
-
-  for (let i = 0; i < 6; i += 1) {
-    const zCoil = 0.14 + i * 0.145;
-    pushGeo(
-      out.energy,
-      out,
-      new THREE.TorusGeometry(0.048 - i * 0.0025, 0.011, 8, 16),
-      makeTransform(0, yMid + 0.02, zCoil, 0, 0, 0),
-      cyanGlow,
-    );
-    pushGeo(
-      out.trim,
-      out,
-      createChamferedHexPart(0.066 - i * 0.0035, 0.020, 0.004, 0.042 - i * 0.0025),
-      makeTransform(0, yMid + 0.02, zCoil - 0.020, 0, 0, 0),
-      brightAlloy,
-    );
-  }
-
-  pushGeo(
-    out.energy,
-    out,
-    new THREE.CylinderGeometry(0.014, 0.018, 0.92, 8),
-    makeTransform(0, yMid + 0.02, 0.46, Math.PI * 0.5, 0, 0),
-    cyanGlow,
-  );
-
-  pushGeo(
-    out.armor,
-    out,
-    createBevelExtrudePart(
-      [
-        [0, 0.24],
-        [0.10, 0.10],
-        [0.12, -0.22],
-        [-0.12, -0.22],
-        [-0.10, 0.10],
-      ],
-      0.14,
-      0.012,
-      0.010,
-      2,
-      4,
-    ),
-    makeTransform(0, yMid + 0.22, -0.14, Math.PI * 0.5, 0, 0),
-    ceramicWhite,
-  );
-
-  pushGeo(
-    out.crystal,
-    out,
-    createCurvedVisorPart(0.095, 0.056, 0.115, 1.55, 0.90, 0.72, 12, 6),
-    makeTransform(0, yMid + 0.24, -0.01, -0.10, 0, 0),
-    crystalCyan,
-  );
-
-  pushGeo(
-    out.energy,
-    out,
-    createCurvedVisorPart(0.080, 0.040, 0.092, 1.38, 0.98, 0.56, 10, 5),
-    makeTransform(0, yMid + 0.24, -0.01, -0.10, 0, 0),
-    cyanGlow,
-  );
-
-  pushGeo(
+  addPart(
     out.trim,
     out,
     createLathePart(
       [
-        [0.056, 0],
-        [0.046, 0.06],
-        [0.032, 0.14],
-        [0.016, 0.22],
+        [0.34, 0.27],
+        [0.37, 0.29],
+        [0.34, 0.31],
+        [0.27, 0.35],
       ],
       12,
     ),
-    makeTransform(0, yMid + 0.28, -0.20, 0, 0, 0),
-    brightAlloy,
+    undefined,
+    gold,
   );
-
-  pushGeo(
-    out.trim,
-    out,
-    new THREE.CylinderGeometry(0.036, 0.042, 0.18, 10),
-    makeTransform(0, yMid + 0.30, 0.06, Math.PI * 0.5, 0, 0),
-    darkTitanium,
-  );
-
-  pushGeo(
-    out.crystal,
-    out,
-    createFacetedCrystalPart(0.14, 0.040, 6, 0.58, 0.42),
-    makeTransform(0, yMid + 0.30, 0.18, Math.PI * 0.5, 0, 0),
-    crystalCyan,
-  );
-
-  pushGeo(
-    out.armor,
-    out,
-    createBevelExtrudePart(
-      [
-        [0.14, 0],
-        [0.05, 0.28],
-        [-0.08, 0.28],
-        [-0.22, 0],
-      ],
-      0.030,
-      0.006,
-      0.006,
-      2,
-      4,
-    ),
-    makeTransform(0, yMid + 0.24, -0.34, 0, -Math.PI * 0.5, 0),
-    ceramicWhite,
-  );
-
-  pushGeo(
-    out.armor,
-    out,
-    createBevelExtrudePart(
-      [
-        [0.18, 0],
-        [0.08, -0.24],
-        [-0.12, -0.20],
-        [-0.26, 0],
-      ],
-      0.036,
-      0.006,
-      0.006,
-      2,
-      4,
-    ),
-    makeTransform(0, yMid - 0.16, -0.20, 0, -Math.PI * 0.5, 0),
-    cobaltPlate,
-  );
-
-  for (const side of [-1, 1] as const) {
-    for (const tier of [0, 1] as const) {
-      const yOff = tier === 0 ? 0.15 : -0.15;
-      const xPos = side * (tier === 0 ? 0.44 : 0.40);
-      const zPos = tier === 0 ? -0.20 : -0.24;
-      const roll = side * (tier === 0 ? 0.36 : -0.36);
-
-      pushStrut(
-        out.trim,
-        out,
-        [side * 0.22, yMid + yOff * 0.38, zPos + 0.04],
-        [xPos - side * 0.06, yMid + yOff, zPos],
-        0.014,
-        0.016,
-        brightAlloy,
-        6,
-      );
-
-      pushGeo(
-        out.armor,
-        out,
-        createBevelExtrudePart(
-          [
-            [-0.15, -0.26],
-            [0.15, -0.20],
-            [0.19, 0.22],
-            [-0.08, 0.30],
-            [-0.17, 0.04],
-          ],
-          0.026,
-          0.005,
-          0.005,
-          2,
-          4,
-        ),
-        makeTransform(xPos, yMid + yOff, zPos, Math.PI * 0.5, 0, roll),
-        tier === 0 ? ceramicWhite : iceSilver,
-      );
-
-      pushGeo(
-        out.trim,
-        out,
-        createBevelExtrudePart(
-          [
-            [-0.07, -0.22],
-            [0.07, -0.18],
-            [0.09, 0.18],
-            [-0.05, 0.24],
-          ],
-          0.030,
-          0.003,
-          0.003,
-          1,
-          2,
-        ),
-        makeTransform(xPos, yMid + yOff, zPos, Math.PI * 0.5, 0, roll),
-        cobaltPlate,
-      );
-
-      pushGeo(
-        out.energy,
-        out,
-        createBevelExtrudePart(
-          [
-            [-0.026, -0.20],
-            [0.026, -0.18],
-            [0.034, 0.20],
-            [-0.020, 0.22],
-          ],
-          0.036,
-          0.003,
-          0.003,
-          1,
-          2,
-        ),
-        makeTransform(xPos, yMid + yOff, zPos, Math.PI * 0.5, 0, roll),
-        cyanGlow,
-      );
-    }
-  }
-
-  for (const side of [-1, 1] as const) {
-    pushGeo(
-      out.trim,
-      out,
-      createThrusterBellGeo(0.050, 0.072, 0.18, 12),
-      makeTransform(side * 0.12, yMid, -0.68, Math.PI * 0.5, 0, 0),
-      brightAlloy,
-    );
-    pushGeo(
-      out.energy,
-      out,
-      new THREE.ConeGeometry(0.056, 0.16, 12),
-      makeTransform(side * 0.12, yMid, -0.74, -Math.PI * 0.5, 0, 0),
-      cyanGlow,
-    );
-  }
-
-  pushGeo(
-    out.trim,
-    out,
-    createThrusterBellGeo(0.062, 0.088, 0.22, 14),
-    makeTransform(0, yMid - 0.02, -0.70, Math.PI * 0.5, 0, 0),
-    darkTitanium,
-  );
-  pushGeo(
+  addPart(
     out.energy,
     out,
-    new THREE.ConeGeometry(0.068, 0.20, 12),
-    makeTransform(0, yMid - 0.02, -0.78, -Math.PI * 0.5, 0, 0),
-    cyanGlow,
+    createNozzleBell(0.08, 0.15, 0.10, 10),
+    makeTransform(0, 0.18, 0),
+    iceCyan,
+  );
+
+  for (let i = 0; i < 3; i += 1) {
+    const a = (i / 3) * Math.PI * 2;
+    const fin = createBevelExtrudePart(
+      [
+        [0.0, 0.0],
+        [0.24, -0.04],
+        [0.18, 0.18],
+        [0.03, 0.24],
+      ],
+      0.034,
+      0.008,
+      0.008,
+      1,
+      4,
+    );
+    addPart(
+      out.armor,
+      out,
+      fin,
+      makeTransform(Math.sin(a) * 0.22, 0.26, Math.cos(a) * 0.22, 0, a - Math.PI * 0.5, 0),
+      i === 0 ? skyBlue : porcelain,
+    );
+  }
+
+  addPart(
+    out.armor,
+    out,
+    createLoftY(
+      [
+        { y: 0.44, rx: 0.14, rz: 0.16, pinch: 0.08 },
+        { y: 0.68, rx: 0.10, rz: 0.13, pinch: 0.05 },
+        { y: 0.94, rx: 0.12, rz: 0.16, pinch: 0.08 },
+        { y: 1.14, rx: 0.14, rz: 0.18, pinch: 0.06 },
+        { y: 1.38, rx: 0.075, rz: 0.11, pinch: 0.04 },
+        { y: 1.58, rx: 0.025, rz: 0.04, pinch: 0 },
+      ],
+      8,
+    ),
+    undefined,
+    porcelain,
+  );
+
+  addPart(
+    out.matte,
+    out,
+    createLoftY(
+      [
+        { y: 0.48, rx: 0.09, rz: 0.10 },
+        { y: 1.20, rx: 0.08, rz: 0.09 },
+      ],
+      6,
+    ),
+    makeTransform(0, 0, -0.06),
+    slate,
+  );
+
+  addPart(
+    out.armor,
+    out,
+    createCurvedBladePart(0.58, 0.14, 0.036, 0.11, 0.05, 7),
+    makeTransform(0, 0.98, 0.14, 0.22, Math.PI * 0.5, 0),
+    porcelain,
+  );
+  addPart(
+    out.energy,
+    out,
+    createCurvedBladePart(0.52, 0.055, 0.018, 0.10, 0.04, 6),
+    makeTransform(0, 1.02, 0.20, 0.22, Math.PI * 0.5, 0),
+    iceCyan,
   );
 
   for (const side of [-1, 1] as const) {
-    pushGeo(
-      out.wingParts,
+    addPart(
+      out.trim,
       out,
-      createCurvedBladePart(0.68, 0.16, 0.026, side * 0.12, 0.04, 8),
-      makeTransform(side * 0.34, yMid + 0.16, -0.34, -0.22, side * 0.20, -side * 0.88),
+      createTubePathPart(
+        [
+          [side * 0.22, 0.34, 0.04],
+          [side * 0.24, 0.64, -0.08],
+          [side * 0.15, 0.96, 0.02],
+          [side * 0.11, 1.12, 0.05],
+        ],
+        0.022,
+        12,
+        6,
+      ),
+      undefined,
+      gold,
     );
-    pushGeo(
+    addPart(
+      out.armor,
+      out,
+      createPetalPart(0.34, 0.11, 0.024, 0.03, 1.2, 7, 4),
+      makeTransform(side * 0.13, 1.14, -0.10, -0.32, side * 0.45, -side * 0.68),
+      porcelain,
+    );
+    addPart(
+      out.armor,
+      out,
+      createPetalPart(0.26, 0.09, 0.02, 0.025, 1.2, 6, 4),
+      makeTransform(side * 0.10, 0.96, -0.12, -0.24, side * 0.36, -side * 0.92),
+      skyBlue,
+    );
+  }
+
+  addPart(
+    out.trim,
+    out,
+    createArchRibPart(0.25, 0.19, Math.PI * 1.28, 0.034, 0.005),
+    makeTransform(0, 1.32, -0.06, 0, 0, Math.PI * 0.5),
+    gold,
+  );
+  addPart(
+    out.crystal,
+    out,
+    createFacetedCrystalPart(0.22, 0.085, 6, 0.55, 0.45),
+    makeTransform(0, 1.10, 0.12),
+    iceCyan,
+  );
+
+  const beamArmor: GeometryPartSpec[] = [];
+  const beamTrim: GeometryPartSpec[] = [];
+  const beamEnergy: GeometryPartSpec[] = [];
+
+  addPart(
+    beamArmor,
+    out,
+    createArchRibPart(0.54, 0.46, Math.PI * 0.70, 0.054, 0.008),
+    makeTransform(0, -0.42, 0, 0, 0, Math.PI * 0.5),
+    porcelain,
+  );
+  addPart(
+    beamTrim,
+    out,
+    createArchRibPart(0.57, 0.52, Math.PI * 0.66, 0.030, 0),
+    makeTransform(0, -0.42, 0, 0, 0, Math.PI * 0.5),
+    gold,
+  );
+  for (const side of [-1, 1] as const) {
+    addPart(
+      beamArmor,
+      out,
+      createPetalPart(0.22, 0.085, 0.02, 0.02, 1.2, 6, 4),
+      makeTransform(side * 0.44, 0.04, -0.02, 0.14, side * 0.25, -side * 1.15),
+      skyBlue,
+    );
+    addPart(
+      beamTrim,
+      out,
+      createTubePathPart(
+        [
+          [side * 0.44, 0.02, 0],
+          [side * 0.47, -0.10, 0.03],
+          [side * 0.45, -0.24, 0],
+        ],
+        0.014,
+        8,
+        5,
+      ),
+      undefined,
+      gold,
+    );
+    addPart(
+      beamArmor,
+      out,
+      createLathePart(
+        [
+          [0.01, -0.035],
+          [0.12, -0.02],
+          [0.15, 0.01],
+          [0.12, 0.015],
+        ],
+        10,
+      ),
+      makeTransform(side * 0.45, -0.26, 0),
+      porcelain,
+    );
+    addPart(
+      beamEnergy,
+      out,
+      createFacetedCrystalPart(0.14, 0.056, 6, 0.55, 0.45),
+      makeTransform(side * 0.45, -0.18, 0),
+      iceCyan,
+    );
+    addPart(
+      beamEnergy,
+      out,
+      createTubePathPart(createCircularRingPoints(0.14, 10, 'xz', [side * 0.45, -0.24, 0]), 0.012, 12, 5, true),
+      undefined,
+      iceCyan,
+    );
+  }
+  out.articulated.push({
+    name: 'balance_yoke',
+    pivot: [0, 1.12, 0.04],
+    motion: 'pendulum_z',
+    speed: 1.75,
+    amp: 0.18,
+    castBoost: 2.8,
+    attackBoost: 2.1,
+    armor: beamArmor,
+    trim: beamTrim,
+    energy: beamEnergy,
+  });
+
+  const panArmor: GeometryPartSpec[] = [];
+  const panTrim: GeometryPartSpec[] = [];
+  const panEnergy: GeometryPartSpec[] = [];
+  for (let i = 0; i < 2; i += 1) {
+    const side = i === 0 ? -1 : 1;
+    addPart(
+      panTrim,
+      out,
+      createArchRibPart(0.45, 0.39, Math.PI * 0.72, 0.024, 0),
+      makeTransform(0, 0, 0, Math.PI * 0.5, i * Math.PI, 0),
+      gold,
+    );
+    addPart(
+      panArmor,
+      out,
+      createHexMirrorTilePart(0.14, 0.022, 0.008, 0.01),
+      makeTransform(side * 0.45, 0, 0, Math.PI * 0.5, 0, 0),
+      skyBlue,
+    );
+    addPart(
+      panEnergy,
+      out,
+      createTubePathPart(createCircularRingPoints(0.16, 10, 'xz', [side * 0.45, 0.01, 0]), 0.013, 12, 5, true),
+      undefined,
+      iceCyan,
+    );
+  }
+  out.articulated.push({
+    name: 'data_scale_orbit',
+    pivot: [0, 0.70, 0.02],
+    motion: 'spin_y',
+    speed: 2.4,
+    amp: 0.25,
+    castBoost: 3.2,
+    attackBoost: 2.2,
+    armor: panArmor,
+    trim: panTrim,
+    energy: panEnergy,
+  });
+
+  for (const side of [-1, 1] as const) {
+    addPart(
       out.wingParts,
       out,
-      createCurvedBladePart(0.56, 0.14, 0.024, side * 0.10, 0.03, 8),
-      makeTransform(side * 0.30, yMid - 0.10, -0.36, 0.18, side * 0.22, -side * 1.18),
+      createCurvedBladePart(0.56, 0.14, 0.028, side * 0.14, 0.05, 6),
+      makeTransform(side * 0.24, 1.00, -0.18, -0.22, side * 0.28, -side * 0.62),
+    );
+    addPart(
+      out.wingParts,
+      out,
+      createCurvedBladePart(0.42, 0.11, 0.024, side * 0.12, 0.04, 6),
+      makeTransform(side * 0.20, 0.84, -0.20, -0.18, side * 0.24, -side * 0.96),
     );
   }
 };
 
 const buildS21Sigma: BespokeUnitBuilder = (_ctx, out) => {
-  const pearlWhite: RgbTriple = [0.90, 0.94, 0.99];
-  const platinumGrey: RgbTriple = [0.74, 0.81, 0.91];
-  const deepCobalt: RgbTriple = [0.22, 0.34, 0.54];
-  const paleAlloy: RgbTriple = [0.84, 0.85, 0.88];
-  const warmSilver: RgbTriple = [0.86, 0.82, 0.72];
-  const cyanBeam: RgbTriple = [0.90, 0.98, 1.0];
-  const crystalAzure: RgbTriple = [0.46, 0.92, 1.0];
+  const porcelain: RgbTriple = [0.94, 0.97, 1.0];
+  const azure: RgbTriple = [0.22, 0.58, 0.96];
+  const goldTrim: RgbTriple = [0.88, 0.80, 0.56];
+  const darkSlate: RgbTriple = [0.20, 0.28, 0.40];
+  const coldCyan: RgbTriple = [0.36, 0.94, 1.0];
 
-  out.weaponGlowHex = 0x36e6ff;
-  out.crystalHex = 0x4ee8ff;
-  out.crystalOpacity = 0.68;
-  out.crystalIntensity = 0.64;
-  out.headTopLocalY = 1.80;
+  out.moveStyle = 'gyro_orbit';
+  out.headTopLocalY = 1.60;
+  out.weaponGlowHex = 0x4ef2ff;
+  out.crystalHex = 0x62f4ff;
+  out.crystalOpacity = 0.66;
+  out.crystalIntensity = 0.62;
 
-  const yMid = 1.06;
-
-  const makeRhombicHollow = (outerX: number, outerZ: number, holeX: number, holeZ: number, depth: number) => {
-    const shape = new THREE.Shape();
-    shape.moveTo(0, outerZ);
-    shape.lineTo(outerX, 0.02);
-    shape.lineTo(0, -outerZ * 0.86);
-    shape.lineTo(-outerX, 0.02);
-    shape.closePath();
-
-    const hole = new THREE.Path();
-    hole.moveTo(0, holeZ);
-    hole.lineTo(holeX, 0.02);
-    hole.lineTo(0, -holeZ * 0.86);
-    hole.lineTo(-holeX, 0.02);
-    hole.closePath();
-    shape.holes.push(hole);
-
-    const geo = new THREE.ExtrudeGeometry(shape, {
-      depth,
-      bevelEnabled: true,
-      bevelSize: 0.014,
-      bevelThickness: 0.014,
-      bevelSegments: 2,
-      curveSegments: 4,
-    });
-    geo.translate(0, 0, -depth * 0.5);
-    geo.computeVertexNormals();
-    return geo;
-  };
-
-  pushGeo(
-    out.armor,
-    out,
-    makeRhombicHollow(0.49, 0.72, 0.25, 0.36, 0.082),
-    makeTransform(0, yMid + 0.14, 0, Math.PI * 0.5, 0, 0),
-    pearlWhite,
-  );
-
-  pushGeo(
-    out.armor,
-    out,
-    makeRhombicHollow(0.44, 0.66, 0.23, 0.33, 0.078),
-    makeTransform(0, yMid - 0.14, 0, Math.PI * 0.5, 0, 0),
-    platinumGrey,
-  );
-
-  pushGeo(
+  addPart(
     out.matte,
     out,
-    makeRhombicHollow(0.40, 0.60, 0.26, 0.38, 0.16),
-    makeTransform(0, yMid, 0, Math.PI * 0.5, 0, 0),
-    deepCobalt,
+    createChamferedHexPart(0.34, 0.08, 0.012, 0.12),
+    makeTransform(0, 0.24, 0, Math.PI * 0.5, 0, 0),
+    darkSlate,
+  );
+  addPart(
+    out.armor,
+    out,
+    createLathePart(
+      [
+        [0.09, 0.18],
+        [0.20, 0.22],
+        [0.24, 0.30],
+        [0.16, 0.38],
+        [0.12, 0.44],
+      ],
+      10,
+    ),
+    undefined,
+    porcelain,
+  );
+  for (let i = 0; i < 3; i += 1) {
+    const a = (i / 3) * Math.PI * 2;
+    const foot = createBevelExtrudePart(
+      [
+        [0.0, 0.0],
+        [0.22, -0.05],
+        [0.26, 0.02],
+        [0.08, 0.14],
+      ],
+      0.044,
+      0.008,
+      0.008,
+      1,
+      4,
+    );
+    addPart(
+      out.armor,
+      out,
+      foot,
+      makeTransform(Math.sin(a) * 0.22, 0.24, Math.cos(a) * 0.22, 0, a - Math.PI * 0.5, 0),
+      porcelain,
+    );
+  }
+
+  addPart(
+    out.energy,
+    out,
+    createFacetedCrystalPart(1.16, 0.085, 6, 0.56, 0.44),
+    makeTransform(0, 0.88, 0),
+    coldCyan,
+  );
+  addPart(
+    out.crystal,
+    out,
+    createLoftY(
+      [
+        { y: 0.38, rx: 0.13, rz: 0.13 },
+        { y: 0.62, rx: 0.09, rz: 0.09 },
+        { y: 0.88, rx: 0.14, rz: 0.14 },
+        { y: 1.18, rx: 0.09, rz: 0.09 },
+        { y: 1.44, rx: 0.12, rz: 0.12 },
+        { y: 1.58, rx: 0.03, rz: 0.03 },
+      ],
+      6,
+    ),
+    undefined,
+    coldCyan,
+  );
+  addPart(
+    out.trim,
+    out,
+    createGearWheelPart(0.18, 0.10, 8, 0.032, 0),
+    makeTransform(0, 0.44, 0, Math.PI * 0.5, 0, 0),
+    goldTrim,
+  );
+  addPart(
+    out.trim,
+    out,
+    createGearWheelPart(0.15, 0.08, 8, 0.028, 0),
+    makeTransform(0, 1.38, 0, Math.PI * 0.5, 0, 0),
+    goldTrim,
   );
 
-  const pillarCoords: readonly Vec3Tuple[] = [
-    [0.34, yMid, 0.02],
-    [-0.34, yMid, 0.02],
-    [0, yMid, -0.44],
-    [0.18, yMid, 0.34],
-    [-0.18, yMid, 0.34],
-    [0.18, yMid, -0.26],
-    [-0.18, yMid, -0.26],
+  const pylonArmor: GeometryPartSpec[] = [];
+  const pylonTrim: GeometryPartSpec[] = [];
+  const pylonEnergy: GeometryPartSpec[] = [];
+
+  const pylonHeights: readonly number[] = [0.16, -0.04, -0.14];
+  const pylonScales: readonly number[] = [1.06, 0.94, 0.88];
+  const tipPts: Vec3Tuple[] = [];
+
+  for (let i = 0; i < 3; i += 1) {
+    const a = (i / 3) * Math.PI * 2;
+    const rad = 0.42;
+    const px = Math.sin(a) * rad;
+    const pz = Math.cos(a) * rad;
+    const py = pylonHeights[i]!;
+    const sc = pylonScales[i]!;
+    tipPts.push([px, py + 0.42 * sc, pz]);
+
+    const towerGeo = createLoftY(
+      [
+        { y: -0.36 * sc, rx: 0.012, rz: 0.012 },
+        { y: -0.18 * sc, rx: 0.11 * sc, rz: 0.15 * sc },
+        { y: 0.04 * sc, rx: 0.13 * sc, rz: 0.17 * sc },
+        { y: 0.24 * sc, rx: 0.09 * sc, rz: 0.12 * sc },
+        { y: 0.44 * sc, rx: 0.012, rz: 0.012 },
+      ],
+      4,
+    );
+    addPart(pylonArmor, out, towerGeo, makeTransform(px, py, pz, 0, a, 0), porcelain);
+
+    const rulerFin = createBevelExtrudePart(
+      [
+        [-0.015, -0.26 * sc],
+        [0.055, -0.18 * sc],
+        [0.042, -0.06 * sc],
+        [0.072, 0.02 * sc],
+        [0.042, 0.10 * sc],
+        [0.065, 0.18 * sc],
+        [-0.015, 0.30 * sc],
+      ],
+      0.024,
+      0.004,
+      0.004,
+      1,
+      3,
+    );
+    addPart(
+      pylonTrim,
+      out,
+      rulerFin,
+      makeTransform(px + Math.sin(a) * 0.11 * sc, py, pz + Math.cos(a) * 0.11 * sc, 0, a - Math.PI * 0.5, 0),
+      goldTrim,
+    );
+    addPart(
+      pylonArmor,
+      out,
+      createFacetedCrystalPart(0.32 * sc, 0.048 * sc, 4, 0.5, 0.5),
+      makeTransform(px - Math.sin(a) * 0.08 * sc, py + 0.02, pz - Math.cos(a) * 0.08 * sc, 0, a, 0),
+      azure,
+    );
+    addPart(
+      pylonEnergy,
+      out,
+      createHexMirrorTilePart(0.068 * sc, 0.018, 0.005, 0.008),
+      makeTransform(px + Math.sin(a) * 0.08 * sc, py + 0.06, pz + Math.cos(a) * 0.08 * sc, 0, a, 0),
+      coldCyan,
+    );
+  }
+  addPart(
+    pylonEnergy,
+    out,
+    createTubePathPart(tipPts, 0.011, 14, 5, true),
+    undefined,
+    coldCyan,
+  );
+  out.articulated.push({
+    name: 'tri_diamond_pylons',
+    pivot: [0, 0.88, 0],
+    motion: 'orbit_y',
+    speed: 1.35,
+    amp: 0.25,
+    castBoost: 3.2,
+    attackBoost: 2.3,
+    armor: pylonArmor,
+    trim: pylonTrim,
+    energy: pylonEnergy,
+  });
+
+  const ringArmor: GeometryPartSpec[] = [];
+  const ringTrim: GeometryPartSpec[] = [];
+  const ringEnergy: GeometryPartSpec[] = [];
+  const ringSpecs: readonly { y: number; rOut: number; rIn: number; tiltX: number; tiltZ: number; teeth: number }[] = [
+    { y: -0.32, rOut: 0.34, rIn: 0.26, tiltX: 0.14, tiltZ: -0.10, teeth: 10 },
+    { y: 0.04, rOut: 0.52, rIn: 0.44, tiltX: -0.18, tiltZ: 0.14, teeth: 12 },
+    { y: 0.36, rOut: 0.30, rIn: 0.23, tiltX: 0.20, tiltZ: 0.12, teeth: 10 },
   ];
-  for (const [px, py, pz] of pillarCoords) {
-    pushGeo(
-      out.trim,
+  for (const rs of ringSpecs) {
+    addPart(
+      ringTrim,
       out,
-      new THREE.CylinderGeometry(0.026, 0.026, 0.34, 8),
-      makeTransform(px, py, pz, 0, 0, 0),
-      warmSilver,
+      createGearWheelPart(rs.rOut, rs.rIn, rs.teeth, 0.022, 0),
+      makeTransform(0, rs.y, 0, Math.PI * 0.5 + rs.tiltX, 0, rs.tiltZ),
+      goldTrim,
+    );
+    addPart(
+      ringArmor,
+      out,
+      createArchRibPart(rs.rOut + 0.025, rs.rIn - 0.01, Math.PI * 0.85, 0.026, 0),
+      makeTransform(0, rs.y, 0, Math.PI * 0.5 + rs.tiltX, 0.5, rs.tiltZ),
+      azure,
+    );
+    addPart(
+      ringEnergy,
+      out,
+      createArchRibPart(rs.rIn + 0.012, rs.rIn - 0.012, Math.PI * 0.72, 0.016, 0),
+      makeTransform(0, rs.y, 0, Math.PI * 0.5 + rs.tiltX, Math.PI + 0.5, rs.tiltZ),
+      coldCyan,
     );
   }
+  out.articulated.push({
+    name: 'vernier_scale_rings',
+    pivot: [0, 0.88, 0],
+    motion: 'spin_y',
+    speed: -2.25,
+    amp: 0.22,
+    castBoost: 3.5,
+    attackBoost: 2.5,
+    armor: ringArmor,
+    trim: ringTrim,
+    energy: ringEnergy,
+  });
 
-  for (const side of [-1, 1] as const) {
-    pushStrut(
-      out.trim,
-      out,
-      [0, yMid + 0.19, 0.66],
-      [side * 0.46, yMid + 0.19, 0.02],
-      0.011,
-      0.011,
-      warmSilver,
-      6,
-    );
-    pushStrut(
-      out.trim,
-      out,
-      [side * 0.46, yMid + 0.19, 0.02],
-      [0, yMid + 0.19, -0.58],
-      0.011,
-      0.011,
-      warmSilver,
-      6,
-    );
-    pushStrut(
-      out.energy,
-      out,
-      [0, yMid + 0.19, 0.36],
-      [side * 0.25, yMid + 0.19, 0.02],
-      0.008,
-      0.008,
-      cyanBeam,
-      6,
-    );
-    pushStrut(
-      out.energy,
-      out,
-      [side * 0.25, yMid + 0.19, 0.02],
-      [0, yMid + 0.19, -0.32],
-      0.008,
-      0.008,
-      cyanBeam,
-      6,
-    );
-  }
-
-  pushGeo(
-    out.crystal,
-    out,
-    createFacetedCrystalPart(0.68, 0.19, 6, 0.52, 0.48),
-    makeTransform(0, yMid, 0.02, 0, Math.PI / 6, 0),
-    crystalAzure,
-  );
-
-  pushGeo(
-    out.energy,
-    out,
-    new THREE.OctahedronGeometry(0.115, 0),
-    makeTransform(0, yMid, 0.02, 0, 0, 0, 1, 1.65, 1),
-    cyanBeam,
-  );
-
-  for (const dirY of [-1, 1] as const) {
-    pushGeo(
-      out.trim,
-      out,
-      createLathePart(
-        [
-          [0.125, 0],
-          [0.080, 0.08],
-          [0.036, 0.20],
-          [0.010, 0.28],
-        ],
-        12,
-      ),
-      makeTransform(0, yMid + dirY * 0.32, 0.02, dirY === 1 ? 0 : Math.PI, 0, 0),
-      warmSilver,
-    );
-    pushGeo(
-      out.energy,
-      out,
-      new THREE.TorusGeometry(0.12, 0.013, 8, 20),
-      makeTransform(0, yMid + dirY * 0.27, 0.02, Math.PI * 0.5, 0, 0),
-      cyanBeam,
-    );
-  }
-
-  pushGeo(
-    out.trim,
-    out,
-    new THREE.TorusGeometry(0.46, 0.017, 8, 36),
-    makeTransform(0, yMid, 0.02, Math.PI * 0.5, 0, 0),
-    paleAlloy,
-  );
-
-  pushGeo(
-    out.trim,
-    out,
-    new THREE.TorusGeometry(0.38, 0.015, 8, 32),
-    makeTransform(0, yMid, 0.02, Math.PI * 0.5 + 0.48, 0, 0.34),
-    warmSilver,
-  );
-
-  pushGeo(
-    out.energy,
-    out,
-    new THREE.TorusGeometry(0.30, 0.010, 8, 28),
-    makeTransform(0, yMid, 0.02, Math.PI * 0.5 - 0.44, 0, -0.30),
-    cyanBeam,
-  );
-
-  for (let i = 0; i < 12; i += 1) {
-    const a = (i / 12) * Math.PI * 2;
-    const rx = Math.cos(a) * 0.46;
-    const rz = 0.02 + Math.sin(a) * 0.46;
-    pushGeo(
-      out.trim,
-      out,
-      new THREE.OctahedronGeometry(i % 3 === 0 ? 0.030 : 0.020, 0),
-      makeTransform(rx, yMid, rz, 0, -a, 0),
-      i % 3 === 0 ? warmSilver : paleAlloy,
-    );
-  }
-
-  for (const side of [-1, 1] as const) {
-    pushGeo(
-      out.armor,
-      out,
-      createBevelExtrudePart(
-        [
-          [0, 0.40],
-          [0.095, 0.14],
-          [0.088, -0.18],
-          [-0.036, -0.10],
-          [-0.036, 0.28],
-        ],
-        0.10,
-        0.010,
-        0.010,
-        2,
-        4,
-      ),
-      makeTransform(side * 0.11, yMid, 0.50, Math.PI * 0.5, 0, 0),
-      pearlWhite,
-    );
-
-    pushGeo(
-      out.armor,
-      out,
-      createBevelExtrudePart(
-        [
-          [0, 0.28],
-          [0.24, -0.02],
-          [0.20, -0.28],
-          [0.02, -0.20],
-        ],
-        0.042,
-        0.008,
-        0.008,
-        2,
-        4,
-      ),
-      makeTransform(side * 0.40, yMid + 0.04, -0.04, Math.PI * 0.5, 0, -side * 0.18),
-      pearlWhite,
-    );
-
-    pushGeo(
-      out.energy,
-      out,
-      new THREE.CylinderGeometry(0.012, 0.012, 0.38, 8),
-      makeTransform(side * 0.075, yMid, 0.62, Math.PI * 0.5, 0, 0),
-      cyanBeam,
-    );
-
-    pushGeo(
-      out.trim,
-      out,
-      new THREE.CylinderGeometry(0.016, 0.024, 0.42, 8),
-      makeTransform(side * 0.135, yMid + 0.09, 0.56, Math.PI * 0.5, 0, 0),
-      paleAlloy,
-    );
-  }
-
-  pushGeo(
-    out.energy,
-    out,
-    createFacetedCrystalPart(0.24, 0.056, 6, 0.64, 0.36),
-    makeTransform(0, yMid, 0.70, Math.PI * 0.5, 0, 0),
-    cyanBeam,
-  );
-
-  pushGeo(
-    out.crystal,
-    out,
-    createCurvedVisorPart(0.14, 0.054, 0.16, 1.44, 0.90, 0.66, 12, 6),
-    makeTransform(0, yMid + 0.23, 0.34, 0.04, 0, 0),
-    crystalAzure,
-  );
-
-  pushGeo(
-    out.trim,
-    out,
-    new THREE.TorusGeometry(0.20, 0.032, 10, 24),
-    makeTransform(0, yMid, -0.60, 0, 0, 0),
-    paleAlloy,
-  );
-
-  pushGeo(
-    out.energy,
-    out,
-    new THREE.TorusGeometry(0.16, 0.018, 8, 24),
-    makeTransform(0, yMid, -0.63, 0, 0, 0),
-    cyanBeam,
-  );
-
-  pushGeo(
-    out.matte,
-    out,
-    createChamferedHexPart(0.15, 0.10, 0.010, 0.08),
-    makeTransform(0, yMid, -0.56, 0, 0, 0),
-    deepCobalt,
-  );
-
-  for (const side of [-1, 1] as const) {
-    pushGeo(
+  for (let i = 0; i < 3; i += 1) {
+    const a = (i / 3) * Math.PI * 2 + Math.PI / 3;
+    addPart(
       out.wingParts,
       out,
-      createBevelExtrudePart(
-        [
-          [0, 0.44],
-          [0.14, 0.04],
-          [0, -0.32],
-          [-0.08, 0.04],
-        ],
-        0.024,
-        0.005,
-        0.005,
-        2,
-        4,
-      ),
-      makeTransform(side * 0.54, yMid + 0.22, -0.18, 0.18, side * 0.28, -side * 0.46),
-    );
-    pushGeo(
-      out.wingParts,
-      out,
-      createBevelExtrudePart(
-        [
-          [0, 0.34],
-          [0.10, 0.02],
-          [0, -0.24],
-          [-0.06, 0.02],
-        ],
-        0.020,
-        0.004,
-        0.004,
-        2,
-        4,
-      ),
-      makeTransform(side * 0.50, yMid - 0.18, -0.22, -0.18, side * 0.26, -side * 1.08),
+      createHexMirrorTilePart(0.18, 0.026, 0.008, -0.012),
+      makeTransform(Math.sin(a) * 0.52, 1.06, Math.cos(a) * 0.52, 0.12, a, 0),
     );
   }
 };
 
 const buildS22Vick: BespokeUnitBuilder = (_ctx, out) => {
-  const battleCrimson: RgbTriple = [0.66, 0.17, 0.24];
-  const obsidianHull: RgbTriple = [0.20, 0.14, 0.18];
-  const gunmetalFrame: RgbTriple = [0.16, 0.17, 0.22];
-  const darkCopperTrim: RgbTriple = [0.58, 0.28, 0.30];
-  const crimsonGlow: RgbTriple = [1.0, 0.84, 0.86];
-  const rubyCrystal: RgbTriple = [0.96, 0.22, 0.34];
+  const deepCrimson: RgbTriple = [0.44, 0.09, 0.15];
+  const bloodRed: RgbTriple = [0.76, 0.16, 0.24];
+  const darkChitin: RgbTriple = [0.18, 0.08, 0.12];
+  const copperTrim: RgbTriple = [0.68, 0.30, 0.24];
+  const scarletGlow: RgbTriple = [1.0, 0.22, 0.36];
 
-  out.weaponGlowHex = 0xff2644;
-  out.crystalHex = 0xe81e3c;
-  out.crystalOpacity = 0.66;
-  out.crystalIntensity = 0.58;
-  out.headTopLocalY = 1.72;
+  out.moveStyle = 'swarm_surge';
+  out.headTopLocalY = 1.54;
+  out.weaponGlowHex = 0xff2b4e;
+  out.crystalHex = 0xff4668;
+  out.crystalOpacity = 0.64;
+  out.crystalIntensity = 0.66;
 
-  const yMid = 1.02;
-
-  pushGeo(
-    out.armor,
-    out,
-    createBevelExtrudePart(
-      [
-        [0, 0.68],
-        [0.24, 0.32],
-        [0.42, -0.14],
-        [0.36, -0.50],
-        [0.14, -0.58],
-        [-0.14, -0.58],
-        [-0.36, -0.50],
-        [-0.42, -0.14],
-        [-0.24, 0.32],
-      ],
-      0.17,
-      0.018,
-      0.016,
-      2,
-      4,
-    ),
-    makeTransform(0, yMid, 0, Math.PI * 0.5, 0, 0),
-    obsidianHull,
+  const hiveCore = createOrganicShellPart(
+    14,
+    10,
+    (u, v) => {
+      const theta = 0.05 + (1 - v) * (Math.PI - 0.10);
+      const phi = u * Math.PI * 2;
+      const sinT = Math.sin(theta);
+      const cosT = Math.cos(theta);
+      const polyRidge =
+        1 +
+        0.18 * Math.cos(phi * 5 + cosT * 2.2) * sinT +
+        0.14 * Math.sin(theta * 4 - phi * 3) +
+        0.09 * Math.cos(phi * 3 - theta * 5);
+      const rx = 0.36 * polyRidge;
+      const ry = 0.44 * (1 + 0.12 * Math.sin(phi * 3 + theta * 2));
+      const rz = 0.38 * polyRidge;
+      const crownSpike = cosT > 0.72 ? (cosT - 0.72) * 0.42 : 0;
+      return [
+        sinT * Math.cos(phi) * rx,
+        0.88 + cosT * ry + crownSpike,
+        sinT * Math.sin(phi) * rz,
+      ];
+    },
+    true,
   );
+  addPart(out.armor, out, normalizeBoxUvs(hiveCore, 2.5), undefined, deepCrimson);
 
-  pushGeo(
-    out.armor,
-    out,
-    createBevelExtrudePart(
-      [
-        [0, 0.56],
-        [0.22, 0.14],
-        [0.32, -0.24],
-        [0.22, -0.48],
-        [-0.22, -0.48],
-        [-0.32, -0.24],
-        [-0.22, 0.14],
-      ],
-      0.12,
-      0.014,
-      0.014,
-      2,
-      4,
-    ),
-    makeTransform(0, yMid + 0.12, -0.04, Math.PI * 0.5, 0, 0),
-    battleCrimson,
-  );
-
-  pushGeo(
+  addPart(
     out.matte,
     out,
-    createBevelExtrudePart(
+    createLoftY(
       [
-        [0, 0.48],
-        [0.20, 0.10],
-        [0.34, -0.28],
-        [0.18, -0.52],
-        [-0.18, -0.52],
-        [-0.34, -0.28],
-        [-0.20, 0.10],
+        { y: 0.20, rx: 0.06, rz: 0.06 },
+        { y: 0.34, rx: 0.15, rz: 0.16, pinch: 0.12 },
+        { y: 0.50, rx: 0.22, rz: 0.24, pinch: 0.14 },
+        { y: 0.62, rx: 0.20, rz: 0.22, pinch: 0.10 },
       ],
-      0.14,
-      0.012,
-      0.012,
-      2,
-      4,
+      7,
     ),
-    makeTransform(0, yMid - 0.12, -0.02, Math.PI * 0.5, 0, 0),
-    gunmetalFrame,
+    undefined,
+    darkChitin,
   );
 
-  pushGeo(
-    out.armor,
-    out,
-    createBevelExtrudePart(
-      [
-        [0, 0.24],
-        [0.14, 0.04],
-        [0.16, -0.28],
-        [-0.16, -0.28],
-        [-0.14, 0.04],
-      ],
-      0.16,
-      0.012,
-      0.012,
-      2,
-      4,
-    ),
-    makeTransform(0, yMid + 0.25, -0.14, Math.PI * 0.5, 0, 0),
-    obsidianHull,
-  );
-
-  pushGeo(
-    out.crystal,
-    out,
-    createCurvedVisorPart(0.18, 0.048, 0.14, 1.56, 1.04, 0.48, 12, 5),
-    makeTransform(0, yMid + 0.14, 0.35, 0.10, 0, 0),
-    rubyCrystal,
-  );
-
-  pushGeo(
-    out.energy,
-    out,
-    createCurvedVisorPart(0.15, 0.028, 0.11, 1.44, 1.08, 0.36, 10, 4),
-    makeTransform(0, yMid + 0.14, 0.36, 0.10, 0, 0),
-    crimsonGlow,
-  );
-
-  pushGeo(
-    out.trim,
-    out,
-    createBevelExtrudePart(
-      [
-        [0.12, 0],
-        [0.02, 0.24],
-        [-0.10, 0.22],
-        [-0.20, 0],
-      ],
-      0.034,
-      0.006,
-      0.006,
-      2,
-      4,
-    ),
-    makeTransform(0, yMid + 0.32, -0.20, 0, -Math.PI * 0.5, 0),
-    darkCopperTrim,
-  );
-
-  pushGeo(
-    out.trim,
-    out,
-    new THREE.CylinderGeometry(0.010, 0.016, 0.22, 8),
-    makeTransform(0, yMid + 0.44, -0.14, 0, 0, 0),
-    darkCopperTrim,
-  );
-
-  pushGeo(
-    out.trim,
-    out,
-    createLathePart(
-      [
-        [0.010, 0],
-        [0.062, 0.024],
-        [0.068, 0.042],
-      ],
-      12,
-    ),
-    makeTransform(0, yMid + 0.42, -0.06, Math.PI * 0.44, 0, 0),
-    darkCopperTrim,
-  );
-
-  pushGeo(
-    out.energy,
-    out,
-    createChamferedHexPart(0.13, 0.036, 0.006, 0.05),
-    makeTransform(0, yMid - 0.19, 0.06, Math.PI * 0.5, 0, 0),
-    crimsonGlow,
-  );
-
-  for (const side of [-1, 1] as const) {
-    pushGeo(
+  for (let i = 0; i < 6; i += 1) {
+    const a = (i / 6) * Math.PI * 2 + 0.25;
+    const isFront = Math.cos(a) > 0.2;
+    addPart(
+      out.armor,
+      out,
+      createCurvedBladePart(isFront ? 0.38 : 0.44, 0.11, 0.036, 0.14, 0.05, 6),
+      makeTransform(
+        Math.sin(a) * 0.24,
+        0.92 + (i % 2) * 0.14,
+        Math.cos(a) * 0.24,
+        0.35 + (i % 2) * 0.18,
+        a,
+        (i % 2 === 0 ? 1 : -1) * 0.28,
+      ),
+      bloodRed,
+    );
+    addPart(
       out.trim,
       out,
-      createBevelExtrudePart(
+      createTubePathPart(
         [
-          [0, 0.38],
-          [0.06, 0.24],
-          [0.08, -0.30],
-          [-0.04, -0.34],
-          [-0.05, 0.28],
+          [Math.sin(a) * 0.12, 0.26, Math.cos(a) * 0.12],
+          [Math.sin(a) * 0.34, 0.54, Math.cos(a) * 0.34],
+          [Math.sin(a) * 0.28, 0.86, Math.cos(a) * 0.28],
         ],
-        0.044,
-        0.006,
-        0.006,
-        2,
-        4,
+        0.022,
+        10,
+        5,
       ),
-      makeTransform(side * 0.16, yMid + 0.20, 0.02, Math.PI * 0.5, 0, -side * 0.18),
-      darkCopperTrim,
+      undefined,
+      copperTrim,
     );
+  }
 
-    pushGeo(
+  addPart(
+    out.trim,
+    out,
+    createArchRibPart(0.34, 0.26, Math.PI * 1.15, 0.044, 0.006),
+    makeTransform(0, 0.90, 0.16, 0.35, 0, Math.PI * 0.5),
+    darkChitin,
+  );
+
+  const eyeCoords: readonly { x: number; y: number; z: number; s: number }[] = [
+    { x: 0.0, y: 0.98, z: 0.37, s: 1.25 },
+    { x: -0.13, y: 1.04, z: 0.34, s: 0.95 },
+    { x: 0.13, y: 1.04, z: 0.34, s: 0.95 },
+    { x: -0.22, y: 0.90, z: 0.28, s: 0.86 },
+    { x: 0.22, y: 0.90, z: 0.28, s: 0.86 },
+    { x: -0.10, y: 0.80, z: 0.35, s: 0.82 },
+    { x: 0.10, y: 0.80, z: 0.35, s: 0.82 },
+    { x: -0.28, y: 1.02, z: 0.16, s: 0.72 },
+    { x: 0.28, y: 1.02, z: 0.16, s: 0.72 },
+  ];
+  for (const eye of eyeCoords) {
+    const yaw = Math.atan2(eye.x, eye.z);
+    addPart(
       out.matte,
       out,
-      createBevelExtrudePart(
-        [
-          [-0.05, -0.22],
-          [0.05, -0.22],
-          [0.06, 0.20],
-          [-0.05, 0.20],
-        ],
-        0.068,
-        0.006,
-        0.006,
-        2,
-        4,
-      ),
-      makeTransform(side * 0.32, yMid + 0.02, -0.18, Math.PI * 0.5, 0, 0),
-      gunmetalFrame,
+      createHexMirrorTilePart(0.056 * eye.s, 0.024, 0.008, -0.012),
+      makeTransform(eye.x, eye.y, eye.z, 0, yaw, 0),
+      darkChitin,
     );
-
-    pushGeo(
+    addPart(
       out.energy,
       out,
-      new THREE.CylinderGeometry(0.013, 0.013, 0.40, 8),
-      makeTransform(side * 0.26, yMid + 0.04, -0.04, Math.PI * 0.5, side * 0.24, 0),
-      crimsonGlow,
+      createFacetedCrystalPart(0.072 * eye.s, 0.036 * eye.s, 5, 0.5, 0.5),
+      makeTransform(eye.x * 1.04, eye.y, eye.z * 1.04, Math.PI * 0.5, yaw, 0),
+      scarletGlow,
     );
-
-    pushGeo(
-      out.trim,
-      out,
-      new THREE.CylinderGeometry(0.016, 0.022, 0.26, 8),
-      makeTransform(side * 0.16, yMid + 0.10, 0.42, Math.PI * 0.5, 0, 0),
-      darkCopperTrim,
-    );
-
-    for (const row of [0, 1] as const) {
-      const ex = side * (row === 0 ? 0.14 : 0.28);
-      const ey = yMid + (row === 0 ? 0.03 : -0.02);
-      const ez = row === 0 ? -0.60 : -0.56;
-      pushGeo(
-        out.matte,
-        out,
-        createThrusterBellGeo(0.044, 0.060, 0.15, 10),
-        makeTransform(ex, ey, ez, Math.PI * 0.5, 0, 0),
-        gunmetalFrame,
-      );
-      pushGeo(
-        out.energy,
-        out,
-        new THREE.ConeGeometry(0.046, 0.13, 10),
-        makeTransform(ex, ey, ez - 0.06, -Math.PI * 0.5, 0, 0),
-        crimsonGlow,
-      );
-    }
   }
+  addPart(
+    out.crystal,
+    out,
+    createFacetedCrystalPart(0.28, 0.11, 5, 0.6, 0.4),
+    makeTransform(0, 0.46, 0.18, 0.3, 0, 0),
+    scarletGlow,
+  );
 
-  const droneSlots: readonly { readonly x: number; readonly y: number; readonly z: number; readonly roll: number }[] = [
-    { x: 0.45, y: 1.24, z: 0.30, roll: -0.22 },
-    { x: 0.54, y: 1.04, z: 0.06, roll: -0.14 },
-    { x: 0.60, y: 0.84, z: -0.20, roll: -0.24 },
-  ];
+  const swarmArmor: GeometryPartSpec[] = [];
+  const swarmEnergy: GeometryPartSpec[] = [];
+  const droneBody = createBevelExtrudePart(
+    [
+      [0, 0.14],
+      [0.085, -0.06],
+      [0.026, -0.03],
+      [0, -0.10],
+      [-0.026, -0.03],
+      [-0.085, -0.06],
+    ],
+    0.026,
+    0.005,
+    0.005,
+    1,
+    3,
+  );
+  const droneFin = createCurvedBladePart(0.14, 0.042, 0.014, 0.03, 0.015, 4);
+  const droneSting = createFacetedCrystalPart(0.095, 0.024, 4, 0.6, 0.4);
+  for (let i = 0; i < 7; i += 1) {
+    const a = (i / 7) * Math.PI * 2;
+    const tier = ((i % 3) - 1) * 0.24 + (i % 2 === 0 ? 0.06 : -0.06);
+    const orbitR = 0.50 + (i % 2) * 0.08;
+    const dx = Math.sin(a) * orbitR;
+    const dz = Math.cos(a) * orbitR;
+    const heading = a + Math.PI * 0.5;
+    addPart(
+      swarmArmor,
+      out,
+      droneBody.clone(),
+      makeTransform(dx, tier, dz, Math.PI * 0.5 + 0.18 * (i % 2 === 0 ? 1 : -1), heading, 0.24),
+      i % 2 === 0 ? bloodRed : deepCrimson,
+    );
+    addPart(
+      swarmArmor,
+      out,
+      droneFin.clone(),
+      makeTransform(dx, tier + 0.01, dz, -0.45, heading, 0),
+      copperTrim,
+    );
+    addPart(
+      swarmEnergy,
+      out,
+      droneSting.clone(),
+      makeTransform(
+        dx - Math.sin(heading) * 0.075,
+        tier,
+        dz - Math.cos(heading) * 0.075,
+        Math.PI * 0.5,
+        heading,
+        0,
+      ),
+      scarletGlow,
+    );
+  }
+  trackGeo(out, droneBody);
+  trackGeo(out, droneFin);
+  trackGeo(out, droneSting);
+
+  out.articulated.push({
+    name: 'nano_bee_swarm',
+    pivot: [0, 0.88, 0],
+    motion: 'drone_ring',
+    speed: 2.75,
+    amp: 0.30,
+    castBoost: 3.2,
+    attackBoost: 2.3,
+    armor: swarmArmor,
+    energy: swarmEnergy,
+  });
 
   for (const side of [-1, 1] as const) {
-    for (const slot of droneSlots) {
-      const dx = side * slot.x;
-      const dy = slot.y;
-      const dz = slot.z;
-      const dRoll = side * slot.roll;
-
-      pushGeo(
-        out.armor,
-        out,
-        createBevelExtrudePart(
-          [
-            [0, 0.18],
-            [0.10, -0.07],
-            [0.045, -0.10],
-            [-0.045, -0.10],
-            [-0.10, -0.07],
-          ],
-          0.038,
-          0.006,
-          0.006,
-          2,
-          4,
-        ),
-        makeTransform(dx, dy, dz, Math.PI * 0.5, 0, dRoll),
-        battleCrimson,
-      );
-
-      pushGeo(
-        out.trim,
-        out,
-        createBevelExtrudePart(
-          [
-            [0, 0.12],
-            [0.038, -0.06],
-            [-0.038, -0.06],
-          ],
-          0.046,
-          0.005,
-          0.005,
-          1,
-          2,
-        ),
-        makeTransform(dx, dy + 0.020, dz - 0.01, Math.PI * 0.5, 0, dRoll),
-        darkCopperTrim,
-      );
-
-      pushGeo(
-        out.trim,
-        out,
-        new THREE.ConeGeometry(0.016, 0.075, 6),
-        makeTransform(dx, dy + 0.008, dz + 0.14, Math.PI * 0.5, 0, 0),
-        darkCopperTrim,
-      );
-
-      pushGeo(
-        out.energy,
-        out,
-        new THREE.ConeGeometry(0.020, 0.075, 8),
-        makeTransform(dx, dy, dz - 0.11, -Math.PI * 0.5, 0, 0),
-        crimsonGlow,
-      );
-    }
-  }
-
-  for (const side of [-1, 1] as const) {
-    pushGeo(
+    addPart(
       out.wingParts,
       out,
-      createCurvedBladePart(0.64, 0.16, 0.026, side * 0.14, 0.04, 8),
-      makeTransform(side * 0.36, yMid + 0.16, -0.24, -0.14, side * 0.24, -side * 0.86),
-    );
-    pushGeo(
-      out.wingParts,
-      out,
-      createCurvedBladePart(0.52, 0.13, 0.022, side * 0.10, 0.03, 8),
-      makeTransform(side * 0.34, yMid - 0.10, -0.28, 0.14, side * 0.26, -side * 1.14),
+      createCurvedBladePart(0.56, 0.14, 0.026, side * 0.18, 0.07, 6),
+      makeTransform(side * 0.30, 1.06, -0.22, -0.25, side * 0.36, -side * 0.72),
     );
   }
 };
 
 const buildS23Ark: BespokeUnitBuilder = (_ctx, out) => {
-  const astralIndigo: RgbTriple = [0.20, 0.30, 0.48];
-  const deckSlate: RgbTriple = [0.30, 0.42, 0.60];
-  const antiqueBronze: RgbTriple = [0.78, 0.58, 0.30];
-  const darkBulkhead: RgbTriple = [0.16, 0.20, 0.28];
-  const hexCyanGlow: RgbTriple = [0.88, 0.98, 1.0];
-  const bridgeCrystal: RgbTriple = [0.42, 0.84, 0.98];
+  const starIndigo: RgbTriple = [0.16, 0.26, 0.48];
+  const upperIndigo: RgbTriple = [0.25, 0.42, 0.68];
+  const bronze: RgbTriple = [0.84, 0.62, 0.30];
+  const darkHull: RgbTriple = [0.11, 0.16, 0.28];
+  const warmGold: RgbTriple = [0.98, 0.82, 0.42];
+  const warpCyan: RgbTriple = [0.24, 0.88, 0.98];
 
-  out.weaponGlowHex = 0x2ed8f2;
-  out.crystalHex = 0x46ccf8;
-  out.crystalOpacity = 0.64;
-  out.crystalIntensity = 0.56;
-  out.headTopLocalY = 1.79;
+  out.moveStyle = 'hover_glide';
+  out.headTopLocalY = 1.50;
+  out.weaponGlowHex = 0xf8cc5c;
+  out.crystalHex = 0x2de0f4;
+  out.crystalOpacity = 0.58;
+  out.crystalIntensity = 0.52;
 
-  const yMid = 1.00;
-
-  pushGeo(
+  addPart(
     out.armor,
     out,
-    createLathePart(
-      [
-        [0.04, 0],
-        [0.14, 0.08],
-        [0.20, 0.26],
-        [0.22, 0.64],
-        [0.20, 1.08],
-        [0.17, 1.26],
-        [0.12, 1.34],
-      ],
-      14,
-    ),
-    makeTransform(0, yMid, -0.62, Math.PI * 0.5, 0, 0),
-    astralIndigo,
+    createHullLoftZ([
+      { z: -0.56, halfW: 0.16, topY: 0.86, botY: 0.56, deckFlat: 0.62, keelSharp: 0.28 },
+      { z: -0.32, halfW: 0.30, topY: 0.94, botY: 0.44, deckFlat: 0.58, keelSharp: 0.22 },
+      { z: -0.02, halfW: 0.36, topY: 0.96, botY: 0.34, deckFlat: 0.54, keelSharp: 0.16 },
+      { z: 0.26, halfW: 0.28, topY: 0.90, botY: 0.38, deckFlat: 0.48, keelSharp: 0.12 },
+      { z: 0.48, halfW: 0.14, topY: 0.82, botY: 0.52, deckFlat: 0.38, keelSharp: 0.08 },
+      { z: 0.64, halfW: 0.03, topY: 0.74, botY: 0.66, deckFlat: 0.20, keelSharp: 0.08 },
+    ]),
+    undefined,
+    starIndigo,
   );
 
-  pushGeo(
+  addPart(
     out.armor,
     out,
-    createBevelExtrudePart(
-      [
-        [0.14, 0.60],
-        [0.24, 0.46],
-        [0.26, -0.44],
-        [0.16, -0.58],
-        [-0.16, -0.58],
-        [-0.26, -0.44],
-        [-0.24, 0.46],
-        [-0.14, 0.60],
-      ],
-      0.16,
-      0.016,
-      0.014,
-      2,
-      4,
-    ),
-    makeTransform(0, yMid + 0.10, 0.04, Math.PI * 0.5, 0, 0),
-    deckSlate,
+    createHullLoftZ([
+      { z: -0.44, halfW: 0.18, topY: 1.18, botY: 0.90, deckFlat: 0.60, keelSharp: 0.55 },
+      { z: -0.16, halfW: 0.22, topY: 1.24, botY: 0.92, deckFlat: 0.56, keelSharp: 0.50 },
+      { z: 0.12, halfW: 0.16, topY: 1.14, botY: 0.90, deckFlat: 0.50, keelSharp: 0.45 },
+      { z: 0.34, halfW: 0.07, topY: 0.98, botY: 0.86, deckFlat: 0.40, keelSharp: 0.35 },
+    ]),
+    undefined,
+    upperIndigo,
   );
 
-  pushGeo(
-    out.matte,
-    out,
-    createBevelExtrudePart(
-      [
-        [0.14, 0.56],
-        [0.22, 0.38],
-        [0.24, -0.42],
-        [0.14, -0.54],
-        [-0.14, -0.54],
-        [-0.24, -0.42],
-        [-0.22, 0.38],
-        [-0.14, 0.56],
-      ],
-      0.16,
-      0.014,
-      0.012,
-      2,
-      4,
-    ),
-    makeTransform(0, yMid - 0.11, 0.02, Math.PI * 0.5, 0, 0),
-    darkBulkhead,
+  const keelBlade = createBevelExtrudePart(
+    [
+      [-0.50, 0.54],
+      [0.14, 0.26],
+      [0.52, 0.54],
+      [0.60, 0.70],
+      [0.34, 0.66],
+      [-0.44, 0.64],
+    ],
+    0.062,
+    0.012,
+    0.012,
+    1,
+    4,
   );
+  addPart(out.trim, out, keelBlade, makeTransform(0, 0, 0, 0, Math.PI * 0.5, 0), bronze);
 
-  for (const zBand of [-0.42, -0.18, 0.16, 0.42] as const) {
-    pushGeo(
-      out.trim,
-      out,
-      createChamferedHexPart(0.255, 0.046, 0.008, 0.18),
-      makeTransform(0, yMid, zBand, 0, 0, 0),
-      antiqueBronze,
-    );
-  }
-
-  for (const side of [-1, 1] as const) {
-    pushStrut(
-      out.trim,
-      out,
-      [side * 0.19, yMid + 0.19, -0.46],
-      [side * 0.19, yMid + 0.19, 0.50],
-      0.016,
-      0.016,
-      antiqueBronze,
-      6,
-    );
-    pushStrut(
-      out.matte,
-      out,
-      [side * 0.18, yMid - 0.19, -0.44],
-      [side * 0.18, yMid - 0.19, 0.48],
-      0.016,
-      0.016,
-      darkBulkhead,
-      6,
-    );
-  }
-
-  pushGeo(
+  const dorsalFin = createBevelExtrudePart(
+    [
+      [-0.22, 0.0],
+      [0.18, 0.0],
+      [0.06, 0.26],
+      [-0.18, 0.30],
+    ],
+    0.048,
+    0.008,
+    0.008,
+    1,
+    4,
+  );
+  addPart(out.trim, out, dorsalFin, makeTransform(0, 1.18, -0.16, 0, Math.PI * 0.5, 0), bronze);
+  addPart(
     out.trim,
     out,
-    new THREE.TorusGeometry(0.13, 0.020, 8, 20),
-    makeTransform(0, yMid, 0.70, 0, 0, 0),
-    antiqueBronze,
-  );
-
-  pushGeo(
-    out.energy,
-    out,
-    new THREE.CylinderGeometry(0.085, 0.085, 0.04, 12),
-    makeTransform(0, yMid, 0.69, Math.PI * 0.5, 0, 0),
-    hexCyanGlow,
-  );
-
-  pushGeo(
-    out.armor,
-    out,
-    createBevelExtrudePart(
+    createTaperedTubePart(
       [
-        [0.10, 0.18],
-        [0.13, -0.16],
-        [-0.13, -0.16],
-        [-0.10, 0.18],
+        [0, 1.28, -0.20],
+        [0, 1.48, -0.26],
       ],
-      0.22,
-      0.014,
-      0.012,
-      2,
-      4,
+      0.022,
+      0.007,
+      6,
+      6,
     ),
-    makeTransform(0, yMid + 0.30, 0.22, Math.PI * 0.5, 0, 0),
-    astralIndigo,
+    undefined,
+    bronze,
   );
 
-  pushGeo(
+  const ribZPositions: readonly number[] = [-0.34, -0.12, 0.10, 0.28];
+  const ribRadii: readonly number[] = [0.33, 0.38, 0.36, 0.27];
+  for (let i = 0; i < ribZPositions.length; i += 1) {
+    const r = ribRadii[i]!;
+    addPart(
+      out.trim,
+      out,
+      createArchRibPart(r, r - 0.045, Math.PI * 1.12, 0.042, 0.006),
+      makeTransform(0, 0.74, ribZPositions[i]!, 0, 0, Math.PI * 0.5),
+      bronze,
+    );
+  }
+
+  addPart(
+    out.trim,
+    out,
+    createGearWheelPart(0.18, 0.09, 10, 0.032, 0),
+    makeTransform(0, 0.32, 0.14, Math.PI * 0.5, 0, 0),
+    bronze,
+  );
+  addPart(
     out.crystal,
     out,
-    createCurvedVisorPart(0.115, 0.056, 0.10, 1.62, 0.94, 0.62, 12, 6),
-    makeTransform(0, yMid + 0.34, 0.33, -0.06, 0, 0),
-    bridgeCrystal,
+    createFacetedCrystalPart(0.18, 0.09, 6, 0.5, 0.5),
+    makeTransform(0, 0.32, 0.14, Math.PI * 0.5, 0, 0),
+    warpCyan,
   );
-
-  pushGeo(
-    out.energy,
-    out,
-    createCurvedVisorPart(0.095, 0.036, 0.08, 1.46, 1.00, 0.46, 10, 4),
-    makeTransform(0, yMid + 0.34, 0.34, -0.06, 0, 0),
-    hexCyanGlow,
-  );
-
-  pushGeo(
-    out.trim,
-    out,
-    new THREE.CylinderGeometry(0.010, 0.018, 0.26, 8),
-    makeTransform(0, yMid + 0.52, 0.16, 0, 0, 0),
-    antiqueBronze,
-  );
-
-  pushGeo(
-    out.trim,
-    out,
-    createLathePart(
-      [
-        [0.012, 0],
-        [0.068, 0.03],
-        [0.074, 0.05],
-      ],
-      12,
-    ),
-    makeTransform(0, yMid + 0.48, 0.24, Math.PI * 0.42, 0, 0),
-    antiqueBronze,
-  );
-
-  pushGeo(
-    out.armor,
-    out,
-    new THREE.TorusGeometry(0.47, 0.058, 10, 32),
-    makeTransform(0, yMid, -0.06, 0, 0, 0),
-    astralIndigo,
-  );
-
-  pushGeo(
-    out.trim,
-    out,
-    new THREE.TorusGeometry(0.518, 0.019, 8, 32),
-    makeTransform(0, yMid, -0.06, 0, 0, 0),
-    antiqueBronze,
-  );
-
-  pushGeo(
-    out.energy,
-    out,
-    new THREE.TorusGeometry(0.424, 0.015, 8, 32),
-    makeTransform(0, yMid, -0.06, 0, 0, 0),
-    hexCyanGlow,
-  );
-
-  for (let i = 0; i < 6; i += 1) {
-    const a = (i / 6) * Math.PI * 2 + Math.PI / 6;
-    const xEnd = Math.cos(a) * 0.44;
-    const yEnd = yMid + Math.sin(a) * 0.44;
-    pushStrut(
-      out.trim,
-      out,
-      [Math.cos(a) * 0.18, yMid + Math.sin(a) * 0.18, -0.06],
-      [xEnd, yEnd, -0.06],
-      0.022,
-      0.024,
-      antiqueBronze,
-      8,
-    );
-    pushGeo(
-      out.armor,
-      out,
-      createChamferedHexPart(0.054, 0.078, 0.008, 0),
-      makeTransform(Math.cos(a) * 0.49, yMid + Math.sin(a) * 0.49, -0.06, 0, 0, a),
-      deckSlate,
-    );
-  }
 
   for (const side of [-1, 1] as const) {
-    pushGeo(
+    addPart(
+      out.matte,
+      out,
+      createNozzleBell(0.055, 0.105, 0.15, 10),
+      makeTransform(side * 0.12, 0.72, -0.56, Math.PI * 0.5, 0, 0),
+      darkHull,
+    );
+    addPart(
+      out.energy,
+      out,
+      createFacetedCrystalPart(0.11, 0.052, 6, 0.7, 0.3),
+      makeTransform(side * 0.12, 0.72, -0.60, -Math.PI * 0.5, 0, 0),
+      warpCyan,
+    );
+    addPart(
       out.energy,
       out,
       createBevelExtrudePart(
         [
-          [-0.018, -0.34],
-          [0.018, -0.34],
-          [0.018, 0.34],
-          [-0.018, 0.34],
-        ],
-        0.04,
-        0.003,
-        0.003,
-        1,
-        2,
-      ),
-      makeTransform(side * 0.255, yMid + 0.06, 0.14, Math.PI * 0.5, 0, 0),
-      hexCyanGlow,
-    );
-  }
-
-  pushGeo(
-    out.matte,
-    out,
-    createChamferedHexPart(0.24, 0.08, 0.010, 0),
-    makeTransform(0, yMid, -0.58, 0, 0, 0),
-    darkBulkhead,
-  );
-
-  const engineOffsets: readonly [number, number][] = [
-    [-0.10, 0.09],
-    [0.10, 0.09],
-    [-0.10, -0.09],
-    [0.10, -0.09],
-  ];
-  for (const [ex, ey] of engineOffsets) {
-    pushGeo(
-      out.trim,
-      out,
-      createThrusterBellGeo(0.044, 0.066, 0.16, 12),
-      makeTransform(ex, yMid + ey, -0.66, Math.PI * 0.5, 0, 0),
-      antiqueBronze,
-    );
-    pushGeo(
-      out.energy,
-      out,
-      new THREE.ConeGeometry(0.050, 0.15, 10),
-      makeTransform(ex, yMid + ey, -0.74, -Math.PI * 0.5, 0, 0),
-      hexCyanGlow,
-    );
-  }
-
-  const shuttleSlots: readonly { readonly x: number; readonly y: number; readonly z: number }[] = [
-    { x: 0.48, y: 1.24, z: 0.36 },
-    { x: 0.54, y: 0.84, z: 0.24 },
-  ];
-  for (const side of [-1, 1] as const) {
-    for (const s of shuttleSlots) {
-      const sx = side * s.x;
-      pushGeo(
-        out.armor,
-        out,
-        createBevelExtrudePart(
-          [
-            [0, 0.16],
-            [0.092, -0.07],
-            [0.048, -0.11],
-            [-0.048, -0.11],
-            [-0.092, -0.07],
-          ],
-          0.042,
-          0.005,
-          0.005,
-          2,
-          4,
-        ),
-        makeTransform(sx, s.y, s.z, Math.PI * 0.5, 0, -side * 0.16),
-        deckSlate,
-      );
-      pushGeo(
-        out.trim,
-        out,
-        new THREE.ConeGeometry(0.028, 0.10, 6),
-        makeTransform(sx, s.y + 0.018, s.z + 0.05, Math.PI * 0.5, 0, 0),
-        antiqueBronze,
-      );
-      pushGeo(
-        out.energy,
-        out,
-        new THREE.ConeGeometry(0.020, 0.065, 8),
-        makeTransform(sx, s.y, s.z - 0.12, -Math.PI * 0.5, 0, 0),
-        hexCyanGlow,
-      );
-    }
-  }
-
-  for (const side of [-1, 1] as const) {
-    pushGeo(
-      out.wingParts,
-      out,
-      createBevelExtrudePart(
-        [
-          [0, 0.44],
-          [0.16, 0.18],
-          [0.14, -0.30],
-          [-0.04, -0.22],
-        ],
-        0.028,
-        0.006,
-        0.006,
-        2,
-        4,
-      ),
-      makeTransform(side * 0.42, yMid + 0.20, -0.34, 0.12, side * 0.28, -side * 0.42),
-    );
-    pushGeo(
-      out.wingParts,
-      out,
-      createBevelExtrudePart(
-        [
-          [0, 0.36],
-          [0.12, 0.12],
-          [0.10, -0.24],
-          [-0.04, -0.18],
+          [-0.22, -0.025],
+          [0.20, -0.02],
+          [0.16, 0.022],
+          [-0.20, 0.026],
         ],
         0.024,
-        0.005,
-        0.005,
-        2,
-        4,
+        0.004,
+        0.004,
+        1,
+        3,
       ),
-      makeTransform(side * 0.40, yMid - 0.20, -0.34, -0.12, side * 0.28, -side * 1.12),
+      makeTransform(side * 0.33, 0.72, 0.0, 0, Math.PI * 0.5, 0),
+      warmGold,
+    );
+  }
+  addPart(
+    out.energy,
+    out,
+    createBevelExtrudePart(
+      [
+        [-0.08, -0.022],
+        [0.08, -0.022],
+        [0.06, 0.022],
+        [-0.06, 0.022],
+      ],
+      0.022,
+      0.004,
+      0.004,
+      1,
+      3,
+    ),
+    makeTransform(0, 1.12, 0.14),
+    warmGold,
+  );
+
+  const escortArmor: GeometryPartSpec[] = [];
+  const escortTrim: GeometryPartSpec[] = [];
+  const escortEnergy: GeometryPartSpec[] = [];
+  const escortHull = createBevelExtrudePart(
+    [
+      [0, 0.16],
+      [0.095, -0.07],
+      [0.03, -0.04],
+      [0, -0.09],
+      [-0.03, -0.04],
+      [-0.095, -0.07],
+    ],
+    0.028,
+    0.006,
+    0.006,
+    1,
+    3,
+  );
+  const escortSpine = createBevelExtrudePart(
+    [
+      [-0.07, 0],
+      [0.12, 0],
+      [0.02, 0.048],
+      [-0.05, 0.04],
+    ],
+    0.016,
+    0.004,
+    0.004,
+    1,
+    3,
+  );
+  const escortNose = createFacetedCrystalPart(0.08, 0.022, 4, 0.6, 0.4);
+  const escortSlots: readonly { x: number; y: number; z: number; bank: number }[] = [
+    { x: -0.46, y: 0.16, z: 0.24, bank: 0.22 },
+    { x: 0.46, y: 0.16, z: 0.24, bank: -0.22 },
+    { x: -0.50, y: -0.14, z: -0.22, bank: 0.30 },
+    { x: 0.50, y: -0.14, z: -0.22, bank: -0.30 },
+  ];
+  for (const slot of escortSlots) {
+    addPart(
+      escortArmor,
+      out,
+      escortHull.clone(),
+      makeTransform(slot.x, slot.y, slot.z, Math.PI * 0.5, 0, slot.bank),
+      upperIndigo,
+    );
+    addPart(
+      escortTrim,
+      out,
+      escortSpine.clone(),
+      makeTransform(slot.x, slot.y + 0.022, slot.z, 0, Math.PI * 0.5, slot.bank),
+      bronze,
+    );
+    addPart(
+      escortEnergy,
+      out,
+      escortNose.clone(),
+      makeTransform(slot.x, slot.y, slot.z + 0.12, Math.PI * 0.5, 0, 0),
+      warmGold,
+    );
+  }
+  trackGeo(out, escortHull);
+  trackGeo(out, escortSpine);
+  trackGeo(out, escortNose);
+
+  out.articulated.push({
+    name: 'escort_corvettes',
+    pivot: [0, 0.80, 0.02],
+    motion: 'drone_ring',
+    speed: 1.45,
+    amp: 0.24,
+    castBoost: 2.9,
+    attackBoost: 2.2,
+    armor: escortArmor,
+    trim: escortTrim,
+    energy: escortEnergy,
+  });
+
+  for (const side of [-1, 1] as const) {
+    addPart(
+      out.wingParts,
+      out,
+      createCurvedBladePart(0.56, 0.14, 0.026, side * 0.15, 0.05, 6),
+      makeTransform(side * 0.30, 1.02, -0.30, -0.22, side * 0.24, -side * 0.84),
     );
   }
 };
 
 const buildS24Europa: BespokeUnitBuilder = (_ctx, out) => {
-  const glacierWhite: RgbTriple = [0.84, 0.92, 0.97];
-  const arcticBlue: RgbTriple = [0.22, 0.48, 0.70];
-  const abyssNavy: RgbTriple = [0.15, 0.26, 0.40];
-  const frostedAlloy: RgbTriple = [0.76, 0.86, 0.94];
-  const cryoGlow: RgbTriple = [0.88, 0.98, 1.0];
-  const iceDomeCrystal: RgbTriple = [0.58, 0.92, 1.0];
+  const iceBlue: RgbTriple = [0.54, 0.82, 0.95];
+  const deepOcean: RgbTriple = [0.14, 0.32, 0.48];
+  const frostSilver: RgbTriple = [0.76, 0.92, 0.98];
+  const cryoTeal: RgbTriple = [0.36, 0.94, 0.84];
 
-  out.weaponGlowHex = 0x3ad8ff;
-  out.crystalHex = 0x6ce4ff;
-  out.crystalOpacity = 0.66;
-  out.crystalIntensity = 0.56;
-  out.headTopLocalY = 1.66;
+  out.moveStyle = 'gyro_orbit';
+  out.headTopLocalY = 1.62;
+  out.weaponGlowHex = 0x5cf2dc;
+  out.crystalHex = 0x7be6ff;
+  out.crystalOpacity = 0.68;
+  out.crystalIntensity = 0.58;
 
-  const yMid = 0.96;
-
-  for (const side of [-1, 1] as const) {
-    const hx = side * 0.35;
-
-    pushGeo(
-      out.armor,
-      out,
-      createBevelExtrudePart(
-        [
-          [0, 0.68],
-          [0.11, 0.36],
-          [0.145, -0.22],
-          [0.115, -0.56],
-          [-0.115, -0.56],
-          [-0.145, -0.22],
-          [-0.11, 0.36],
-        ],
-        0.18,
-        0.016,
-        0.014,
-        2,
-        4,
-      ),
-      makeTransform(hx, yMid, 0.02, Math.PI * 0.5, 0, 0),
-      glacierWhite,
-    );
-
-    pushGeo(
-      out.armor,
-      out,
-      createBevelExtrudePart(
-        [
-          [0, 0.52],
-          [0.085, 0.22],
-          [0.105, -0.34],
-          [0.06, -0.52],
-          [-0.06, -0.52],
-          [-0.105, -0.34],
-          [-0.085, 0.22],
-        ],
-        0.09,
-        0.012,
-        0.010,
-        2,
-        4,
-      ),
-      makeTransform(hx, yMid + 0.11, -0.02, Math.PI * 0.5, 0, 0),
-      arcticBlue,
-    );
-
-    pushGeo(
-      out.matte,
-      out,
-      createBevelExtrudePart(
-        [
-          [0, 0.58],
-          [0.09, 0.20],
-          [0.11, -0.44],
-          [-0.11, -0.44],
-          [-0.09, 0.20],
-        ],
-        0.10,
-        0.010,
-        0.010,
-        2,
-        4,
-      ),
-      makeTransform(hx, yMid - 0.11, 0, Math.PI * 0.5, 0, 0),
-      abyssNavy,
-    );
-
-    pushGeo(
-      out.trim,
-      out,
-      createBevelExtrudePart(
-        [
-          [0.34, 0],
-          [0.10, -0.08],
-          [-0.22, -0.06],
-          [-0.28, 0.04],
-          [0.16, 0.06],
-        ],
-        0.028,
-        0.004,
-        0.004,
-        1,
-        2,
-      ),
-      makeTransform(hx, yMid - 0.12, 0.34, 0, -Math.PI * 0.5, 0),
-      frostedAlloy,
-    );
-
-    for (const zHatch of [-0.18, 0.04, 0.22] as const) {
-      pushGeo(
-        out.trim,
-        out,
-        createChamferedHexPart(0.056, 0.032, 0.005, 0),
-        makeTransform(hx, yMid + 0.165, zHatch, Math.PI * 0.5, 0, 0),
-        frostedAlloy,
-      );
-    }
-
-    pushGeo(
-      out.armor,
-      out,
-      createBevelExtrudePart(
-        [
-          [0, 0.24],
-          [0.18, -0.10],
-          [0.14, -0.28],
-          [0, -0.20],
-        ],
-        0.036,
-        0.006,
-        0.006,
-        2,
-        4,
-      ),
-      makeTransform(hx + side * 0.11, yMid + 0.02, -0.24, Math.PI * 0.5, 0, -side * 0.20),
-      glacierWhite,
-    );
-
-    pushGeo(
-      out.trim,
-      out,
-      createThrusterBellGeo(0.064, 0.096, 0.22, 14),
-      makeTransform(hx, yMid, -0.66, Math.PI * 0.5, 0, 0),
-      frostedAlloy,
-    );
-
-    pushGeo(
-      out.energy,
-      out,
-      new THREE.TorusGeometry(0.088, 0.011, 8, 18),
-      makeTransform(hx, yMid, -0.66, 0, 0, 0),
-      cryoGlow,
-    );
-
-    pushGeo(
-      out.energy,
-      out,
-      new THREE.ConeGeometry(0.074, 0.22, 12),
-      makeTransform(hx, yMid, -0.76, -Math.PI * 0.5, 0, 0),
-      cryoGlow,
-    );
-
-    pushGeo(
-      out.energy,
-      out,
-      new THREE.CylinderGeometry(0.012, 0.012, 0.58, 8),
-      makeTransform(hx + side * 0.13, yMid + 0.02, 0.04, Math.PI * 0.5, 0, 0),
-      cryoGlow,
-    );
-
-    pushStrut(
-      out.matte,
-      out,
-      [hx - side * 0.10, yMid - 0.12, 0.20],
-      [0, yMid - 0.12, 0.18],
-      0.020,
-      0.020,
-      abyssNavy,
+  addPart(
+    out.armor,
+    out,
+    createLoftY(
+      [
+        { y: 1.06, rx: 0.25, rz: 0.27, rot: Math.PI / 6 },
+        { y: 1.22, rx: 0.32, rz: 0.34, rot: Math.PI / 6 },
+        { y: 1.44, rx: 0.17, rz: 0.19, rot: Math.PI / 6 },
+        { y: 1.62, rx: 0.02, rz: 0.02, rot: Math.PI / 6 },
+      ],
       6,
-    );
-  }
+    ),
+    undefined,
+    iceBlue,
+  );
+  addPart(
+    out.trim,
+    out,
+    createChamferedHexPart(0.32, 0.05, 0.008, 0.24),
+    makeTransform(0, 1.20, 0, Math.PI * 0.5, 0, 0),
+    frostSilver,
+  );
 
-  pushGeo(
+  addPart(
     out.armor,
     out,
-    createBevelExtrudePart(
+    createLoftY(
       [
-        [0.34, 0.28],
-        [0.34, -0.34],
-        [-0.34, -0.34],
-        [-0.34, 0.28],
+        { y: 0.56, rx: 0.05, rz: 0.05, rot: Math.PI / 6 },
+        { y: 0.72, rx: 0.19, rz: 0.21, rot: Math.PI / 6 },
+        { y: 0.88, rx: 0.29, rz: 0.31, rot: Math.PI / 6 },
+        { y: 0.96, rx: 0.23, rz: 0.25, rot: Math.PI / 6 },
       ],
-      0.16,
-      0.016,
-      0.014,
-      2,
-      4,
+      6,
     ),
-    makeTransform(0, yMid + 0.04, -0.04, Math.PI * 0.5, 0, 0),
-    arcticBlue,
+    undefined,
+    deepOcean,
   );
-
-  pushGeo(
-    out.matte,
+  addPart(
+    out.trim,
     out,
-    createBevelExtrudePart(
-      [
-        [0.30, 0.22],
-        [0.30, -0.26],
-        [-0.30, -0.26],
-        [-0.30, 0.22],
-      ],
-      0.09,
-      0.010,
-      0.010,
-      2,
-      4,
-    ),
-    makeTransform(0, yMid - 0.08, -0.04, Math.PI * 0.5, 0, 0),
-    abyssNavy,
+    createChamferedHexPart(0.30, 0.045, 0.008, 0.22),
+    makeTransform(0, 0.86, 0, Math.PI * 0.5, 0, 0),
+    frostSilver,
   );
 
-  pushGeo(
-    out.armor,
-    out,
-    createBevelExtrudePart(
-      [
-        [0, 0.28],
-        [0.16, 0.10],
-        [0.18, -0.24],
-        [-0.18, -0.24],
-        [-0.16, 0.10],
-      ],
-      0.18,
-      0.014,
-      0.012,
-      2,
-      4,
-    ),
-    makeTransform(0, yMid + 0.21, -0.14, Math.PI * 0.5, 0, 0),
-    glacierWhite,
-  );
-
-  pushGeo(
+  addPart(
     out.crystal,
     out,
-    createCurvedVisorPart(0.14, 0.072, 0.16, 1.72, 0.78, 0.78, 14, 6),
-    makeTransform(0, yMid + 0.29, -0.02, -0.08, 0, 0),
-    iceDomeCrystal,
+    createFacetedCrystalPart(0.32, 0.16, 6, 0.5, 0.5),
+    makeTransform(0, 1.00, 0),
+    cryoTeal,
   );
-
-  pushGeo(
+  addPart(
     out.energy,
     out,
-    createCurvedVisorPart(0.11, 0.048, 0.12, 1.50, 0.88, 0.58, 10, 4),
-    makeTransform(0, yMid + 0.29, -0.02, -0.08, 0, 0),
-    cryoGlow,
+    createTubePathPart(createCircularRingPoints(0.24, 12, 'xz', [0, 1.00, 0]), 0.015, 14, 5, true),
+    undefined,
+    cryoTeal,
   );
 
-  pushGeo(
-    out.armor,
-    out,
-    createBevelExtrudePart(
+  for (let i = 0; i < 4; i += 1) {
+    const a = (i / 4) * Math.PI * 2 + Math.PI * 0.25;
+    const fin = createBevelExtrudePart(
       [
-        [0.14, 0],
-        [0.04, 0.24],
-        [-0.10, 0.22],
-        [-0.22, 0],
+        [0.0, -0.34],
+        [0.16, -0.14],
+        [0.20, 0.04],
+        [0.14, 0.28],
+        [0.0, 0.36],
       ],
       0.032,
       0.006,
       0.006,
-      2,
+      1,
       4,
-    ),
-    makeTransform(0, yMid + 0.30, -0.30, 0, -Math.PI * 0.5, 0),
-    arcticBlue,
-  );
-
-  pushGeo(
-    out.trim,
-    out,
-    new THREE.CylinderGeometry(0.010, 0.016, 0.20, 8),
-    makeTransform(0, yMid + 0.44, -0.22, 0, 0, 0),
-    frostedAlloy,
-  );
-
-  pushGeo(
-    out.trim,
-    out,
-    createLathePart(
-      [
-        [0.010, 0],
-        [0.064, 0.026],
-        [0.070, 0.044],
-      ],
-      12,
-    ),
-    makeTransform(0, yMid + 0.44, -0.14, Math.PI * 0.42, 0, 0),
-    frostedAlloy,
-  );
-
-  pushGeo(
-    out.armor,
-    out,
-    createBevelExtrudePart(
-      [
-        [0.15, 0.24],
-        [0.17, -0.16],
-        [-0.17, -0.16],
-        [-0.15, 0.24],
-      ],
-      0.16,
-      0.014,
-      0.012,
-      2,
-      4,
-    ),
-    makeTransform(0, yMid + 0.12, 0.22, Math.PI * 0.5, 0, 0),
-    glacierWhite,
-  );
-
-  const quadCoords: readonly [number, number][] = [
-    [-0.075, 0.048],
-    [0.075, 0.048],
-    [-0.075, -0.048],
-    [0.075, -0.048],
-  ];
-  for (const [bx, by] of quadCoords) {
-    pushGeo(
-      out.trim,
-      out,
-      new THREE.CylinderGeometry(0.020, 0.026, 0.60, 10),
-      makeTransform(bx, yMid + 0.12 + by, 0.58, Math.PI * 0.5, 0, 0),
-      frostedAlloy,
     );
-    pushGeo(
-      out.energy,
+    addPart(
+      out.matte,
       out,
-      new THREE.TorusGeometry(0.027, 0.008, 6, 14),
-      makeTransform(bx, yMid + 0.12 + by, 0.54, 0, 0, 0),
-      cryoGlow,
+      fin,
+      makeTransform(Math.sin(a) * 0.25, 1.04, Math.cos(a) * 0.25, 0, a - Math.PI * 0.5, 0),
+      deepOcean,
     );
-    pushGeo(
-      out.energy,
+    addPart(
+      out.crystal,
       out,
-      new THREE.TorusGeometry(0.026, 0.007, 6, 14),
-      makeTransform(bx, yMid + 0.12 + by, 0.70, 0, 0, 0),
-      cryoGlow,
-    );
-    pushGeo(
-      out.trim,
-      out,
-      new THREE.CylinderGeometry(0.028, 0.028, 0.056, 8),
-      makeTransform(bx, yMid + 0.12 + by, 0.82, Math.PI * 0.5, 0, 0),
-      abyssNavy,
+      createFacetedCrystalPart(0.30, 0.056, 5, 0.6, 0.4),
+      makeTransform(Math.sin(a) * 0.34, 1.26, Math.cos(a) * 0.34, 0.28 * Math.cos(a), a, -0.28 * Math.sin(a)),
+      iceBlue,
     );
   }
 
-  pushGeo(
-    out.trim,
-    out,
-    createThrusterBellGeo(0.052, 0.076, 0.18, 12),
-    makeTransform(0, yMid + 0.02, -0.46, Math.PI * 0.5, 0, 0),
-    frostedAlloy,
-  );
-  pushGeo(
-    out.energy,
-    out,
-    new THREE.ConeGeometry(0.058, 0.16, 10),
-    makeTransform(0, yMid + 0.02, -0.55, -Math.PI * 0.5, 0, 0),
-    cryoGlow,
-  );
-
   for (const side of [-1, 1] as const) {
-    pushGeo(
-      out.wingParts,
+    addPart(
+      out.trim,
       out,
-      createCurvedBladePart(0.60, 0.15, 0.026, side * 0.12, 0.04, 8),
-      makeTransform(side * 0.46, yMid + 0.16, -0.26, -0.14, side * 0.22, -side * 0.82),
-    );
-    pushGeo(
-      out.wingParts,
-      out,
-      createBevelExtrudePart(
+      createTubePathPart(
         [
-          [0, 0.30],
-          [0.12, 0.04],
-          [0.08, -0.22],
-          [-0.04, -0.16],
+          [side * 0.22, 0.74, -0.06],
+          [side * 0.38, 1.00, -0.14],
+          [side * 0.22, 1.26, -0.06],
         ],
         0.024,
-        0.005,
-        0.005,
-        2,
-        4,
+        12,
+        6,
       ),
-      makeTransform(side * 0.44, yMid - 0.12, -0.28, 0.16, side * 0.22, -side * 1.10),
+      undefined,
+      frostSilver,
+    );
+  }
+
+  const turretArmor: GeometryPartSpec[] = [];
+  const turretTrim: GeometryPartSpec[] = [];
+  const turretEnergy: GeometryPartSpec[] = [];
+  addPart(
+    turretArmor,
+    out,
+    createChamferedHexPart(0.32, 0.09, 0.012, 0.20),
+    makeTransform(0, 0, 0, Math.PI * 0.5, 0, 0),
+    deepOcean,
+  );
+  addPart(
+    turretTrim,
+    out,
+    createArchRibPart(0.36, 0.30, Math.PI * 1.4, 0.034, 0.006),
+    makeTransform(0, 0, 0, Math.PI * 0.5, -Math.PI * 0.5, 0),
+    frostSilver,
+  );
+
+  const barrelOffsets: readonly [number, number][] = [
+    [-0.22, 0.11],
+    [0.22, 0.11],
+    [-0.22, -0.11],
+    [0.22, -0.11],
+  ];
+  const barrelGeo = createTaperedTubePart(
+    [
+      [0, 0, -0.06],
+      [0, 0, 0.56],
+    ],
+    0.034,
+    0.021,
+    8,
+    6,
+  );
+  const coilGeo = createLathePart(
+    [
+      [0.026, -0.018],
+      [0.046, 0.0],
+      [0.026, 0.018],
+    ],
+    8,
+  );
+  const muzzleGeo = createFacetedCrystalPart(0.08, 0.024, 4, 0.65, 0.35);
+
+  for (const [bx, by] of barrelOffsets) {
+    addPart(turretArmor, out, barrelGeo.clone(), makeTransform(bx, by, 0), iceBlue);
+    addPart(turretTrim, out, coilGeo.clone(), makeTransform(bx, by, 0.16, Math.PI * 0.5, 0, 0), frostSilver);
+    addPart(turretEnergy, out, coilGeo.clone(), makeTransform(bx, by, 0.36, Math.PI * 0.5, 0, 0), cryoTeal);
+    addPart(turretEnergy, out, muzzleGeo.clone(), makeTransform(bx, by, 0.56, Math.PI * 0.5, 0, 0), cryoTeal);
+  }
+  trackGeo(out, barrelGeo);
+  trackGeo(out, coilGeo);
+  trackGeo(out, muzzleGeo);
+
+  out.articulated.push({
+    name: 'quad_rail_turret',
+    pivot: [0, 1.00, 0.02],
+    motion: 'turret_aim',
+    speed: 1.9,
+    amp: 0.32,
+    castBoost: 2.6,
+    attackBoost: 2.4,
+    armor: turretArmor,
+    trim: turretTrim,
+    energy: turretEnergy,
+  });
+
+  const sonarArmor: GeometryPartSpec[] = [];
+  const sonarTrim: GeometryPartSpec[] = [];
+  const sonarEnergy: GeometryPartSpec[] = [];
+  addPart(
+    sonarArmor,
+    out,
+    createLathePart(
+      [
+        [0.018, -0.22],
+        [0.095, -0.10],
+        [0.17, 0.04],
+        [0.14, 0.12],
+      ],
+      10,
+    ),
+    undefined,
+    deepOcean,
+  );
+  for (let i = 0; i < 3; i += 1) {
+    const baseA = (i / 3) * Math.PI * 2;
+    const helixPts: Vec3Tuple[] = [];
+    for (let s = 0; s <= 6; s += 1) {
+      const t = s / 6;
+      const a = baseA + t * Math.PI * 1.4;
+      const r = 0.03 + t * 0.16;
+      const y = -0.20 + t * 0.30;
+      helixPts.push([Math.cos(a) * r, y, Math.sin(a) * r]);
+    }
+    addPart(sonarTrim, out, createTubePathPart(helixPts, 0.015, 12, 5), undefined, frostSilver);
+  }
+  addPart(
+    sonarEnergy,
+    out,
+    createTubePathPart(createCircularRingPoints(0.11, 10, 'xz', [0, -0.10, 0]), 0.012, 12, 5, true),
+    undefined,
+    cryoTeal,
+  );
+  addPart(
+    sonarEnergy,
+    out,
+    createFacetedCrystalPart(0.10, 0.038, 6, 0.35, 0.65),
+    makeTransform(0, -0.21, 0),
+    cryoTeal,
+  );
+  out.articulated.push({
+    name: 'abyss_sonar_cone',
+    pivot: [0, 0.45, 0],
+    motion: 'spin_y',
+    speed: 2.6,
+    amp: 0.25,
+    castBoost: 3.3,
+    attackBoost: 2.0,
+    armor: sonarArmor,
+    trim: sonarTrim,
+    energy: sonarEnergy,
+  });
+
+  for (const side of [-1, 1] as const) {
+    addPart(
+      out.wingParts,
+      out,
+      createFacetedCrystalPart(0.46, 0.09, 5, 0.6, 0.4),
+      makeTransform(side * 0.36, 1.18, -0.20, -0.22, side * 0.22, -side * 0.62),
     );
   }
 };
 
 const buildS25WhiteRing: BespokeUnitBuilder = (_ctx, out) => {
-  const navalBlue: RgbTriple = [0.18, 0.30, 0.50];
-  const slateArmor: RgbTriple = [0.28, 0.44, 0.66];
-  const charcoalCore: RgbTriple = [0.15, 0.19, 0.27];
-  const titaniumSilver: RgbTriple = [0.74, 0.80, 0.88];
-  const fieldBlueGlow: RgbTriple = [0.88, 0.96, 1.0];
-  const shieldAzure: RgbTriple = [0.40, 0.82, 1.0];
+  const navySteel: RgbTriple = [0.18, 0.30, 0.48];
+  const titanium: RgbTriple = [0.78, 0.84, 0.92];
+  const darkAnchor: RgbTriple = [0.16, 0.20, 0.28];
+  const goldAccent: RgbTriple = [0.86, 0.72, 0.46];
+  const waveViolet: RgbTriple = [0.62, 0.56, 1.0];
 
-  out.weaponGlowHex = 0x3ab6ff;
-  out.crystalHex = 0x52c8ff;
-  out.crystalOpacity = 0.54;
+  out.moveStyle = 'gyro_orbit';
+  out.headTopLocalY = 1.60;
+  out.weaponGlowHex = 0x9b8eff;
+  out.crystalHex = 0x8ea6ff;
+  out.crystalOpacity = 0.58;
   out.crystalIntensity = 0.56;
-  out.headTopLocalY = 1.92;
 
-  const yMid = 1.02;
-
-  pushGeo(
-    out.armor,
-    out,
-    new THREE.CylinderGeometry(0.32, 0.38, 0.48, 8),
-    makeTransform(0, yMid - 0.34, 0, 0, Math.PI / 8, 0),
-    navalBlue,
-  );
-
-  pushGeo(
-    out.armor,
-    out,
-    new THREE.CylinderGeometry(0.34, 0.34, 0.58, 8),
-    makeTransform(0, yMid + 0.04, 0, 0, Math.PI / 8, 0),
-    slateArmor,
-  );
-
-  pushGeo(
-    out.armor,
-    out,
-    new THREE.CylinderGeometry(0.24, 0.33, 0.34, 8),
-    makeTransform(0, yMid + 0.42, 0, 0, Math.PI / 8, 0),
-    navalBlue,
-  );
-
-  pushGeo(
+  addPart(
     out.matte,
     out,
-    new THREE.CylinderGeometry(0.37, 0.37, 0.14, 8),
-    makeTransform(0, yMid - 0.14, 0, 0, Math.PI / 8, 0),
-    charcoalCore,
+    createLoftY(
+      [
+        { y: 0.16, rx: 0.42, rz: 0.38 },
+        { y: 0.28, rx: 0.36, rz: 0.32 },
+        { y: 0.42, rx: 0.26, rz: 0.24 },
+      ],
+      8,
+    ),
+    undefined,
+    darkAnchor,
   );
-
-  pushGeo(
-    out.matte,
+  addPart(
+    out.armor,
     out,
-    new THREE.CylinderGeometry(0.35, 0.35, 0.12, 8),
-    makeTransform(0, yMid + 0.24, 0, 0, Math.PI / 8, 0),
-    charcoalCore,
+    createChamferedHexPart(0.32, 0.08, 0.012, 0.10),
+    makeTransform(0, 0.34, 0, Math.PI * 0.5, 0, 0),
+    navySteel,
   );
 
   for (let i = 0; i < 4; i += 1) {
     const a = (i / 4) * Math.PI * 2 + Math.PI * 0.25;
-    const bx = Math.cos(a) * 0.34;
-    const bz = Math.sin(a) * 0.34;
-    pushGeo(
-      out.armor,
-      out,
-      createBevelExtrudePart(
-        [
-          [-0.08, -0.34],
-          [0.08, -0.34],
-          [0.06, 0.32],
-          [-0.06, 0.32],
-        ],
-        0.10,
-        0.012,
-        0.012,
-        2,
-        4,
-      ),
-      makeTransform(bx, yMid - 0.16, bz, 0, -a + Math.PI * 0.5, 0),
-      navalBlue,
-    );
-    pushGeo(
-      out.trim,
-      out,
-      new THREE.CylinderGeometry(0.022, 0.028, 0.44, 8),
-      makeTransform(Math.cos(a) * 0.30, yMid + 0.38, Math.sin(a) * 0.30, 0, 0, 0),
-      titaniumSilver,
-    );
-    pushStrut(
-      out.trim,
-      out,
-      [Math.cos(a) * 0.32, yMid + 0.04, Math.sin(a) * 0.32],
-      [Math.cos(a) * 0.52, yMid + 0.04, Math.sin(a) * 0.52],
-      0.018,
-      0.022,
-      titaniumSilver,
-      6,
-    );
-  }
-
-  for (const side of [-1, 1] as const) {
-    pushGeo(
-      out.armor,
-      out,
-      createBevelExtrudePart(
-        [
-          [-0.10, -0.18],
-          [0.10, -0.18],
-          [0.08, 0.18],
-          [-0.08, 0.18],
-        ],
-        0.064,
-        0.010,
-        0.010,
-        2,
-        4,
-      ),
-      makeTransform(side * 0.36, yMid + 0.06, 0, 0, Math.PI * 0.5, 0),
-      slateArmor,
-    );
-    pushGeo(
-      out.trim,
-      out,
-      createChamferedHexPart(0.072, 0.044, 0.008, 0.032),
-      makeTransform(side * 0.39, yMid + 0.06, 0, 0, Math.PI * 0.5, 0),
-      titaniumSilver,
-    );
-  }
-
-  pushGeo(
-    out.armor,
-    out,
-    createBevelExtrudePart(
+    const claw = createBevelExtrudePart(
       [
-        [0, 0.24],
-        [0.18, 0.10],
-        [0.18, -0.18],
-        [0, -0.26],
-        [-0.18, -0.18],
-        [-0.18, 0.10],
+        [0.0, 0.0],
+        [0.24, -0.06],
+        [0.28, 0.02],
+        [0.12, 0.18],
+        [0.0, 0.20],
       ],
-      0.16,
-      0.014,
-      0.014,
-      2,
+      0.064,
+      0.01,
+      0.01,
+      1,
       4,
-    ),
-    makeTransform(0, yMid + 0.06, 0.32, 0, 0, 0),
-    slateArmor,
-  );
+    );
+    addPart(
+      out.matte,
+      out,
+      claw,
+      makeTransform(Math.sin(a) * 0.28, 0.24, Math.cos(a) * 0.28, 0, a - Math.PI * 0.5, 0),
+      darkAnchor,
+    );
+  }
 
-  pushGeo(
-    out.crystal,
-    out,
-    createCurvedVisorPart(0.15, 0.068, 0.12, 1.56, 0.94, 0.58, 12, 6),
-    makeTransform(0, yMid + 0.12, 0.34, 0, 0, 0),
-    shieldAzure,
-  );
-
-  pushGeo(
-    out.energy,
-    out,
-    createCurvedVisorPart(0.13, 0.044, 0.095, 1.42, 1.00, 0.42, 10, 4),
-    makeTransform(0, yMid + 0.12, 0.35, 0, 0, 0),
-    fieldBlueGlow,
-  );
-
-  pushGeo(
-    out.trim,
-    out,
-    new THREE.TorusGeometry(0.56, 0.044, 10, 36),
-    makeTransform(0, yMid + 0.02, 0, Math.PI * 0.5 + 0.34, 0, 0.22),
-    titaniumSilver,
-  );
-
-  pushGeo(
-    out.energy,
-    out,
-    new THREE.TorusGeometry(0.525, 0.014, 8, 36),
-    makeTransform(0, yMid + 0.02, 0, Math.PI * 0.5 + 0.34, 0, 0.22),
-    fieldBlueGlow,
-  );
-
-  pushGeo(
-    out.trim,
-    out,
-    new THREE.TorusGeometry(0.47, 0.038, 10, 32),
-    makeTransform(0, yMid + 0.04, 0, Math.PI * 0.5 - 0.34, 0, -0.22),
-    titaniumSilver,
-  );
-
-  pushGeo(
-    out.energy,
-    out,
-    new THREE.TorusGeometry(0.435, 0.013, 8, 32),
-    makeTransform(0, yMid + 0.04, 0, Math.PI * 0.5 - 0.34, 0, -0.22),
-    fieldBlueGlow,
-  );
-
-  for (let i = 0; i < 6; i += 1) {
-    const a = (i / 6) * Math.PI * 2;
-    const nx = Math.cos(a) * 0.56;
-    const nz = Math.sin(a) * 0.56;
-    const ny = yMid + 0.02 - Math.sin(a) * 0.18 + Math.cos(a) * 0.10;
-    pushGeo(
+  for (const side of [-1, 1] as const) {
+    addPart(
       out.armor,
       out,
-      createChamferedHexPart(0.068, 0.056, 0.008, 0),
-      makeTransform(nx, ny, nz, 0, -a, 0),
-      navalBlue,
+      createArchRibPart(0.62, 0.54, Math.PI * 0.48, 0.072, 0.008),
+      makeTransform(0, 0.94, 0, 0, 0, side > 0 ? -Math.PI * 0.22 : Math.PI + Math.PI * 0.22),
+      navySteel,
     );
-    pushGeo(
-      out.energy,
+    addPart(
+      out.trim,
       out,
-      new THREE.SphereGeometry(0.026, 8, 6),
-      makeTransform(nx, ny, nz, 0, 0, 0),
-      fieldBlueGlow,
+      createLathePart(
+        [
+          [0.04, -0.05],
+          [0.075, 0.0],
+          [0.04, 0.05],
+        ],
+        8,
+      ),
+      makeTransform(side * 0.59, 0.94, 0, 0, 0, Math.PI * 0.5),
+      goldAccent,
     );
   }
 
-  pushGeo(
-    out.crystal,
-    out,
-    createCurvedVisorPart(0.50, 0.44, 0.48, 1.38, 0.86, 1.32, 16, 8),
-    makeTransform(0, yMid + 0.04, 0.10, 0, 0, 0),
-    shieldAzure,
+  const shieldDisc = createOrganicShellPart(
+    14,
+    8,
+    (u, v) => {
+      const a = u * Math.PI * 2;
+      const r = 0.02 + v * 0.27;
+      const wave = Math.sin(v * Math.PI * 4) * 0.022 + (1 - v * v) * 0.04;
+      return [Math.cos(a) * r, 0.94 + Math.sin(a) * r, wave];
+    },
+    true,
   );
-
-  pushGeo(
-    out.trim,
-    out,
-    createLathePart(
-      [
-        [0.18, 0],
-        [0.14, 0.08],
-        [0.09, 0.14],
-        [0.12, 0.22],
-      ],
-      12,
-    ),
-    makeTransform(0, yMid + 0.52, 0, 0, 0, 0),
-    titaniumSilver,
-  );
-
-  pushGeo(
-    out.trim,
-    out,
-    new THREE.TorusGeometry(0.19, 0.016, 8, 24),
-    makeTransform(0, yMid + 0.60, 0, Math.PI * 0.5, 0, 0),
-    titaniumSilver,
-  );
-
-  pushGeo(
+  addPart(out.crystal, out, normalizeBoxUvs(shieldDisc, 2.2), undefined, waveViolet);
+  addPart(
     out.energy,
     out,
-    new THREE.SphereGeometry(0.088, 12, 10),
-    makeTransform(0, yMid + 0.64, 0, 0, 0, 0),
-    fieldBlueGlow,
+    createFacetedCrystalPart(0.18, 0.08, 6, 0.5, 0.5),
+    makeTransform(0, 0.94, 0.03),
+    waveViolet,
   );
-
-  pushGeo(
-    out.crystal,
+  addPart(
+    out.energy,
     out,
-    new THREE.IcosahedronGeometry(0.125, 1),
-    makeTransform(0, yMid + 0.64, 0, 0, 0, 0),
-    shieldAzure,
+    createTubePathPart(createCircularRingPoints(0.18, 12, 'xy', [0, 0.94, 0.03]), 0.012, 14, 5, true),
+    undefined,
+    waveViolet,
   );
 
-  for (const side of [-1, 1] as const) {
-    pushGeo(
-      out.trim,
+  const outerArmor: GeometryPartSpec[] = [];
+  const outerTrim: GeometryPartSpec[] = [];
+  const outerEnergy: GeometryPartSpec[] = [];
+  for (let i = 0; i < 4; i += 1) {
+    const a = (i / 4) * Math.PI * 2;
+    addPart(
+      outerArmor,
       out,
-      new THREE.CylinderGeometry(0.018, 0.022, 0.36, 8),
-      makeTransform(side * 0.14, yMid + 0.44, 0.28, Math.PI * 0.5, 0, 0),
-      titaniumSilver,
+      createArchRibPart(0.55, 0.44, Math.PI * 0.42, 0.072, 0.008),
+      makeTransform(0, 0, 0, 0, 0, a),
+      i % 2 === 0 ? navySteel : titanium,
     );
-    pushGeo(
-      out.energy,
+    addPart(
+      outerTrim,
       out,
-      new THREE.TorusGeometry(0.024, 0.007, 6, 14),
-      makeTransform(side * 0.14, yMid + 0.44, 0.42, 0, 0, 0),
-      fieldBlueGlow,
+      createArchRibPart(0.57, 0.52, Math.PI * 0.34, 0.038, 0),
+      makeTransform(0, 0, 0, 0, 0, a + Math.PI * 0.25),
+      goldAccent,
     );
-    pushGeo(
-      out.trim,
+    addPart(
+      outerEnergy,
       out,
-      createThrusterBellGeo(0.048, 0.072, 0.16, 12),
-      makeTransform(side * 0.18, yMid - 0.58, -0.06, 0, 0, 0),
-      charcoalCore,
-    );
-    pushGeo(
-      out.energy,
-      out,
-      new THREE.ConeGeometry(0.056, 0.14, 10),
-      makeTransform(side * 0.18, yMid - 0.66, -0.06, Math.PI, 0, 0),
-      fieldBlueGlow,
+      createFacetedCrystalPart(0.08, 0.032, 4, 0.5, 0.5),
+      makeTransform(Math.cos(a) * 0.42, Math.sin(a) * 0.42, 0, 0, 0, a + Math.PI * 0.5),
+      waveViolet,
     );
   }
+  out.articulated.push({
+    name: 'outer_standing_ring',
+    pivot: [0, 0.94, 0],
+    motion: 'spin_y',
+    speed: 1.55,
+    amp: 0.25,
+    castBoost: 3.4,
+    attackBoost: 2.2,
+    armor: outerArmor,
+    trim: outerTrim,
+    energy: outerEnergy,
+  });
 
-  pushGeo(
-    out.trim,
+  const innerArmor: GeometryPartSpec[] = [];
+  const innerTrim: GeometryPartSpec[] = [];
+  const innerEnergy: GeometryPartSpec[] = [];
+  for (let i = 0; i < 3; i += 1) {
+    const a = (i / 3) * Math.PI * 2;
+    addPart(
+      innerArmor,
+      out,
+      createArchRibPart(0.39, 0.31, Math.PI * 0.56, 0.056, 0.006),
+      makeTransform(0, 0, 0, 0, Math.PI * 0.5, a),
+      titanium,
+    );
+  }
+  addPart(
+    innerTrim,
     out,
-    createThrusterBellGeo(0.078, 0.115, 0.20, 14),
-    makeTransform(0, yMid - 0.60, 0.08, 0, 0, 0),
-    titaniumSilver,
+    createGearWheelPart(0.37, 0.31, 12, 0.024, 0),
+    makeTransform(0, 0, 0, 0, Math.PI * 0.5, 0),
+    goldAccent,
   );
-  pushGeo(
-    out.energy,
+  addPart(
+    innerEnergy,
     out,
-    new THREE.ConeGeometry(0.088, 0.16, 12),
-    makeTransform(0, yMid - 0.69, 0.08, Math.PI, 0, 0),
-    fieldBlueGlow,
+    createTubePathPart(createCircularRingPoints(0.31, 14, 'yz', [0, 0, 0]), 0.013, 14, 5, true),
+    undefined,
+    waveViolet,
   );
+  out.articulated.push({
+    name: 'inner_standing_ring',
+    pivot: [0, 0.94, 0],
+    motion: 'spin_x',
+    speed: -2.4,
+    amp: 0.25,
+    castBoost: 3.8,
+    attackBoost: 2.5,
+    armor: innerArmor,
+    trim: innerTrim,
+    energy: innerEnergy,
+  });
 
   for (const side of [-1, 1] as const) {
-    pushGeo(
+    addPart(
       out.wingParts,
       out,
-      createChamferedHexPart(0.24, 0.036, 0.008, 0.10),
-      makeTransform(side * 0.56, yMid + 0.34, -0.26, 0.16, side * 0.32, -side * 0.24),
-    );
-    pushGeo(
-      out.wingParts,
-      out,
-      createChamferedHexPart(0.20, 0.032, 0.008, 0.08),
-      makeTransform(side * 0.52, yMid - 0.14, -0.28, -0.14, side * 0.34, -side * 0.36),
+      createArchRibPart(0.42, 0.34, Math.PI * 0.72, 0.036, 0.008),
+      makeTransform(side * 0.42, 0.98, -0.26, 0.14, side * 0.42, -side * 0.2),
     );
   }
 };
 
 const buildS26Magellan: BespokeUnitBuilder = (_ctx, out) => {
-  const emeraldHull: RgbTriple = [0.18, 0.54, 0.44];
-  const jadePlate: RgbTriple = [0.26, 0.44, 0.42];
-  const antiqueBronze: RgbTriple = [0.80, 0.62, 0.34];
-  const carbonSteel: RgbTriple = [0.16, 0.22, 0.24];
-  const photonEmerald: RgbTriple = [0.88, 1.0, 0.92];
-  const sailBot: RgbTriple = [0.36, 0.88, 0.68];
-  const sailTop: RgbTriple = [0.92, 0.82, 0.48];
+  const jadeEmerald: RgbTriple = [0.22, 0.64, 0.52];
+  const celadonSail: RgbTriple = [0.54, 0.88, 0.76];
+  const antiqueBronze: RgbTriple = [0.80, 0.58, 0.32];
+  const deepTeal: RgbTriple = [0.12, 0.30, 0.28];
+  const starEmerald: RgbTriple = [0.46, 0.98, 0.78];
 
-  out.weaponGlowHex = 0x36f0a6;
-  out.crystalHex = 0x58f2b8;
-  out.crystalOpacity = 0.64;
-  out.crystalIntensity = 0.56;
-  out.headTopLocalY = 1.94;
+  out.moveStyle = 'aero_bank';
+  out.headTopLocalY = 1.62;
+  out.weaponGlowHex = 0x5ff5c2;
+  out.crystalHex = 0x74f8ce;
+  out.crystalOpacity = 0.56;
+  out.crystalIntensity = 0.52;
 
-  const yMid = 0.78;
-
-  pushGeo(
+  addPart(
     out.armor,
     out,
-    createBevelExtrudePart(
-      [
-        [0, 0.66],
-        [0.14, 0.34],
-        [0.21, -0.06],
-        [0.18, -0.44],
-        [0.09, -0.60],
-        [-0.09, -0.60],
-        [-0.18, -0.44],
-        [-0.21, -0.06],
-        [-0.14, 0.34],
-      ],
-      0.16,
-      0.016,
-      0.014,
-      2,
-      4,
-    ),
-    makeTransform(0, yMid, 0.02, Math.PI * 0.5, 0, 0),
-    emeraldHull,
+    createHullLoftZ([
+      { z: -0.50, halfW: 0.09, topY: 0.70, botY: 0.54, deckFlat: 0.48, keelSharp: 0.24 },
+      { z: -0.22, halfW: 0.20, topY: 0.76, botY: 0.46, deckFlat: 0.45, keelSharp: 0.18 },
+      { z: 0.08, halfW: 0.22, topY: 0.74, botY: 0.42, deckFlat: 0.42, keelSharp: 0.15 },
+      { z: 0.34, halfW: 0.13, topY: 0.66, botY: 0.48, deckFlat: 0.32, keelSharp: 0.12 },
+      { z: 0.58, halfW: 0.025, topY: 0.60, botY: 0.56, deckFlat: 0.20, keelSharp: 0.12 },
+    ]),
+    undefined,
+    jadeEmerald,
   );
 
-  pushGeo(
-    out.armor,
-    out,
-    createBevelExtrudePart(
-      [
-        [0, 0.48],
-        [0.12, 0.18],
-        [0.15, -0.32],
-        [0.08, -0.50],
-        [-0.08, -0.50],
-        [-0.15, -0.32],
-        [-0.12, 0.18],
-      ],
-      0.10,
-      0.012,
-      0.010,
-      2,
-      4,
-    ),
-    makeTransform(0, yMid + 0.10, -0.04, Math.PI * 0.5, 0, 0),
-    jadePlate,
-  );
-
-  pushGeo(
-    out.matte,
-    out,
-    createBevelExtrudePart(
-      [
-        [0.54, 0],
-        [0.26, -0.18],
-        [-0.36, -0.16],
-        [-0.56, 0],
-      ],
-      0.072,
-      0.010,
-      0.010,
-      2,
-      4,
-    ),
-    makeTransform(0, yMid - 0.08, 0.02, 0, -Math.PI * 0.5, 0),
-    carbonSteel,
-  );
-
-  for (const zRing of [-0.34, -0.06, 0.24] as const) {
-    pushGeo(
-      out.trim,
-      out,
-      createChamferedHexPart(0.19, 0.036, 0.006, 0.13),
-      makeTransform(0, yMid, zRing, 0, 0, 0),
-      antiqueBronze,
-    );
-  }
-
-  pushGeo(
+  addPart(
     out.trim,
-    out,
-    createLathePart(
-      [
-        [0.085, 0],
-        [0.068, 0.14],
-        [0.036, 0.30],
-        [0.010, 0.40],
-      ],
-      12,
-    ),
-    makeTransform(0, yMid + 0.02, 0.52, Math.PI * 0.5, 0, 0),
-    antiqueBronze,
-  );
-
-  pushGeo(
-    out.energy,
-    out,
-    new THREE.SphereGeometry(0.024, 10, 8),
-    makeTransform(0, yMid + 0.02, 0.92, 0, 0, 0),
-    photonEmerald,
-  );
-
-  pushGeo(
-    out.crystal,
-    out,
-    createCurvedVisorPart(0.11, 0.056, 0.13, 1.56, 0.88, 0.68, 12, 6),
-    makeTransform(0, yMid + 0.19, 0.14, -0.06, 0, 0),
-    sailBot,
-  );
-
-  pushGeo(
-    out.energy,
-    out,
-    createCurvedVisorPart(0.088, 0.036, 0.10, 1.40, 0.96, 0.50, 10, 4),
-    makeTransform(0, yMid + 0.19, 0.15, -0.06, 0, 0),
-    photonEmerald,
-  );
-
-  pushGeo(
-    out.armor,
-    out,
-    createBevelExtrudePart(
-      [
-        [0.04, 0.24],
-        [-0.12, 0.14],
-        [-0.22, -0.26],
-        [0.04, -0.18],
-      ],
-      0.030,
-      0.006,
-      0.006,
-      2,
-      4,
-    ),
-    makeTransform(0, yMid + 0.02, -0.58, 0, -Math.PI * 0.5, 0),
-    emeraldHull,
-  );
-
-  pushGeo(
-    out.trim,
-    out,
-    new THREE.CylinderGeometry(0.016, 0.024, 0.96, 10),
-    makeTransform(0, yMid + 0.56, -0.06, -0.08, 0, 0),
-    antiqueBronze,
-  );
-
-  pushGeo(
-    out.trim,
-    out,
-    new THREE.CylinderGeometry(0.012, 0.014, 0.64, 8),
-    makeTransform(0, yMid + 0.96, -0.10, 0, 0, Math.PI * 0.5),
-    antiqueBronze,
-  );
-
-  pushGeo(
-    out.trim,
-    out,
-    new THREE.CylinderGeometry(0.010, 0.012, 0.44, 8),
-    makeTransform(0, yMid + 0.56, -0.06, 0, 0, Math.PI * 0.5),
-    antiqueBronze,
-  );
-
-  pushGeo(
-    out.crystal,
-    out,
-    createBillowingSailGeometry(0.30, 0.62, 0.86, 0.16, 0, sailBot, sailTop),
-    makeTransform(0, yMid + 0.18, -0.04, 0.06, 0, 0),
-  );
-
-  pushGeo(
-    out.energy,
     out,
     createTaperedTubePart(
       [
-        [0, yMid + 0.20, 0.04],
-        [0, yMid + 0.62, 0.12],
-        [0, yMid + 1.00, 0.02],
+        [0, 0.58, 0.42],
+        [0, 0.62, 0.66],
       ],
-      0.010,
-      0.007,
-      10,
+      0.028,
+      0.008,
+      6,
       6,
     ),
     undefined,
-    photonEmerald,
-  );
-
-  pushGeo(
-    out.armor,
-    out,
-    createBevelExtrudePart(
-      [
-        [0, 0.24],
-        [0.09, 0.10],
-        [0.09, -0.22],
-        [0, -0.28],
-        [-0.09, -0.22],
-        [-0.09, 0.10],
-      ],
-      0.09,
-      0.010,
-      0.010,
-      2,
-      4,
-    ),
-    makeTransform(0, yMid - 0.18, 0.08, Math.PI * 0.5, 0, 0),
     antiqueBronze,
   );
 
-  pushGeo(
+  for (const zRib of [-0.24, 0.04, 0.24] as const) {
+    addPart(
+      out.trim,
+      out,
+      createArchRibPart(0.24, 0.20, Math.PI * 1.05, 0.032, 0.005),
+      makeTransform(0, 0.60, zRib, 0, 0, Math.PI * 0.5),
+      antiqueBronze,
+    );
+  }
+
+  addPart(
+    out.matte,
+    out,
+    createCurvedBladePart(0.24, 0.12, 0.026, -0.06, 0.03, 6),
+    makeTransform(0, 0.46, -0.22, Math.PI, Math.PI * 0.5, 0),
+    deepTeal,
+  );
+  addPart(
+    out.trim,
+    out,
+    createGearWheelPart(0.14, 0.07, 10, 0.024, 0),
+    makeTransform(0, 0.62, -0.50, 0, 0, 0),
+    antiqueBronze,
+  );
+  addPart(
     out.energy,
     out,
-    new THREE.TorusGeometry(0.040, 0.009, 6, 16),
-    makeTransform(0, yMid - 0.18, 0.34, 0, 0, 0),
-    photonEmerald,
+    createFacetedCrystalPart(0.14, 0.055, 6, 0.6, 0.4),
+    makeTransform(0, 0.62, -0.52, -Math.PI * 0.5, 0, 0),
+    starEmerald,
   );
 
-  pushGeo(
-    out.trim,
+  for (const side of [-1, 1] as const) {
+    addPart(
+      out.trim,
+      out,
+      createBevelExtrudePart(
+        [
+          [0, 0.14],
+          [0.14, 0.0],
+          [0.10, -0.06],
+          [-0.04, 0.06],
+        ],
+        0.03,
+        0.006,
+        0.006,
+        1,
+        3,
+      ),
+      makeTransform(side * 0.16, 0.38, 0.14, 0, side > 0 ? 0 : Math.PI, 0),
+      antiqueBronze,
+    );
+    addPart(
+      out.matte,
+      out,
+      createLathePart(
+        [
+          [0.024, -0.18],
+          [0.055, -0.10],
+          [0.058, 0.10],
+          [0.030, 0.22],
+        ],
+        10,
+      ),
+      makeTransform(side * 0.24, 0.34, 0.16, Math.PI * 0.5, 0, 0),
+      deepTeal,
+    );
+    addPart(
+      out.energy,
+      out,
+      createFacetedCrystalPart(0.12, 0.038, 6, 0.65, 0.35),
+      makeTransform(side * 0.24, 0.34, 0.40, Math.PI * 0.5, 0, 0),
+      starEmerald,
+    );
+  }
+
+  const sailArmor: GeometryPartSpec[] = [];
+  const sailTrim: GeometryPartSpec[] = [];
+  const sailEnergy: GeometryPartSpec[] = [];
+  const sailCrystal: GeometryPartSpec[] = [];
+
+  const mainSailMat = makeTransform(0.06, 0.06, -0.02, -0.08, -0.22, -0.16);
+  addPart(
+    sailArmor,
     out,
-    createLathePart(
+    createCurvedSolarSailLoft(0.90, 0.34, 0.12, 0.16, 0.16, 0.024, 7),
+    mainSailMat,
+    celadonSail,
+  );
+  addPart(
+    sailTrim,
+    out,
+    createTubePathPart(
       [
-        [0.010, 0],
-        [0.056, 0.022],
-        [0.062, 0.038],
+        [0.06, 0.04, -0.02],
+        [0.17, 0.45, 0.10],
+        [0.30, 0.92, 0.02],
       ],
-      12,
+      0.018,
+      10,
+      5,
     ),
-    makeTransform(0, yMid + 0.24, 0.34, Math.PI * 0.42, 0, 0),
+    undefined,
     antiqueBronze,
   );
-
-  pushGeo(
-    out.trim,
+  addPart(
+    sailEnergy,
     out,
-    new THREE.TorusGeometry(0.11, 0.014, 8, 20),
-    makeTransform(0, yMid + 0.02, 0.52, 0, 0, 0),
+    createTubePathPart(
+      [
+        [0.06, 0.10, 0.0],
+        [0.13, 0.47, 0.14],
+        [0.22, 0.84, 0.04],
+      ],
+      0.011,
+      10,
+      4,
+    ),
+    undefined,
+    starEmerald,
+  );
+
+  const portSailMat = makeTransform(-0.08, 0.02, 0.02, 0.14, 0.32, 1.04);
+  addPart(
+    sailArmor,
+    out,
+    createCurvedSolarSailLoft(0.64, 0.34, 0.13, 0.14, -0.12, 0.022, 6),
+    portSailMat,
+    jadeEmerald,
+  );
+  addPart(
+    sailCrystal,
+    out,
+    createCurvedSolarSailLoft(0.50, 0.22, 0.09, 0.13, -0.09, 0.014, 5),
+    makeTransform(-0.10, 0.04, 0.05, 0.14, 0.32, 1.04),
+    starEmerald,
+  );
+  addPart(
+    sailTrim,
+    out,
+    createTubePathPart(
+      [
+        [-0.06, 0.02, 0.02],
+        [-0.32, 0.22, 0.12],
+        [-0.60, 0.38, 0.04],
+      ],
+      0.017,
+      10,
+      5,
+    ),
+    undefined,
     antiqueBronze,
   );
 
-  for (const side of [-1, 1] as const) {
-    pushGeo(
-      out.armor,
-      out,
-      createBevelExtrudePart(
-        [
-          [0, 0.26],
-          [0.055, 0.12],
-          [0.055, -0.24],
-          [-0.025, -0.26],
-          [-0.025, 0.18],
-        ],
-        0.046,
-        0.006,
-        0.006,
-        2,
-        4,
-      ),
-      makeTransform(side * 0.21, yMid + 0.04, -0.06, Math.PI * 0.5, 0, 0),
-      jadePlate,
-    );
-    pushGeo(
-      out.energy,
-      out,
-      new THREE.CylinderGeometry(0.010, 0.010, 0.42, 8),
-      makeTransform(side * 0.23, yMid + 0.04, -0.04, Math.PI * 0.5, 0, 0),
-      photonEmerald,
-    );
-  }
-
-  for (const side of [-1, 1] as const) {
-    pushStrut(
-      out.trim,
-      out,
-      [side * 0.16, yMid + 0.08, -0.06],
-      [side * 0.56, yMid + 0.42, -0.14],
-      0.013,
-      0.019,
-      antiqueBronze,
+  const jibSailMat = makeTransform(0.10, -0.04, 0.10, 0.22, -0.34, -1.24);
+  addPart(
+    sailArmor,
+    out,
+    createCurvedSolarSailLoft(0.54, 0.26, 0.09, 0.11, 0.10, 0.02, 6),
+    jibSailMat,
+    celadonSail,
+  );
+  addPart(
+    sailTrim,
+    out,
+    createTubePathPart(
+      [
+        [0.08, -0.04, 0.10],
+        [0.32, 0.06, 0.20],
+        [0.54, 0.14, 0.14],
+      ],
+      0.015,
       8,
-    );
+      5,
+    ),
+    undefined,
+    antiqueBronze,
+  );
+  addPart(
+    sailEnergy,
+    out,
+    createArchRibPart(0.28, 0.24, Math.PI * 0.85, 0.018, 0),
+    makeTransform(0.0, 0.04, -0.02, 0.16, 0, Math.PI * 0.36),
+    starEmerald,
+  );
 
-    pushGeo(
-      out.crystal,
-      out,
-      createBillowingSailGeometry(0.22, 0.42, 0.48, 0.11, side * 0.06, sailBot, sailTop),
-      makeTransform(side * 0.20, yMid + 0.08, -0.08, 0.14, side * 0.22, -side * 0.94),
-    );
-
-    pushStrut(
-      out.energy,
-      out,
-      [side * 0.20, yMid + 0.12, -0.04],
-      [side * 0.54, yMid + 0.40, -0.12],
-      0.007,
-      0.006,
-      photonEmerald,
-      6,
-    );
-
-    pushStrut(
-      out.matte,
-      out,
-      [0, yMid + 0.04, 0.66],
-      [side * 0.30, yMid + 0.96, -0.10],
-      0.006,
-      0.006,
-      carbonSteel,
-      6,
-    );
-
-    pushStrut(
-      out.matte,
-      out,
-      [0, yMid + 0.04, 0.60],
-      [side * 0.54, yMid + 0.40, -0.14],
-      0.006,
-      0.006,
-      carbonSteel,
-      6,
-    );
-
-    pushStrut(
-      out.matte,
-      out,
-      [0, yMid + 0.10, -0.56],
-      [side * 0.30, yMid + 0.96, -0.10],
-      0.006,
-      0.006,
-      carbonSteel,
-      6,
-    );
-
-    pushStrut(
-      out.matte,
-      out,
-      [0, yMid + 0.08, -0.54],
-      [side * 0.54, yMid + 0.40, -0.14],
-      0.006,
-      0.006,
-      carbonSteel,
-      6,
-    );
-
-    pushGeo(
-      out.armor,
-      out,
-      createBevelExtrudePart(
-        [
-          [0, 0.22],
-          [0.072, 0.10],
-          [0.072, -0.18],
-          [0, -0.24],
-          [-0.072, -0.18],
-          [-0.072, 0.10],
-        ],
-        0.10,
-        0.010,
-        0.010,
-        2,
-        4,
-      ),
-      makeTransform(side * 0.24, yMid - 0.10, 0.12, Math.PI * 0.5, 0, 0),
-      antiqueBronze,
-    );
-
-    pushGeo(
-      out.trim,
-      out,
-      new THREE.CylinderGeometry(0.020, 0.022, 0.28, 8),
-      makeTransform(side * 0.24, yMid - 0.08, 0.24, Math.PI * 0.5, 0, 0),
-      carbonSteel,
-    );
-
-    pushGeo(
-      out.trim,
-      out,
-      new THREE.CylinderGeometry(0.018, 0.020, 0.24, 8),
-      makeTransform(side * 0.24, yMid - 0.14, 0.22, Math.PI * 0.5, 0, 0),
-      carbonSteel,
-    );
-
-    pushGeo(
-      out.energy,
-      out,
-      new THREE.TorusGeometry(0.023, 0.008, 6, 14),
-      makeTransform(side * 0.24, yMid - 0.08, 0.38, 0, 0, 0),
-      photonEmerald,
-    );
-
-    pushGeo(
-      out.trim,
-      out,
-      createThrusterBellGeo(0.042, 0.064, 0.16, 12),
-      makeTransform(side * 0.11, yMid - 0.02, -0.64, Math.PI * 0.5, 0, 0),
-      antiqueBronze,
-    );
-
-    pushGeo(
-      out.energy,
-      out,
-      new THREE.ConeGeometry(0.048, 0.15, 10),
-      makeTransform(side * 0.11, yMid - 0.02, -0.73, -Math.PI * 0.5, 0, 0),
-      photonEmerald,
-    );
-  }
+  out.articulated.push({
+    name: 'asymmetric_solar_sails',
+    pivot: [0, 0.66, -0.04],
+    motion: 'wings_spread',
+    speed: 1.75,
+    amp: 0.34,
+    castBoost: 2.9,
+    attackBoost: 2.1,
+    armor: sailArmor,
+    trim: sailTrim,
+    energy: sailEnergy,
+    crystal: sailCrystal,
+  });
 
   for (const side of [-1, 1] as const) {
-    pushGeo(
+    addPart(
       out.wingParts,
       out,
-      createCurvedBladePart(0.66, 0.16, 0.024, side * 0.14, 0.05, 8),
-      makeTransform(side * 0.32, yMid + 0.54, -0.22, -0.10, side * 0.20, -side * 0.72),
-    );
-    pushGeo(
-      out.wingParts,
-      out,
-      createCurvedBladePart(0.54, 0.14, 0.022, side * 0.10, 0.04, 8),
-      makeTransform(side * 0.30, yMid + 0.16, -0.26, 0.10, side * 0.24, -side * 1.10),
+      createArchRibPart(0.46, 0.38, Math.PI * 0.65, 0.028, 0.006),
+      makeTransform(side * 0.22, 0.84, -0.32, -0.18, side * 0.36, -side * 0.45),
     );
   }
 };
 
 const buildS27Ring: BespokeUnitBuilder = (_ctx, out) => {
-  const obsidianBlack: RgbTriple = [0.18, 0.14, 0.26];
-  const royalAmethyst: RgbTriple = [0.34, 0.22, 0.48];
-  const carbonFrame: RgbTriple = [0.13, 0.13, 0.18];
-  const violetAlloy: RgbTriple = [0.66, 0.60, 0.78];
-  const plasmaMagenta: RgbTriple = [1.0, 0.86, 1.0];
-  const containmentViolet: RgbTriple = [0.80, 0.36, 1.0];
+  const obsidian: RgbTriple = [0.14, 0.11, 0.22];
+  const antimatterViolet: RgbTriple = [0.38, 0.22, 0.56];
+  const darkPlatinum: RgbTriple = [0.64, 0.56, 0.76];
+  const magentaPlasma: RgbTriple = [0.92, 0.32, 1.0];
 
-  out.weaponGlowHex = 0xf038e8;
-  out.crystalHex = 0xd446ff;
-  out.crystalOpacity = 0.54;
+  out.moveStyle = 'heavy_tread';
+  out.headTopLocalY = 1.72;
+  out.weaponGlowHex = 0xda4aff;
+  out.crystalHex = 0xc970ff;
+  out.crystalOpacity = 0.64;
   out.crystalIntensity = 0.68;
-  out.headTopLocalY = 1.99;
 
-  const yMid = 1.12;
-  const ringTiltX = Math.PI * 0.5 - 0.30;
-
-  pushGeo(
-    out.energy,
+  addPart(
+    out.matte,
     out,
-    new THREE.TorusGeometry(0.44, 0.108, 14, 36),
-    makeTransform(0, yMid + 0.06, 0, ringTiltX, 0, 0),
-    plasmaMagenta,
+    createLoftY(
+      [
+        { y: 0.16, rx: 0.56, rz: 0.56, rot: Math.PI / 8 },
+        { y: 0.28, rx: 0.50, rz: 0.50, rot: Math.PI / 8 },
+        { y: 0.40, rx: 0.38, rz: 0.38, rot: Math.PI / 8 },
+      ],
+      8,
+    ),
+    undefined,
+    obsidian,
   );
-
-  pushGeo(
-    out.crystal,
-    out,
-    new THREE.TorusGeometry(0.44, 0.145, 12, 36),
-    makeTransform(0, yMid + 0.06, 0, ringTiltX, 0, 0),
-    containmentViolet,
-  );
-
-  pushGeo(
+  addPart(
     out.armor,
     out,
-    new THREE.CylinderGeometry(0.22, 0.26, 0.46, 8),
-    makeTransform(0, yMid, 0, -0.30, Math.PI / 8, 0),
-    obsidianBlack,
+    createChamferedHexPart(0.42, 0.07, 0.012, 0.16),
+    makeTransform(0, 0.34, 0, Math.PI * 0.5, 0, 0),
+    antimatterViolet,
   );
 
-  pushGeo(
-    out.trim,
+  addPart(
+    out.armor,
     out,
-    createChamferedHexPart(0.25, 0.076, 0.012, 0.13),
-    makeTransform(0, yMid + 0.23, -0.07, ringTiltX, 0, 0),
-    violetAlloy,
+    createLoftY(
+      [
+        { y: 0.36, rx: 0.22, rz: 0.22, rot: Math.PI * 0.25 },
+        { y: 0.54, rx: 0.14, rz: 0.14, rot: Math.PI * 0.25 },
+        { y: 0.74, rx: 0.02, rz: 0.02, rot: Math.PI * 0.25 },
+      ],
+      4,
+    ),
+    undefined,
+    obsidian,
   );
-
-  pushGeo(
-    out.trim,
+  addPart(
+    out.armor,
     out,
-    createChamferedHexPart(0.25, 0.076, 0.012, 0.13),
-    makeTransform(0, yMid - 0.23, 0.07, ringTiltX, 0, 0),
-    violetAlloy,
+    createLoftY(
+      [
+        { y: 1.16, rx: 0.02, rz: 0.02, rot: Math.PI * 0.25 },
+        { y: 1.40, rx: 0.16, rz: 0.16, rot: Math.PI * 0.25 },
+        { y: 1.56, rx: 0.20, rz: 0.20, rot: Math.PI * 0.25 },
+        { y: 1.66, rx: 0.04, rz: 0.04, rot: Math.PI * 0.25 },
+      ],
+      4,
+    ),
+    undefined,
+    obsidian,
   );
-
-  pushGeo(
-    out.energy,
+  addPart(
+    out.crystal,
     out,
-    new THREE.OctahedronGeometry(0.14, 0),
-    makeTransform(0, yMid + 0.36, -0.10, 0, 0, 0, 1, 1.35, 1),
-    plasmaMagenta,
+    createFacetedCrystalPart(0.18, 0.082, 4, 0.65, 0.35),
+    makeTransform(0, 1.59, 0),
+    magentaPlasma,
   );
-
-  pushGeo(
-    out.matte,
-    out,
-    new THREE.TorusGeometry(0.56, 0.062, 10, 32),
-    makeTransform(0, yMid - 0.04, 0.01, ringTiltX, 0, 0),
-    carbonFrame,
-  );
-
-  pushGeo(
-    out.matte,
-    out,
-    new THREE.TorusGeometry(0.44, 0.052, 8, 28),
-    makeTransform(0, yMid - 0.14, 0.04, ringTiltX, 0, 0),
-    carbonFrame,
-  );
-
-  const tiltMat = makeTransform(0, yMid + 0.06, 0, -0.30, 0, 0);
-  const skirtMat = makeTransform(0, yMid - 0.06, 0.02, -0.30, 0, 0);
-
-  for (let i = 0; i < 8; i += 1) {
-    const a = (i / 8) * Math.PI * 2;
-    const localPos = new THREE.Vector3(Math.cos(a) * 0.44, 0, Math.sin(a) * 0.44).applyMatrix4(tiltMat);
-    pushGeo(
-      out.trim,
-      out,
-      new THREE.TorusGeometry(0.168, 0.028, 8, 18),
-      makeTransform(localPos.x, localPos.y, localPos.z, -0.30, -a, 0),
-      violetAlloy,
-    );
-
-    const armorPos = new THREE.Vector3(Math.cos(a) * 0.56, 0, Math.sin(a) * 0.56).applyMatrix4(skirtMat);
-    pushGeo(
-      out.armor,
-      out,
-      createBevelExtrudePart(
-        [
-          [-0.14, -0.13],
-          [0.14, -0.13],
-          [0.11, 0.13],
-          [-0.11, 0.13],
-        ],
-        0.10,
-        0.014,
-        0.014,
-        2,
-        4,
-      ),
-      makeTransform(armorPos.x, armorPos.y, armorPos.z, -0.30, -a + Math.PI * 0.5, 0),
-      i % 2 === 0 ? obsidianBlack : royalAmethyst,
-    );
-  }
 
   for (let i = 0; i < 4; i += 1) {
     const a = (i / 4) * Math.PI * 2 + Math.PI * 0.25;
-    const basePos = new THREE.Vector3(Math.cos(a) * 0.58, 0.0, Math.sin(a) * 0.58).applyMatrix4(tiltMat);
-    const tipPos = new THREE.Vector3(Math.cos(a) * 0.62, 0.46, Math.sin(a) * 0.62).applyMatrix4(tiltMat);
-    const botPos = new THREE.Vector3(Math.cos(a) * 0.60, -0.38, Math.sin(a) * 0.60).applyMatrix4(tiltMat);
-
-    pushStrut(out.armor, out, [botPos.x, botPos.y, botPos.z], [tipPos.x, tipPos.y, tipPos.z], 0.052, 0.072, obsidianBlack, 6);
-
-    pushGeo(
+    addPart(
+      out.armor,
+      out,
+      createArchRibPart(0.70, 0.56, Math.PI * 0.60, 0.095, 0.008),
+      makeTransform(Math.sin(a) * 0.08, 0.94, Math.cos(a) * 0.08, 0, a - Math.PI * 0.5, 0),
+      i % 2 === 0 ? obsidian : antimatterViolet,
+    );
+    addPart(
       out.trim,
       out,
-      createChamferedHexPart(0.082, 0.060, 0.008, 0),
-      makeTransform(basePos.x, basePos.y, basePos.z, ringTiltX, 0, 0),
-      violetAlloy,
-    );
-
-    pushStrut(
-      out.energy,
-      out,
-      [basePos.x * 0.96, basePos.y, basePos.z * 0.96],
-      [tipPos.x * 0.96, tipPos.y, tipPos.z * 0.96],
-      0.014,
-      0.014,
-      plasmaMagenta,
-      6,
-    );
-
-    pushGeo(
-      out.energy,
-      out,
-      new THREE.OctahedronGeometry(0.056, 0),
-      makeTransform(tipPos.x, tipPos.y + 0.04, tipPos.z, 0, 0, 0),
-      plasmaMagenta,
-    );
-
-    pushGeo(
-      out.energy,
-      out,
-      new THREE.ConeGeometry(0.046, 0.13, 8),
-      makeTransform(botPos.x, botPos.y - 0.05, botPos.z, Math.PI, 0, 0),
-      plasmaMagenta,
+      createArchRibPart(0.73, 0.67, Math.PI * 0.50, 0.042, 0),
+      makeTransform(Math.sin(a) * 0.08, 0.94, Math.cos(a) * 0.08, 0, a - Math.PI * 0.5, 0),
+      darkPlatinum,
     );
   }
 
-  pushGeo(
-    out.armor,
-    out,
-    createBevelExtrudePart(
-      [
-        [0, 0.30],
-        [0.24, 0.06],
-        [0.22, -0.18],
-        [-0.22, -0.18],
-        [-0.24, 0.06],
-      ],
-      0.20,
-      0.016,
-      0.014,
-      2,
-      4,
-    ),
-    makeTransform(0, yMid - 0.12, 0.56, Math.PI * 0.5 - 0.30, 0, 0),
-    royalAmethyst,
-  );
-
-  pushGeo(
-    out.crystal,
-    out,
-    createCurvedVisorPart(0.18, 0.064, 0.13, 1.56, 0.94, 0.56, 12, 6),
-    makeTransform(0, yMid - 0.05, 0.64, -0.12, 0, 0),
-    containmentViolet,
-  );
-
-  pushGeo(
-    out.energy,
-    out,
-    createCurvedVisorPart(0.15, 0.038, 0.10, 1.44, 1.00, 0.42, 10, 4),
-    makeTransform(0, yMid - 0.05, 0.65, -0.12, 0, 0),
-    plasmaMagenta,
-  );
-
-  for (const side of [-1, 1] as const) {
-    pushGeo(
-      out.crystal,
+  for (let i = 0; i < 3; i += 1) {
+    const a0 = (i / 4) * Math.PI * 2 + Math.PI * 0.25;
+    const a1 = ((i + 1) / 4) * Math.PI * 2 + Math.PI * 0.25;
+    const midA = (a0 + a1) * 0.5;
+    const yBase = 0.72 + i * 0.22;
+    addPart(
+      out.energy,
       out,
-      createBevelExtrudePart(
+      createTubePathPart(
         [
-          [0, 0.32],
-          [0.16, 0.16],
-          [0.16, -0.20],
-          [0, -0.28],
-          [-0.12, -0.16],
-          [-0.12, 0.16],
+          [Math.sin(a0) * 0.56, yBase, Math.cos(a0) * 0.56],
+          [Math.sin(a0 + 0.38) * 0.46, yBase + 0.09, Math.cos(a0 + 0.38) * 0.46],
+          [Math.sin(midA) * 0.58, yBase - 0.07, Math.cos(midA) * 0.58],
+          [Math.sin(a1 - 0.38) * 0.44, yBase + 0.08, Math.cos(a1 - 0.38) * 0.44],
+          [Math.sin(a1) * 0.56, yBase, Math.cos(a1) * 0.56],
         ],
-        0.022,
-        0.006,
-        0.006,
-        2,
+        0.015,
+        12,
         4,
       ),
-      makeTransform(side * 0.38, yMid + 0.06, 0.52, 0.06, side * 0.46, 0),
-      containmentViolet,
-    );
-
-    pushGeo(
-      out.trim,
-      out,
-      createThrusterBellGeo(0.062, 0.094, 0.20, 12),
-      makeTransform(side * 0.26, yMid + 0.12, -0.66, Math.PI * 0.5, 0, 0),
-      violetAlloy,
-    );
-
-    pushGeo(
-      out.energy,
-      out,
-      new THREE.ConeGeometry(0.070, 0.18, 10),
-      makeTransform(side * 0.26, yMid + 0.12, -0.76, -Math.PI * 0.5, 0, 0),
-      plasmaMagenta,
+      undefined,
+      magentaPlasma,
     );
   }
 
-  for (const side of [-1, 1] as const) {
-    pushGeo(
-      out.wingParts,
+  const torusArmor: GeometryPartSpec[] = [];
+  const torusTrim: GeometryPartSpec[] = [];
+  const torusEnergy: GeometryPartSpec[] = [];
+  const torusCrystal: GeometryPartSpec[] = [];
+
+  addPart(
+    torusEnergy,
+    out,
+    createTubePathPart(createCircularRingPoints(0.43, 14, 'xz'), 0.048, 16, 6, true),
+    undefined,
+    magentaPlasma,
+  );
+  addPart(
+    torusCrystal,
+    out,
+    createTubePathPart(createCircularRingPoints(0.43, 14, 'xz'), 0.076, 16, 5, true),
+    undefined,
+    magentaPlasma,
+  );
+  for (let i = 0; i < 6; i += 1) {
+    const a = (i / 6) * Math.PI * 2;
+    addPart(
+      torusArmor,
       out,
-      createChamferedHexPart(0.28, 0.040, 0.010, 0.12),
-      makeTransform(side * 0.62, yMid + 0.36, -0.28, 0.18, side * 0.32, -side * 0.28),
+      createArchRibPart(0.14, 0.088, Math.PI * 1.4, 0.042, 0),
+      makeTransform(Math.sin(a) * 0.43, 0, Math.cos(a) * 0.43, 0, a, 0),
+      obsidian,
     );
-    pushGeo(
+    addPart(
+      torusTrim,
+      out,
+      createArchRibPart(0.155, 0.125, Math.PI * 1.0, 0.024, 0),
+      makeTransform(Math.sin(a) * 0.43, 0, Math.cos(a) * 0.43, 0, a, 0),
+      darkPlatinum,
+    );
+  }
+  out.articulated.push({
+    name: 'tokamak_plasma_ring',
+    pivot: [0, 0.94, 0],
+    motion: 'spin_y',
+    speed: 3.3,
+    amp: 0.28,
+    castBoost: 3.6,
+    attackBoost: 2.5,
+    armor: torusArmor,
+    trim: torusTrim,
+    energy: torusEnergy,
+    crystal: torusCrystal,
+  });
+
+  const pulseArmor: GeometryPartSpec[] = [];
+  const pulseEnergy: GeometryPartSpec[] = [];
+  const pulseCrystal: GeometryPartSpec[] = [];
+  const coreShell = createOrganicShellPart(
+    10,
+    6,
+    (u, v) => {
+      const theta = 0.08 + (1 - v) * (Math.PI - 0.16);
+      const phi = u * Math.PI * 2;
+      const r = 0.14 * (1 + 0.22 * Math.cos(phi * 4) * Math.sin(theta));
+      return [
+        Math.sin(theta) * Math.cos(phi) * r,
+        Math.cos(theta) * r * 1.25,
+        Math.sin(theta) * Math.sin(phi) * r,
+      ];
+    },
+    true,
+  );
+  addPart(pulseArmor, out, normalizeBoxUvs(coreShell, 2.5), undefined, antimatterViolet);
+  addPart(
+    pulseEnergy,
+    out,
+    createFacetedCrystalPart(0.28, 0.09, 6, 0.5, 0.5),
+    undefined,
+    magentaPlasma,
+  );
+  addPart(
+    pulseCrystal,
+    out,
+    createTubePathPart(createCircularRingPoints(0.23, 12, 'xz'), 0.015, 14, 5, true),
+    makeTransform(0, 0, 0, 0.48, 0, 0.32),
+    magentaPlasma,
+  );
+  out.articulated.push({
+    name: 'singularity_pulse_core',
+    pivot: [0, 0.94, 0],
+    motion: 'bob_pulse',
+    speed: 2.6,
+    amp: 0.075,
+    castBoost: 2.8,
+    attackBoost: 2.1,
+    armor: pulseArmor,
+    energy: pulseEnergy,
+    crystal: pulseCrystal,
+  });
+
+  for (const side of [-1, 1] as const) {
+    addPart(
       out.wingParts,
       out,
-      createCurvedBladePart(0.62, 0.16, 0.026, side * 0.14, 0.04, 8),
-      makeTransform(side * 0.54, yMid - 0.12, -0.32, 0.14, side * 0.26, -side * 1.16),
+      createArchRibPart(0.56, 0.46, Math.PI * 0.78, 0.044, 0.008),
+      makeTransform(side * 0.34, 1.06, -0.28, 0.12, side * 0.34, -side * 0.32),
     );
   }
 };
 
 const buildS28Vulcan: BespokeUnitBuilder = (_ctx, out) => {
-  const forgedGold: RgbTriple = [0.84, 0.66, 0.30];
-  const volcanicBronze: RgbTriple = [0.58, 0.35, 0.19];
-  const industrialIron: RgbTriple = [0.21, 0.20, 0.22];
-  const brightBrass: RgbTriple = [0.92, 0.78, 0.44];
-  const moltenAmber: RgbTriple = [1.0, 0.90, 0.72];
-  const plasmaCrystal: RgbTriple = [1.0, 0.66, 0.24];
+  const forgedGold: RgbTriple = [0.86, 0.68, 0.34];
+  const smeltedCopper: RgbTriple = [0.72, 0.44, 0.22];
+  const furnaceIron: RgbTriple = [0.24, 0.25, 0.30];
+  const moltenAmber: RgbTriple = [1.0, 0.68, 0.22];
 
-  out.weaponGlowHex = 0xff8a20;
-  out.crystalHex = 0xffa634;
-  out.crystalOpacity = 0.66;
-  out.crystalIntensity = 0.64;
-  out.headTopLocalY = 1.94;
+  out.moveStyle = 'heavy_tread';
+  out.headTopLocalY = 1.72;
+  out.weaponGlowHex = 0xffaa30;
+  out.crystalHex = 0xffc454;
+  out.crystalOpacity = 0.56;
+  out.crystalIntensity = 0.60;
 
-  const yMid = 1.06;
-
-  pushGeo(
-    out.armor,
-    out,
-    createBevelExtrudePart(
-      [
-        [0.24, 0.46],
-        [0.36, 0.22],
-        [0.38, -0.38],
-        [0.28, -0.58],
-        [-0.28, -0.58],
-        [-0.38, -0.38],
-        [-0.36, 0.22],
-        [-0.24, 0.46],
-      ],
-      0.30,
-      0.020,
-      0.018,
-      2,
-      4,
-    ),
-    makeTransform(0, yMid, -0.08, Math.PI * 0.5, 0, 0),
-    forgedGold,
-  );
-
-  pushGeo(
-    out.armor,
-    out,
-    createBevelExtrudePart(
-      [
-        [0.20, 0.34],
-        [0.28, 0.12],
-        [0.30, -0.34],
-        [0.20, -0.52],
-        [-0.20, -0.52],
-        [-0.30, -0.34],
-        [-0.28, 0.12],
-        [-0.20, 0.34],
-      ],
-      0.17,
-      0.016,
-      0.014,
-      2,
-      4,
-    ),
-    makeTransform(0, yMid + 0.19, -0.10, Math.PI * 0.5, 0, 0),
-    volcanicBronze,
-  );
-
-  pushGeo(
-    out.matte,
-    out,
-    createBevelExtrudePart(
-      [
-        [0.22, 0.42],
-        [0.32, 0.16],
-        [0.34, -0.42],
-        [0.22, -0.56],
-        [-0.22, -0.56],
-        [-0.34, -0.42],
-        [-0.32, 0.16],
-        [-0.22, 0.42],
-      ],
-      0.16,
-      0.014,
-      0.014,
-      2,
-      4,
-    ),
-    makeTransform(0, yMid - 0.19, -0.06, Math.PI * 0.5, 0, 0),
-    industrialIron,
-  );
-
-  for (const zRib of [-0.38, -0.14, 0.10] as const) {
-    pushGeo(
+  for (const side of [-1, 1] as const) {
+    addPart(
+      out.armor,
+      out,
+      createLoftY(
+        [
+          { y: 0.22, rx: 0.17, rz: 0.25, cx: side * 0.42 },
+          { y: 0.42, rx: 0.15, rz: 0.22, cx: side * 0.42 },
+          { y: 0.86, rx: 0.16, rz: 0.20, cx: side * 0.40 },
+          { y: 1.20, rx: 0.18, rz: 0.22, cx: side * 0.38 },
+          { y: 1.34, rx: 0.14, rz: 0.18, cx: side * 0.34 },
+        ],
+        6,
+      ),
+      undefined,
+      forgedGold,
+    );
+    addPart(
       out.matte,
       out,
-      createChamferedHexPart(0.37, 0.058, 0.010, 0.27),
-      makeTransform(0, yMid, zRib, 0, 0, 0),
-      industrialIron,
+      createLoftY(
+        [
+          { y: 0.16, rx: 0.21, rz: 0.29, cx: side * 0.44 },
+          { y: 0.26, rx: 0.18, rz: 0.25, cx: side * 0.43 },
+        ],
+        6,
+      ),
+      undefined,
+      furnaceIron,
+    );
+    addPart(
+      out.trim,
+      out,
+      createTubePathPart(
+        [
+          [side * 0.52, 0.34, -0.06],
+          [side * 0.56, 0.76, -0.14],
+          [side * 0.48, 1.18, -0.10],
+          [side * 0.22, 1.38, -0.06],
+        ],
+        0.028,
+        12,
+        6,
+      ),
+      undefined,
+      smeltedCopper,
+    );
+    addPart(
+      out.energy,
+      out,
+      createBevelExtrudePart(
+        [
+          [-0.03, -0.14],
+          [0.03, -0.14],
+          [0.03, 0.14],
+          [-0.03, 0.14],
+        ],
+        0.026,
+        0.005,
+        0.005,
+        1,
+        3,
+      ),
+      makeTransform(side * 0.40, 0.84, 0.20),
+      moltenAmber,
     );
   }
 
-  pushGeo(
+  addPart(
     out.armor,
     out,
-    createBevelExtrudePart(
-      [
-        [0.15, 0.20],
-        [0.19, -0.18],
-        [-0.19, -0.18],
-        [-0.15, 0.20],
-      ],
-      0.24,
-      0.014,
-      0.014,
-      2,
-      4,
-    ),
-    makeTransform(0, yMid + 0.38, -0.18, Math.PI * 0.5, 0, 0),
+    createArchRibPart(0.52, 0.36, Math.PI * 0.96, 0.24, 0.014),
+    makeTransform(0, 1.00, -0.02, 0, 0, Math.PI * 0.5),
     forgedGold,
   );
-
-  pushGeo(
-    out.crystal,
+  addPart(
+    out.matte,
     out,
-    createCurvedVisorPart(0.15, 0.060, 0.11, 1.56, 0.94, 0.56, 12, 6),
-    makeTransform(0, yMid + 0.42, -0.03, -0.08, 0, 0),
-    plasmaCrystal,
+    createArchRibPart(0.56, 0.48, Math.PI * 0.84, 0.12, 0.008),
+    makeTransform(0, 1.00, -0.02, 0, 0, Math.PI * 0.5),
+    furnaceIron,
   );
 
-  pushGeo(
-    out.energy,
-    out,
-    createCurvedVisorPart(0.13, 0.038, 0.085, 1.44, 1.00, 0.42, 10, 4),
-    makeTransform(0, yMid + 0.42, -0.02, -0.08, 0, 0),
-    moltenAmber,
-  );
-
-  pushGeo(
-    out.trim,
-    out,
-    new THREE.CylinderGeometry(0.016, 0.024, 0.24, 8),
-    makeTransform(0, yMid + 0.60, -0.24, 0, 0, 0),
-    brightBrass,
-  );
-
-  pushGeo(
-    out.trim,
-    out,
-    new THREE.CylinderGeometry(0.24, 0.26, 0.16, 12),
-    makeTransform(0, yMid, 0.40, Math.PI * 0.5, 0, 0),
-    brightBrass,
-  );
-
-  pushGeo(
-    out.energy,
-    out,
-    new THREE.TorusGeometry(0.22, 0.024, 8, 24),
-    makeTransform(0, yMid, 0.46, 0, 0, 0),
-    moltenAmber,
-  );
-
-  pushGeo(
+  addPart(
     out.matte,
     out,
     createLathePart(
       [
-        [0.22, 0],
-        [0.19, 0.14],
-        [0.13, 0.30],
-        [0.06, 0.44],
-        [0.014, 0.52],
+        [0.024, 0.20],
+        [0.11, 0.36],
+        [0.20, 0.56],
+        [0.24, 0.72],
+        [0.18, 0.86],
       ],
-      12,
+      10,
     ),
-    makeTransform(0, yMid, 0.44, Math.PI * 0.5, 0, 0),
-    industrialIron,
+    undefined,
+    furnaceIron,
+  );
+  for (let i = 0; i < 3; i += 1) {
+    const a = (i / 3) * Math.PI * 2;
+    addPart(
+      out.trim,
+      out,
+      createCurvedBladePart(0.50, 0.15, 0.034, 0.12, 0.05, 6),
+      makeTransform(Math.sin(a) * 0.08, 0.72, Math.cos(a) * 0.08, Math.PI - 0.12, a, 0.24),
+      smeltedCopper,
+    );
+  }
+  addPart(
+    out.energy,
+    out,
+    createFacetedCrystalPart(0.14, 0.056, 6, 0.35, 0.65),
+    makeTransform(0, 0.26, 0),
+    moltenAmber,
+  );
+  addPart(
+    out.energy,
+    out,
+    createChamferedHexPart(0.16, 0.04, 0.008, 0.06),
+    makeTransform(0, 0.92, 0.06),
+    moltenAmber,
   );
 
-  for (let i = 0; i < 3; i += 1) {
-    const a = (i / 3) * Math.PI * 2 + Math.PI * 0.5;
-    const bladeGeo = createBevelExtrudePart(
-      [
-        [0.04, 0.0],
-        [0.24, 0.02],
-        [0.18, 0.22],
-        [0.09, 0.40],
-        [0.01, 0.48],
-      ],
-      0.044,
-      0.008,
-      0.008,
-      2,
-      4,
-    );
-    const bladeMat = new THREE.Matrix4()
-      .makeTranslation(0, yMid, 0.44)
-      .multiply(new THREE.Matrix4().makeRotationZ(a))
-      .multiply(new THREE.Matrix4().makeRotationX(Math.PI * 0.5));
-    pushGeo(out.armor, out, bladeGeo, bladeMat, forgedGold);
+  const hammerArmor: GeometryPartSpec[] = [];
+  const hammerTrim: GeometryPartSpec[] = [];
+  const hammerEnergy: GeometryPartSpec[] = [];
 
-    const edgeGeo = createBevelExtrudePart(
-      [
-        [0.18, 0.04],
-        [0.26, 0.04],
-        [0.20, 0.24],
-        [0.10, 0.42],
-        [0.04, 0.42],
-      ],
-      0.024,
-      0.005,
-      0.005,
-      1,
-      2,
-    );
-    const edgeMat = new THREE.Matrix4()
-      .makeTranslation(0, yMid, 0.44)
-      .multiply(new THREE.Matrix4().makeRotationZ(a + 0.08))
-      .multiply(new THREE.Matrix4().makeRotationX(Math.PI * 0.5));
-    pushGeo(out.trim, out, edgeGeo, edgeMat, brightBrass);
-
-    const glowVein = createBevelExtrudePart(
-      [
-        [0.13, 0.06],
-        [0.17, 0.06],
-        [0.11, 0.34],
-        [0.06, 0.34],
-      ],
-      0.050,
-      0.004,
-      0.004,
-      1,
-      2,
-    );
-    pushGeo(out.energy, out, glowVein, bladeMat, moltenAmber);
-  }
-
-  pushGeo(
-    out.crystal,
+  addPart(
+    hammerArmor,
     out,
-    createFacetedCrystalPart(0.18, 0.068, 6, 0.62, 0.38),
-    makeTransform(0, yMid, 0.90, Math.PI * 0.5, 0, 0),
-    plasmaCrystal,
+    createTaperedTubePart(
+      [
+        [-0.50, 0, 0],
+        [0.50, 0, 0],
+      ],
+      0.046,
+      0.046,
+      6,
+      8,
+    ),
+    undefined,
+    furnaceIron,
   );
 
   for (const side of [-1, 1] as const) {
-    pushGeo(
-      out.armor,
+    addPart(
+      hammerArmor,
       out,
-      createBevelExtrudePart(
+      createTaperedTubePart(
         [
-          [0, 0.36],
-          [0.12, 0.18],
-          [0.14, -0.34],
-          [-0.06, -0.38],
-          [-0.10, 0.20],
+          [side * 0.50, 0, 0],
+          [side * 0.52, 0.12, 0.34],
         ],
-        0.15,
-        0.012,
-        0.012,
-        2,
-        4,
-      ),
-      makeTransform(side * 0.48, yMid + 0.02, 0.10, Math.PI * 0.5, 0, -side * 0.10),
-      volcanicBronze,
-    );
-
-    pushGeo(
-      out.energy,
-      out,
-      createBevelExtrudePart(
-        [
-          [-0.018, -0.22],
-          [0.018, -0.22],
-          [0.018, 0.22],
-          [-0.018, 0.22],
-        ],
+        0.044,
         0.036,
-        0.003,
-        0.003,
-        1,
-        2,
+        6,
+        6,
       ),
-      makeTransform(side * 0.32, yMid + 0.26, -0.10, Math.PI * 0.5, 0, 0),
-      moltenAmber,
+      undefined,
+      furnaceIron,
     );
-
-    pushStrut(
-      out.matte,
+    addPart(
+      hammerTrim,
       out,
-      [side * 0.34, yMid + 0.04, 0.10],
-      [side * 0.52, yMid + 0.02, 0.30],
-      0.038,
-      0.044,
-      industrialIron,
-      8,
-    );
-
-    pushStrut(
-      out.trim,
-      out,
-      [side * 0.52, yMid + 0.02, 0.34],
-      [side * 0.42, yMid + 0.02, 0.72],
-      0.030,
-      0.040,
-      brightBrass,
-      8,
-    );
-
-    pushGeo(
-      out.armor,
-      out,
-      createBevelExtrudePart(
+      createTubePathPart(
         [
-          [0, 0.22],
-          [0.10, 0.04],
-          [0.08, -0.14],
-          [-0.06, -0.10],
+          [side * 0.48, -0.06, 0.04],
+          [side * 0.50, 0.02, 0.20],
+          [side * 0.51, 0.06, 0.32],
         ],
-        0.088,
-        0.008,
-        0.008,
-        2,
-        4,
+        0.020,
+        8,
+        5,
       ),
-      makeTransform(side * 0.40, yMid + 0.02, 0.72, Math.PI * 0.5, 0, side * 0.34),
+      undefined,
+      smeltedCopper,
+    );
+    addPart(
+      hammerArmor,
+      out,
+      createLoftY(
+        [
+          { y: -0.14, rx: 0.13, rz: 0.15 },
+          { y: -0.08, rx: 0.16, rz: 0.18 },
+          { y: 0.10, rx: 0.15, rz: 0.17 },
+          { y: 0.18, rx: 0.11, rz: 0.13 },
+        ],
+        8,
+      ),
+      makeTransform(side * 0.52, 0.12, 0.38, 0.22, 0, 0),
       forgedGold,
     );
-
-    pushGeo(
-      out.energy,
+    addPart(
+      hammerTrim,
       out,
-      new THREE.SphereGeometry(0.040, 10, 8),
-      makeTransform(side * 0.33, yMid + 0.02, 0.74, 0, 0, 0),
-      moltenAmber,
+      createChamferedHexPart(0.14, 0.05, 0.008, 0),
+      makeTransform(side * 0.52, 0.28, 0.42, Math.PI * 0.5 + 0.22, 0, 0),
+      smeltedCopper,
     );
-
-    pushGeo(
-      out.trim,
+    addPart(
+      hammerEnergy,
       out,
-      createChamferedHexPart(0.28, 0.072, 0.012, 0.10),
-      makeTransform(side * 0.46, yMid + 0.44, -0.28, 0, Math.PI * 0.5 - side * 0.22, 0),
-      brightBrass,
-    );
-
-    pushGeo(
-      out.matte,
-      out,
-      new THREE.CylinderGeometry(0.12, 0.12, 0.13, 10),
-      makeTransform(side * 0.46, yMid + 0.44, -0.28, 0, 0, Math.PI * 0.5 + side * 0.22),
-      industrialIron,
-    );
-
-    pushGeo(
-      out.energy,
-      out,
-      new THREE.TorusGeometry(0.19, 0.020, 8, 20),
-      makeTransform(side * 0.46, yMid + 0.44, -0.28, 0, Math.PI * 0.5 - side * 0.22, 0),
-      moltenAmber,
-    );
-
-    pushStrut(
-      out.matte,
-      out,
-      [side * 0.26, yMid + 0.20, -0.26],
-      [side * 0.44, yMid + 0.42, -0.28],
-      0.034,
-      0.038,
-      industrialIron,
-      8,
-    );
-  }
-
-  const sternNozzles: readonly [number, number][] = [
-    [-0.22, 0.10],
-    [0, 0.12],
-    [0.22, 0.10],
-    [-0.22, -0.10],
-    [0, -0.12],
-    [0.22, -0.10],
-  ];
-  for (const [nx, ny] of sternNozzles) {
-    pushGeo(
-      out.trim,
-      out,
-      createThrusterBellGeo(0.050, 0.074, 0.18, 12),
-      makeTransform(nx, yMid + ny, -0.70, Math.PI * 0.5, 0, 0),
-      volcanicBronze,
-    );
-    pushGeo(
-      out.energy,
-      out,
-      new THREE.ConeGeometry(0.058, 0.17, 10),
-      makeTransform(nx, yMid + ny, -0.80, -Math.PI * 0.5, 0, 0),
+      createChamferedHexPart(0.12, 0.035, 0.006, 0),
+      makeTransform(side * 0.52, -0.02, 0.35, Math.PI * 0.5 + 0.22, 0, 0),
       moltenAmber,
     );
   }
+  out.articulated.push({
+    name: 'twin_gravity_hammers',
+    pivot: [0, 1.02, 0.08],
+    motion: 'hammer_slam',
+    speed: 1.9,
+    amp: 0.15,
+    castBoost: 2.4,
+    attackBoost: 2.2,
+    armor: hammerArmor,
+    trim: hammerTrim,
+    energy: hammerEnergy,
+  });
+
+  const gearArmor: GeometryPartSpec[] = [];
+  const gearTrim: GeometryPartSpec[] = [];
+  const gearEnergy: GeometryPartSpec[] = [];
+  addPart(
+    gearArmor,
+    out,
+    createGearWheelPart(0.27, 0.13, 12, 0.070, 0.006),
+    undefined,
+    forgedGold,
+  );
+  addPart(
+    gearTrim,
+    out,
+    createChamferedHexPart(0.16, 0.082, 0.008, 0.08),
+    undefined,
+    smeltedCopper,
+  );
+  addPart(
+    gearEnergy,
+    out,
+    createFacetedCrystalPart(0.12, 0.070, 6, 0.5, 0.5),
+    makeTransform(0, 0, 0, Math.PI * 0.5, 0, 0),
+    moltenAmber,
+  );
+  out.articulated.push({
+    name: 'crown_flywheel_gear',
+    pivot: [0, 1.43, -0.06],
+    motion: 'spin_z',
+    speed: 3.1,
+    amp: 0.25,
+    castBoost: 3.6,
+    attackBoost: 2.4,
+    armor: gearArmor,
+    trim: gearTrim,
+    energy: gearEnergy,
+  });
 
   for (const side of [-1, 1] as const) {
-    pushGeo(
+    addPart(
       out.wingParts,
       out,
-      createHexMirrorTilePart(0.30, 0.042, 0.014, -0.02),
-      makeTransform(side * 0.62, yMid + 0.46, -0.34, 0.16, side * 0.32, -side * 0.26),
-    );
-    pushGeo(
-      out.wingParts,
-      out,
-      createBevelExtrudePart(
-        [
-          [0, 0.38],
-          [0.14, 0.10],
-          [0.12, -0.24],
-          [-0.04, -0.18],
-        ],
-        0.028,
-        0.006,
-        0.006,
-        2,
-        4,
-      ),
-      makeTransform(side * 0.56, yMid - 0.12, -0.36, -0.14, side * 0.28, -side * 1.14),
+      createHexMirrorTilePart(0.28, 0.036, 0.012, -0.018),
+      makeTransform(side * 0.58, 1.24, -0.30, 0.14, side * 0.30, -side * 0.24),
     );
   }
 };

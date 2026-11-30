@@ -11,6 +11,48 @@ export interface GeometryPartSpec {
   readonly colorRgb?: RgbTriple;
 }
 
+export type ArticulatedMotionKind =
+  | 'spin_y'
+  | 'spin_x'
+  | 'spin_z'
+  | 'orbit_y'
+  | 'flap_left'
+  | 'flap_right'
+  | 'recoil_z'
+  | 'bob_pulse'
+  | 'turret_aim'
+  | 'petal_bloom'
+  | 'hammer_slam'
+  | 'pendulum_z'
+  | 'drone_ring'
+  | 'wings_spread';
+
+export type UnitMoveStyle =
+  | 'hover_glide'
+  | 'heavy_tread'
+  | 'phase_blink'
+  | 'aero_bank'
+  | 'jelly_pulse'
+  | 'gyro_orbit'
+  | 'serpent_weave'
+  | 'swarm_surge';
+
+export interface UnitArticulatedPartInput {
+  readonly name: string;
+  readonly pivot: Vec3Tuple;
+  readonly motion: ArticulatedMotionKind;
+  readonly speed: number;
+  readonly amp: number;
+  readonly phase?: number;
+  readonly castBoost?: number;
+  readonly attackBoost?: number;
+  readonly armor: GeometryPartSpec[];
+  readonly matte?: GeometryPartSpec[];
+  readonly trim?: GeometryPartSpec[];
+  readonly energy?: GeometryPartSpec[];
+  readonly crystal?: GeometryPartSpec[];
+}
+
 export interface UnitBlueprintParts {
   readonly armor: GeometryPartSpec[];
   readonly matte: GeometryPartSpec[];
@@ -20,7 +62,9 @@ export interface UnitBlueprintParts {
   readonly bodyParts: GeometryPartSpec[];
   readonly weaponParts: GeometryPartSpec[];
   readonly wingParts: GeometryPartSpec[];
+  readonly articulated: UnitArticulatedPartInput[];
   readonly disposables: THREE.BufferGeometry[];
+  moveStyle?: UnitMoveStyle;
   headTopLocalY: number;
   weaponGlowHex: number;
   crystalHex: number;
@@ -1847,4 +1891,188 @@ export function appendRoleFallbackChassis(ctx: UnitBuilderContext, out: UnitBlue
     );
     out.headTopLocalY = 1.48;
   }
+}
+
+
+export function createLoftSurfacePart(
+  rings: readonly (readonly Vec3Tuple[])[],
+  capEnds = true,
+): THREE.BufferGeometry {
+  const ringCount = rings.length;
+  const segCount = ringCount > 0 ? rings[0]!.length : 0;
+  if (ringCount < 2 || segCount < 3) {
+    return new THREE.BufferGeometry();
+  }
+  const positions: number[] = [];
+  const indices: number[] = [];
+
+  for (let r = 0; r < ringCount; r++) {
+    const ring = rings[r]!;
+    for (let s = 0; s < segCount; s++) {
+      const pt = ring[s]!;
+      positions.push(pt[0], pt[1], pt[2]);
+    }
+  }
+
+  for (let r = 0; r < ringCount - 1; r++) {
+    const rowA = r * segCount;
+    const rowB = (r + 1) * segCount;
+    for (let s = 0; s < segCount; s++) {
+      const next = (s + 1) % segCount;
+      indices.push(rowA + s, rowB + s, rowB + next);
+      indices.push(rowA + s, rowB + next, rowA + next);
+    }
+  }
+
+  if (capEnds) {
+    const addCap = (ring: readonly Vec3Tuple[], ringOffset: number, flip: boolean) => {
+      let cx = 0;
+      let cy = 0;
+      let cz = 0;
+      for (const pt of ring) {
+        cx += pt[0];
+        cy += pt[1];
+        cz += pt[2];
+      }
+      const inv = 1 / ring.length;
+      const centerIdx = positions.length / 3;
+      positions.push(cx * inv, cy * inv, cz * inv);
+      for (let s = 0; s < segCount; s++) {
+        const next = (s + 1) % segCount;
+        if (flip) {
+          indices.push(centerIdx, ringOffset + next, ringOffset + s);
+        } else {
+          indices.push(centerIdx, ringOffset + s, ringOffset + next);
+        }
+      }
+    };
+    addCap(rings[0]!, 0, true);
+    addCap(rings[ringCount - 1]!, (ringCount - 1) * segCount, false);
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+export function createOrganicShellPart(
+  uSegs: number,
+  vSegs: number,
+  sample: (u: number, v: number) => Vec3Tuple,
+  wrapU = true,
+): THREE.BufferGeometry {
+  const positions: number[] = [];
+  const indices: number[] = [];
+  const cols = uSegs + 1;
+  for (let iv = 0; iv <= vSegs; iv++) {
+    const v = iv / vSegs;
+    for (let iu = 0; iu <= uSegs; iu++) {
+      const u = wrapU && iu === uSegs ? 0 : iu / uSegs;
+      const pt = sample(u, v);
+      positions.push(pt[0], pt[1], pt[2]);
+    }
+  }
+  for (let iv = 0; iv < vSegs; iv++) {
+    for (let iu = 0; iu < uSegs; iu++) {
+      const a = iv * cols + iu;
+      const b = a + 1;
+      const c = a + cols;
+      const d = c + 1;
+      indices.push(a, c, d, a, d, b);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+export function createTubePathPart(
+  points: readonly Vec3Tuple[],
+  radius: number,
+  tubularSegs = 20,
+  radialSegs = 8,
+  closed = false,
+): THREE.BufferGeometry {
+  const vecs = points.map((p) => new THREE.Vector3(p[0], p[1], p[2]));
+  const curve = new THREE.CatmullRomCurve3(vecs, closed, 'catmullrom', 0.4);
+  const geo = new THREE.TubeGeometry(curve, tubularSegs, radius, radialSegs, closed);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+export function createGearWheelPart(
+  outerR: number,
+  innerR: number,
+  teeth: number,
+  thickness: number,
+  bevel = 0.008,
+): THREE.BufferGeometry {
+  const shape = new THREE.Shape();
+  const rootR = outerR * 0.84;
+  const steps = Math.max(6, teeth) * 4;
+  for (let i = 0; i < steps; i++) {
+    const a = (i / steps) * Math.PI * 2;
+    const mod = i % 4;
+    const r = mod === 1 || mod === 2 ? outerR : rootR;
+    const x = Math.cos(a) * r;
+    const y = Math.sin(a) * r;
+    if (i === 0) shape.moveTo(x, y);
+    else shape.lineTo(x, y);
+  }
+  shape.closePath();
+  if (innerR > 0.005 && innerR < rootR * 0.92) {
+    const hole = new THREE.Path();
+    hole.absarc(0, 0, innerR, 0, Math.PI * 2, true);
+    shape.holes.push(hole);
+  }
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: thickness,
+    bevelEnabled: bevel > 0,
+    bevelThickness: bevel,
+    bevelSize: bevel,
+    bevelSegments: 2,
+    curveSegments: 12,
+  });
+  geo.center();
+  geo.computeVertexNormals();
+  return geo;
+}
+
+export function createArchRibPart(
+  outerR: number,
+  innerR: number,
+  arcRad: number,
+  thickness: number,
+  bevel = 0.01,
+): THREE.BufferGeometry {
+  const shape = new THREE.Shape();
+  const half = arcRad * 0.5;
+  const segs = Math.max(8, Math.round((arcRad / (Math.PI * 2)) * 28));
+  for (let i = 0; i <= segs; i++) {
+    const a = -half + (i / segs) * arcRad;
+    const x = Math.cos(a) * outerR;
+    const y = Math.sin(a) * outerR;
+    if (i === 0) shape.moveTo(x, y);
+    else shape.lineTo(x, y);
+  }
+  for (let i = segs; i >= 0; i--) {
+    const a = -half + (i / segs) * arcRad;
+    shape.lineTo(Math.cos(a) * innerR, Math.sin(a) * innerR);
+  }
+  shape.closePath();
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: thickness,
+    bevelEnabled: bevel > 0,
+    bevelThickness: bevel,
+    bevelSize: bevel,
+    bevelSegments: 2,
+    curveSegments: 10,
+  });
+  geo.translate(0, 0, -thickness * 0.5);
+  geo.computeVertexNormals();
+  return geo;
 }

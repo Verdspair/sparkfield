@@ -117,6 +117,15 @@ const NORMAL_LOWPASS_HZ = 20000;
 const FOCUS_BGM_DUCK_GAIN = 0.48;
 const MAX_CONCURRENT_SFX = 5;
 const MAX_CACHED_BGM_BUFFERS = 2;
+const MAX_CACHED_UNIT_BUFFERS = 24;
+const MAX_PENDING_UNIT_LOADS = 8;
+const UNIT_LOAD_FALLBACK_MS = 160;
+const UNIT_LOAD_RETRY_MS = 15000;
+const UNIT_FETCH_TIMEOUT_MS = 4500;
+const UNIT_SFX_DIRECTORY = '/audio/sfx/units/';
+const BUILTIN_UNIT_ID = /^S(?:0[1-9]|[12][0-9]|3[0-6])$/i;
+
+type UnitSfxKind = 'atk' | 'cast';
 
 const SFX_COOLDOWN_MS: Partial<Readonly<Record<SfxId, number>>> = {
   hit_phys: 210,
@@ -288,8 +297,12 @@ export class WebAudioEngine implements Required<AudioAdapter> {
   private disposed = false;
 
   private readonly bufferCache = new Map<string, AudioBuffer>();
-  private readonly bgmCacheOrder: string[] = [];
+  private readonly bgmBufferCache = new Map<string, AudioBuffer>();
+  private readonly unitBufferCache = new Map<string, AudioBuffer>();
   private readonly inFlightLoads = new Map<string, Promise<AudioBuffer | null>>();
+  private readonly unitRetryAt = new Map<string, number>();
+  private readonly unitFetches = new Set<AbortController>();
+  private pendingUnitLoads = 0;
   private readonly lastPlayedAt = new Map<string, number>();
   private readonly activeSfxSources = new Set<AudioBufferSourceNode>();
   private lastPreviewAt = 0;
@@ -391,6 +404,8 @@ export class WebAudioEngine implements Required<AudioAdapter> {
       'star_up_3',
       'item_combine',
       'trait_up',
+      'hit_phys',
+      'skill_cast',
     ];
     for (const id of hot) {
       void this.loadBuffer(SFX_PATHS[id]);
@@ -430,8 +445,12 @@ export class WebAudioEngine implements Required<AudioAdapter> {
     this.playSfx('battle_horn');
   }
 
-  public onSkillCast(_payload: AudioEventPayloads['onSkillCast']): void {
-    this.playSfx('skill_cast');
+  public onUnitAttack(payload: AudioEventPayloads['onUnitAttack']): void {
+    this.playUnitSfx(payload.unitId, 'atk');
+  }
+
+  public onSkillCast(payload: AudioEventPayloads['onSkillCast']): void {
+    this.playUnitSfx(payload.unitId, 'cast');
   }
 
   public onUnitDeath(_payload: AudioEventPayloads['onUnitDeath']): void {
@@ -575,6 +594,14 @@ export class WebAudioEngine implements Required<AudioAdapter> {
       }
     }
     this.activeSfxSources.clear();
+    this.bufferCache.clear();
+    this.bgmBufferCache.clear();
+    this.unitBufferCache.clear();
+    for (const controller of this.unitFetches) controller.abort();
+    this.unitFetches.clear();
+    this.inFlightLoads.clear();
+    this.unitRetryAt.clear();
+    this.lastPlayedAt.clear();
     if (this.ctx) {
       const closing = this.ctx;
       this.ctx = null;
@@ -671,42 +698,56 @@ export class WebAudioEngine implements Required<AudioAdapter> {
     }
   }
 
-  private async loadBuffer(url: string): Promise<AudioBuffer | null> {
-    const cached = this.bufferCache.get(url);
-    if (cached) return cached;
+  private loadBuffer(url: string): Promise<AudioBuffer | null> {
+    if (this.disposed || !this.ctx || typeof fetch !== 'function') return Promise.resolve(null);
+    const ctx = this.ctx;
+    const isUnit = url.startsWith(UNIT_SFX_DIRECTORY);
+    const isBgm = url.startsWith('/audio/bgm/');
+    const cache = isUnit ? this.unitBufferCache : isBgm ? this.bgmBufferCache : this.bufferCache;
+    const cached = cache.get(url);
+    if (cached) {
+      if (isUnit || isBgm) {
+        cache.delete(url);
+        cache.set(url, cached);
+      }
+      return Promise.resolve(cached);
+    }
     const pending = this.inFlightLoads.get(url);
     if (pending) return pending;
-
-    const task = (async (): Promise<AudioBuffer | null> => {
-      if (this.disposed || typeof fetch !== 'function') return null;
-      const ctx = this.ctx;
-      if (!ctx) return null;
+    if (isUnit && (this.pendingUnitLoads >= MAX_PENDING_UNIT_LOADS || nowMs() < (this.unitRetryAt.get(url) ?? 0))) {
+      return Promise.resolve(null);
+    }
+    if (isUnit) this.pendingUnitLoads += 1;
+    const task = Promise.resolve().then(async (): Promise<AudioBuffer | null> => {
+      if (this.disposed) return null;
+      const controller = isUnit ? new AbortController() : null;
+      const timeout = controller ? setTimeout(() => controller.abort(), UNIT_FETCH_TIMEOUT_MS) : undefined;
+      if (controller) this.unitFetches.add(controller);
       try {
-        const res = await fetch(url);
-        if (!res.ok) return null;
-        const arrayBuffer = await res.arrayBuffer();
-        if (this.disposed || !this.ctx) return null;
-        const decoded = await this.ctx.decodeAudioData(arrayBuffer);
-        this.bufferCache.set(url, decoded);
-      if (url.includes('/audio/bgm/')) {
-        const idx = this.bgmCacheOrder.indexOf(url);
-        if (idx >= 0) this.bgmCacheOrder.splice(idx, 1);
-        this.bgmCacheOrder.push(url);
-        while (this.bgmCacheOrder.length > MAX_CACHED_BGM_BUFFERS) {
-          const staleUrl = this.bgmCacheOrder.shift();
-          if (staleUrl && staleUrl !== url) {
-            this.bufferCache.delete(staleUrl);
-          }
+        const response = controller ? await fetch(url, { signal: controller.signal }) : await fetch(url);
+        if (!response.ok) throw new Error('Audio request failed');
+        const bytes = await response.arrayBuffer();
+        if (this.disposed) return null;
+        const decoded = await ctx.decodeAudioData(bytes);
+        if (this.disposed) return null;
+        cache.set(url, decoded);
+        if (isUnit) this.unitRetryAt.delete(url);
+        const max = isUnit ? MAX_CACHED_UNIT_BUFFERS : isBgm ? MAX_CACHED_BGM_BUFFERS : Infinity;
+        if (cache.size > max) {
+          const oldest = cache.keys().next();
+          if (!oldest.done) cache.delete(oldest.value);
         }
-      }
         return decoded;
       } catch {
+        if (isUnit && !this.disposed) this.unitRetryAt.set(url, nowMs() + UNIT_LOAD_RETRY_MS);
         return null;
       } finally {
+        clearTimeout(timeout);
+        if (controller) this.unitFetches.delete(controller);
         this.inFlightLoads.delete(url);
+        if (isUnit) this.pendingUnitLoads -= 1;
       }
-    })();
-
+    });
     this.inFlightLoads.set(url, task);
     return task;
   }
@@ -807,6 +848,31 @@ export class WebAudioEngine implements Required<AudioAdapter> {
     }
   }
 
+  private playUnitSfx(unitId: string, kind: UnitSfxKind): void {
+    const fallback = kind === 'atk' ? 'hit_phys' : 'skill_cast';
+    if (!BUILTIN_UNIT_ID.test(unitId) || unitId.length !== 3) {
+      this.playSfx(fallback);
+      return;
+    }
+    const url = `${UNIT_SFX_DIRECTORY}sfx_u_${unitId.toLowerCase()}_${kind}.mp3`;
+    if (!this.canPlaySfx(url, SFX_COOLDOWN_MS[fallback] ?? 0)) return;
+    void this.playUnitAudioUrl(url, fallback);
+  }
+
+  private async playUnitAudioUrl(url: string, fallback: SfxId): Promise<void> {
+    let fallbackTimer: ReturnType<typeof setTimeout> | undefined;
+    const loadDeadline = new Promise<null>((resolve) => {
+      fallbackTimer = setTimeout(() => resolve(null), UNIT_LOAD_FALLBACK_MS);
+    });
+    const buffer = await Promise.race([this.loadBuffer(url), loadDeadline]);
+    clearTimeout(fallbackTimer);
+    if (buffer) {
+      this.playAudioBuffer(buffer, SFX_GAIN_SCALE[fallback] ?? 1, 1);
+    } else {
+      this.playSfx(fallback);
+    }
+  }
+
   private playSfx(id: SfxId): void {
     const gainScale = SFX_GAIN_SCALE[id] ?? 1.0;
     const jitter = SFX_PITCH_JITTER[id] ?? 0;
@@ -814,28 +880,28 @@ export class WebAudioEngine implements Required<AudioAdapter> {
     this.playSfxWithOverrides(id, gainScale, playbackRate);
   }
 
-  private playSfxWithOverrides(id: SfxId, gainScale: number, playbackRate: number): void {
-    if (this.disposed) return;
-    if (this.settings.muted || this.settings.masterVolume <= 0 || this.settings.sfxVolume <= 0) return;
-
-    const cooldown = SFX_COOLDOWN_MS[id] ?? 0;
-    const ts = nowMs();
-    if (cooldown > 0) {
-      const last = this.lastPlayedAt.get(id) ?? -Infinity;
-      if (ts - last < cooldown) return;
-    }
-    this.lastPlayedAt.set(id, ts);
-
+  private canPlaySfx(key: string, cooldown: number): boolean {
+    if (this.disposed || this.settings.muted || this.settings.masterVolume <= 0 || this.settings.sfxVolume <= 0) return false;
     const ctx = this.ensureContext();
-    if (!ctx || ctx.state !== 'running') return;
-    if (this.activeSfxSources.size >= MAX_CONCURRENT_SFX) return;
+    if (!ctx || ctx.state !== 'running' || this.activeSfxSources.size >= MAX_CONCURRENT_SFX) return false;
+    const ts = nowMs();
+    if (ts - (this.lastPlayedAt.get(key) ?? -Infinity) < cooldown) return false;
+    if (cooldown > 0) this.lastPlayedAt.set(key, ts);
+    return true;
+  }
 
+  private playSfxWithOverrides(id: SfxId, gainScale: number, playbackRate: number): void {
+    if (!this.canPlaySfx(id, SFX_COOLDOWN_MS[id] ?? 0)) return;
     void this.playAudioUrl(SFX_PATHS[id], gainScale, playbackRate);
   }
 
   private async playAudioUrl(url: string, gainScale: number, playbackRate = 1): Promise<void> {
     const buffer = await this.loadBuffer(url);
-    if (!buffer || this.disposed) return;
+    if (buffer) this.playAudioBuffer(buffer, gainScale, playbackRate);
+  }
+
+  private playAudioBuffer(buffer: AudioBuffer, gainScale: number, playbackRate: number): void {
+    if (this.disposed || this.settings.muted || this.settings.masterVolume <= 0 || this.settings.sfxVolume <= 0) return;
     const ctx = this.ctx;
     const sfxGain = this.sfxGain;
     if (!ctx || !sfxGain || ctx.state !== 'running') return;
