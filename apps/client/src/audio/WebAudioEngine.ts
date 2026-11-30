@@ -105,7 +105,12 @@ export const SFX_PATHS: Readonly<Record<SfxId, string>> = {
   victory_fanfare: '/audio/sfx/sfx_victory_fanfare.mp3',
 };
 
+export const BGM_LOOP_START_SEC: Partial<Readonly<Record<BgmTrackId, number>>> = {
+  late: 5.755,
+};
+
 const BGM_CROSSFADE_SEC = 1.4;
+const BGM_LATE_CROSSFADE_SEC = 0.35;
 const BGM_OVERTIME_CROSSFADE_SEC = 0.6;
 const FOCUS_LOWPASS_HZ = 2400;
 const NORMAL_LOWPASS_HZ = 20000;
@@ -750,7 +755,12 @@ export class WebAudioEngine implements Required<AudioAdapter> {
 
     try {
       const now = ctx.currentTime ?? 0;
-      const fadeSec = trackId === 'overtime' ? BGM_OVERTIME_CROSSFADE_SEC : BGM_CROSSFADE_SEC;
+      const fadeSec =
+        trackId === 'late'
+          ? BGM_LATE_CROSSFADE_SEC
+          : trackId === 'overtime'
+            ? BGM_OVERTIME_CROSSFADE_SEC
+            : BGM_CROSSFADE_SEC;
       const hasPrev = Boolean(this.slots[prevIdx].source && this.slots[prevIdx].gain);
 
       const nextGain = ctx.createGain();
@@ -763,6 +773,11 @@ export class WebAudioEngine implements Required<AudioAdapter> {
       const nextSource = ctx.createBufferSource();
       nextSource.buffer = buffer;
       nextSource.loop = true;
+      const loopStartSec = BGM_LOOP_START_SEC[trackId] ?? 0;
+      if (loopStartSec > 0 && Number.isFinite(buffer.duration) && loopStartSec < buffer.duration) {
+        nextSource.loopStart = loopStartSec;
+        nextSource.loopEnd = buffer.duration;
+      }
       nextSource.connect(nextGain);
       nextSource.start(now);
 
