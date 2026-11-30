@@ -21,7 +21,80 @@ import {
   computeEstimatedEndTimeHHMM,
   isV1SupportedDisplay,
   lookupCraftRecipe,
+  CHALLENGER_STAR_STEP,
+  RANK_TIER_DEFINITIONS,
+  RANK_TRACK_MAX_ANCHOR,
+  computeRankTrackPosition,
+  formatRankTierLabel,
+  resolveRankTier,
 } from '../src/index.js';
+
+describe('shared competitive rank progression', () => {
+  it('resolves every tier and division from its first through its last point', () => {
+    const tiers = [
+      ['iron', '坚韧黑铁', 0, 299, 75, '#7a7f8a'],
+      ['bronze', '英勇黄铜', 300, 599, 75, '#b07b54'],
+      ['silver', '不屈白银', 600, 899, 75, '#9fb0c4'],
+      ['gold', '荣耀黄金', 900, 1199, 75, '#d8b262'],
+      ['platinum', '华贵铂金', 1200, 1599, 100, '#58b6b0'],
+      ['emerald', '流光翡翠', 1600, 1999, 100, '#3cb882'],
+      ['diamond', '璀璨钻石', 2000, 2399, 100, '#6da2ec'],
+      ['master', '超凡大师', 2400, 2699, 0, '#a87ce8'],
+      ['grandmaster', '傲世宗师', 2700, 2999, 0, '#d86a78'],
+    ] as const;
+    const divisions = ['IV', 'III', 'II', 'I'];
+    expect(RANK_TIER_DEFINITIONS).toHaveLength(10);
+    for (const [tierId, tierName, minScore, maxScore, divisionStep, accentHex] of tiers) {
+      expect(RANK_TIER_DEFINITIONS.find(({ id }) => id === tierId)).toMatchObject({
+        name: tierName, minScore, maxScore, accentHex, divisions: divisionStep ? divisions : [],
+      });
+      const ranges = divisionStep ? divisions.map((divisionLabel, index) => ({
+        divisionLabel, first: minScore + index * divisionStep, nextMilestoneScore: minScore + (index + 1) * divisionStep,
+      })) : [{ divisionLabel: null, first: minScore, nextMilestoneScore: maxScore + 1 }];
+      for (const { divisionLabel, first, nextMilestoneScore } of ranges) {
+        const displayLabel = divisionLabel === null ? tierName : `${tierName} ${divisionLabel}`;
+        for (const score of [first, nextMilestoneScore - 1]) {
+          expect(resolveRankTier(score)).toEqual({
+            tierId, tierName, minScore, score, divisionLabel, stars: null, displayLabel, nextMilestoneScore, accentHex,
+          });
+          expect(formatRankTierLabel(score)).toBe(displayLabel);
+        }
+      }
+    }
+    expect(resolveRankTier(-1)).toEqual(resolveRankTier(0));
+    expect(resolveRankTier(299.9)).toEqual(resolveRankTier(299));
+    expect(formatRankTierLabel(Number.NaN)).toBe('坚韧黑铁 IV');
+  });
+
+  it('starts Challenger at one star and adds a star every 50 points without a game cap', () => {
+    expect(RANK_TRACK_MAX_ANCHOR).toBe(3000);
+    expect(CHALLENGER_STAR_STEP).toBe(50);
+    expect(RANK_TIER_DEFINITIONS.at(-1)).toEqual({
+      id: 'challenger', name: '最强王者', shortName: '王者', minScore: 3000, maxScore: null, divisions: [], accentHex: '#f0cf82',
+    });
+    for (const [score, stars, nextMilestoneScore] of [[3000, 1, 3050], [3049, 1, 3050], [3050, 2, 3100],
+      [3150, 4, 3200], [3550, 12, 3600], [1_003_000, 20_001, 1_003_050]] as const) {
+      expect(resolveRankTier(score)).toEqual({ tierId: 'challenger', tierName: '最强王者', divisionLabel: null,
+        stars, displayLabel: `最强王者 · ${stars}星`, score, minScore: 3000, nextMilestoneScore, accentHex: '#f0cf82' });
+      expect(formatRankTierLabel(score)).toBe(`最强王者 · ${stars}星`);
+    }
+  });
+
+  it('keeps the track smooth at 3000 and extends towards a fixed or open end', () => {
+    expect(computeRankTrackPosition(-1)).toBe(0);
+    expect(computeRankTrackPosition(0)).toBe(0);
+    expect(computeRankTrackPosition(1500)).toBeCloseTo(0.45);
+    const atAnchor = computeRankTrackPosition(3000);
+    expect(atAnchor).toBeCloseTo(0.9);
+    expect(computeRankTrackPosition(3000.1) - atAnchor).toBeCloseTo(atAnchor - computeRankTrackPosition(2999.9), 7);
+    expect(computeRankTrackPosition(3150)).toBeGreaterThan(atAnchor);
+    expect(computeRankTrackPosition(1_003_000)).toBeGreaterThan(computeRankTrackPosition(3150));
+    expect(computeRankTrackPosition(1_003_000)).toBeLessThan(1);
+    expect(computeRankTrackPosition(3000, 4000)).toBeLessThan(1);
+    expect(computeRankTrackPosition(4000, 4000)).toBe(1);
+    expect(computeRankTrackPosition(5000, 4000)).toBe(1);
+  });
+});
 
 describe('@pkg/contracts & canonical content invariants', () => {
   it('defaults legacy tactician fields and accepts exactly the three catalog IDs', () => {

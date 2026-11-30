@@ -246,17 +246,17 @@ export function LearningRewardBanner({
           kind: 'phase_loot',
           key: `${snapshot.matchId}:gain:${seqRef.current}`,
           kicker: isAugOnly
-            ? `第 ${snapshot.round} 轮 · 强化符文激活`
+            ? `第 ${snapshot.round} 轮 · 符文`
             : isItemOnly
-              ? `第 ${snapshot.round} 轮 · 装备与物资入库`
-              : `第 ${snapshot.round} 轮 · 阶段补给到账`,
+              ? `第 ${snapshot.round} 轮 · 装备`
+              : `第 ${snapshot.round} 轮 · 补给`,
           title: isAugOnly
             ? augDef.name
             : isItemOnly
               ? `获得 ${gainedItemIds.length} 件装备`
               : leveledUp !== null
-                ? `回合结算 · 升至 Lv.${leveledUp}`
-                : '本阶段收获',
+                ? `升至 Lv.${leveledUp}`
+                : '阶段收益',
           baseGold,
           interestGold,
           bonusGold,
@@ -342,13 +342,13 @@ export function LearningRewardBanner({
 
               <div className="sf-reward-body">
                 <div className="sf-reward-kicker">
-                  学习节点 {active.nodeNumber} · 战果结算
+                  节点 {active.nodeNumber} · 结算
                 </div>
                 <div className="sf-reward-title-row">
                   <span className="sf-reward-title">
                     {active.totalCount > 0
-                      ? `答对 ${active.correctCount} / ${active.totalCount} 题`
-                      : '本节学习已完成'}
+                      ? `答对 ${active.correctCount}/${active.totalCount}`
+                      : '本节已完成'}
                   </span>
                   {perfect ? (
                     <span className="sf-reward-perfect">
@@ -358,15 +358,15 @@ export function LearningRewardBanner({
                   ) : excellent ? (
                     <span className="sf-reward-excellent" data-testid="reward-performance-excellent">
                       <GameUiIcon name="star" size={12} />
-                      <span>表现优异</span>
+                      <span>优异</span>
                     </span>
                   ) : null}
                 </div>
                 <div className="sf-reward-loot-row">
                   <span className="sf-reward-pill--gold">
                     <GameUiIcon name="coin" size={15} />
-                    <span>+{active.grantedGold} 金币</span>
-                    {orbTotal > 0 ? <span className="sf-reward-pill--orb">· {orbTotal} 枚宝球</span> : null}
+                    <span>+{active.grantedGold}G</span>
+                    {orbTotal > 0 ? <span className="sf-reward-pill--orb">· {orbTotal} 宝球</span> : null}
                   </span>
                   <span className="sf-reward-pill--charge">
                     <GameUiIcon name="spark" size={13} />
@@ -375,7 +375,7 @@ export function LearningRewardBanner({
                   {active.bonusRerollVouchers > 0 ? (
                     <span className="sf-reward-pill--charge" data-testid="learning-bonus-vouchers">
                       <GameUiIcon name="star" size={13} />
-                      <span>免费刷新券 +{active.bonusRerollVouchers}</span>
+                      <span>刷新券 +{active.bonusRerollVouchers}</span>
                     </span>
                   ) : null}
                   {active.bonusItemIds.map((itemId, idx) => {
@@ -392,7 +392,7 @@ export function LearningRewardBanner({
                     );
                   })}
                 </div>
-                {orbTotal > 0 ? <p className="sf-reward-pickup-hint">点击棋盘上的宝球，或移动领航员拾取。</p> : null}
+                {orbTotal > 0 ? <p className="sf-reward-pickup-hint">点击或靠近棋盘宝球拾取</p> : null}
               </div>
             </>
           );
@@ -450,7 +450,7 @@ export function LearningRewardBanner({
                 ) : null}
                 {active.vouchersGained > 0 ? (
                   <span className="sf-reward-pill--charge">
-                    <span>免费刷新券 +{active.vouchersGained}</span>
+                    <span>刷新券 +{active.vouchersGained}</span>
                   </span>
                 ) : null}
                 {active.gainedItemIds.map((itemId, idx) => {

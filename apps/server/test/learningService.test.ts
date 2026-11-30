@@ -252,13 +252,14 @@ describe('real PostgreSQL HTTP and shared learning persistence', () => {
     expect(cards).toHaveLength(1); expect(cards[0]!.familyId).toBe(q.familyId); expect(cards[0]!.reps).toBeGreaterThan(beforeCard.reps);
   });
 
-  it('serves the exact plural rankings route with the current seasonTerm and an honest unranked state', async () => {
+  it('serves the exact plural rankings route with the current seasonTerm and zero points and Iron IV for a new account', async () => {
     const { token } = await account();
     const response = await http({ method: 'GET', url: '/api/rankings/quick', headers: headers(token) });
     expect(response.statusCode, response.body).toBe(200);
     expect(response.json().currentSeasonTerm).toMatchObject({ seasonTermId: 'S1-TERM-01', label: 'S1 第一赛季', rewardsSettled: false });
     expect(Number.isFinite(new Date(response.json().currentSeasonTerm.startsAtIso).getTime())).toBe(true);
-    expect(response.json().self).toMatchObject({ status: 'unranked', rankScore: null, leaderboardRank: null });
+    expect(response.json().self).toMatchObject({ status: 'ranked', tierLabel: '坚韧黑铁 IV', rankScore: 0, leaderboardRank: null, matchesPlayed: 0 });
+    expect(response.json().nearbyEntries).toEqual([]);
     expect(response.json().entries).toEqual([]); expect(response.json().isEmpty).toBe(true);
   });
 

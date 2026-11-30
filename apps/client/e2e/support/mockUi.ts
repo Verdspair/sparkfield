@@ -10,11 +10,25 @@ export const profile = {
   preferredArena: 'orbital_elevator_port', preferredTacticianId: 'tactician_lumina_bell',
   displaySettings: { fullscreen: false, orientation: 'landscape' }, avatarFrameId: null, boardPlaqueId: null,
 };
-export const me = { profile, rewardPointsBalance: 100, standings: [], activeSeat: null };
 export const season = {
   seasonTermId: 'audit-season', label: '审计赛季', startsAtIso: '2026-01-01T00:00:00Z',
   endsAtIso: '2027-01-01T00:00:00Z', rewardsSettled: false,
 };
+export const defaultStanding = (durationMode: 'quick' | 'standard' | 'deep') => ({
+  seasonTermId: season.seasonTermId,
+  durationMode,
+  status: 'ranked' as const,
+  tierLabel: '坚韧黑铁 IV',
+  rankScore: 0,
+  leaderboardRank: null,
+  matchesPlayed: 0,
+});
+export const standings = [
+  defaultStanding('quick'),
+  defaultStanding('standard'),
+  defaultStanding('deep'),
+];
+export const me = { profile, rewardPointsBalance: 100, standings, activeSeat: null };
 export const emptyLobby = { prepRoom: null, acceptPrompt: null, match: null, selfPrefs: null };
 export const roomLobby = {
   prepRoom: {
@@ -63,6 +77,15 @@ export const test = base.extend<{ mock: (handlers?: RouteHandlers, token?: strin
         'GET /api/learning/dashboard': dashboard,
         'GET /api/learning/courses': dashboard.coursePacks,
         'GET /api/matches/history': [],
+        'GET /api/ranking/quick': {
+          entries: [], nearbyEntries: [], self: defaultStanding('quick'), isEmpty: true, selfInTopN: false, currentSeasonTerm: season,
+        },
+        'GET /api/ranking/standard': {
+          entries: [], nearbyEntries: [], self: defaultStanding('standard'), isEmpty: true, selfInTopN: false, currentSeasonTerm: season,
+        },
+        'GET /api/ranking/deep': {
+          entries: [], nearbyEntries: [], self: defaultStanding('deep'), isEmpty: true, selfInTopN: false, currentSeasonTerm: season,
+        },
         'POST /api/auth/logout': { ok: true },
       };
       await page.route((url) => url.pathname.startsWith('/api/'), async (route) => {

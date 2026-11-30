@@ -32,7 +32,7 @@ const AUGMENT_TIER_GLYPHS: Readonly<Record<AugmentTier, string>> = {
 function AugmentMark({ tier }: { readonly tier: AugmentTier }): React.JSX.Element {
   return (
     <span className="sf-choice-mark" aria-hidden="true">
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
         <path d={AUGMENT_TIER_GLYPHS[tier]} stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
       </svg>
     </span>
@@ -89,7 +89,7 @@ export function MatchChoiceModal({
                     >
                       <div className="sf-choice-card-heading">
                         <AugmentMark tier={tier} />
-                        <div>
+                        <div style={{ minWidth: 0 }}>
                           <span className="sf-augment-tier-tag">{AUGMENT_TIER_LABELS[tier]}</span>
                           <h3 className="sf-augment-name">{aug?.name ?? '强化符文'}</h3>
                         </div>
@@ -115,7 +115,7 @@ export function MatchChoiceModal({
                       }
                       data-testid={`reroll-augment-${slotIdx}`}
                     >
-                      {canReroll ? '刷新此符文' : '已刷新'}
+                      {canReroll ? '刷新' : '已刷新'}
                     </button>
                   </div>
                 );
@@ -161,8 +161,8 @@ export function MatchChoiceModal({
                       )}
                     </div>
                     {matchingUnitIds.length > 0 ? (
-                      <div className="sf-anvil-fits" aria-label="推荐佩戴棋子">
-                        <span>适合</span>
+                      <div className="sf-anvil-fits" aria-label="适用棋子">
+                        <span>适用</span>
                         {matchingUnitIds.map((unitId) => (
                           <UnitPortrait key={unitId} unitId={unitId} size="sm" />
                         ))}
@@ -223,16 +223,14 @@ export function MatchLineupPlannerModal({
       className="blc-modal-backdrop sf-hud-modal"
       role="dialog"
       aria-modal="true"
-      aria-label="10槽阵容规划器"
+      aria-label="阵容规划"
       data-testid="lineup-planner-modal"
     >
       <div className="ui-metal-frame blc-workbench-modal">
         <div className="blc-col-head">
-          <div>
-            <h3 style={{ margin: 0 }}>
-              阵容规划 {lineupPlan.length}/{LINEUP_PLANNER_MAX_SLOTS}
-            </h3>
-          </div>
+          <h3 style={{ margin: 0 }}>
+            阵容规划 {lineupPlan.length}/{LINEUP_PLANNER_MAX_SLOTS}
+          </h3>
           <div style={{ display: 'flex', gap: 8 }}>
             {lineupPlan.length > 0 ? (
               <button
@@ -241,7 +239,7 @@ export function MatchLineupPlannerModal({
                 disabled={serverCommandsLocked}
                 onClick={onClearPlan}
               >
-                清空规划
+                清空
               </button>
             ) : null}
             <button
@@ -254,13 +252,13 @@ export function MatchLineupPlannerModal({
           </div>
         </div>
 
-        <div className="sf-planner-selected-strip" style={{ margin: '8px 0 4px' }}>
+        <div className="sf-planner-selected-strip">
           <span style={{ fontSize: 12, color: 'var(--text-secondary)', marginRight: 4 }}>
             目标阵容
           </span>
           {lineupPlan.length === 0 ? (
             <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-              点击下方棋子加入规划，商店刷新将自动标星提醒。
+              点击棋子加入规划
             </span>
           ) : (
             lineupPlan.map((uid) => {
@@ -286,22 +284,20 @@ export function MatchLineupPlannerModal({
           )}
         </div>
 
-        <div className="ui-frosted-panel" style={{ padding: 8, margin: '4px 0 8px' }}>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
-            <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>羁绊预览</span>
-            {plannedTraits.length === 0 ? (
-              <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>选择棋子加入规划。</span>
-            ) : (
-              plannedTraits.map((pt) => (
-                <span
-                  key={pt.traitName}
-                  className={`blc-chip ${pt.activeTier > 0 ? 'blc-chip--gold' : ''}`}
-                >
-                  {pt.traitName} ({pt.count})
-                </span>
-              ))
-            )}
-          </div>
+        <div className="sf-planner-traits-strip">
+          <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>羁绊预览</span>
+          {plannedTraits.length === 0 ? (
+            <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>暂无羁绊</span>
+          ) : (
+            plannedTraits.map((pt) => (
+              <span
+                key={pt.traitName}
+                className={`blc-chip ${pt.activeTier > 0 ? 'blc-chip--gold' : ''}`}
+              >
+                {pt.traitName} ({pt.count})
+              </span>
+            ))
+          )}
         </div>
 
         <div className="blc-workbench-scroll">
@@ -379,7 +375,7 @@ export function MatchCodexModal({
       <div className="ui-metal-frame blc-workbench-modal">
         <div className="blc-col-head">
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-            <div className="sf-equip-view-switch" role="tablist" aria-label="局内图鉴切换">
+            <div className="sf-equip-view-switch" role="tablist" aria-label="图鉴切换">
               <button
                 type="button"
                 role="tab"
@@ -388,7 +384,7 @@ export function MatchCodexModal({
                 onClick={() => setActiveTab('items')}
                 data-testid="codex-tab-items"
               >
-                装备合成图鉴
+                装备合成
               </button>
               <button
                 type="button"
@@ -421,7 +417,7 @@ export function MatchCodexModal({
               <input
                 type="search"
                 className="sf-equip-search-input"
-                placeholder="搜装备、散件、效果…"
+                placeholder="搜装备、散件、效果"
                 value={itemSearch}
                 onChange={(e) => setItemSearch(e.target.value)}
                 data-testid="codex-item-search"

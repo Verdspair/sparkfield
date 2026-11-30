@@ -2,8 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sql } from 'kysely';
-import { ClientQuestionViewSchema, DEFAULT_TACTICIAN_ID, FinalBoardSnapshotSchema, LearningArcMetaSchema,
-  MatchStudyBlueprintSchema, MODE_BUDGETS, SEASON1_UNITS_BY_ID, TacticianIdSchema,
+import { ClientQuestionViewSchema, DEFAULT_TACTICIAN_ID, FinalBoardSnapshotSchema, formatRankTierLabel, LearningArcMetaSchema,
+  MatchStudyBlueprintSchema, MODE_BUDGETS, ModeStandingSummarySchema, SEASON1_UNITS_BY_ID, TacticianIdSchema,
   type ClientQuestionView, type CoursePack, type DurationMode, type GameCommand, type LearningArcMeta, type MatchStudyBlueprint, type UserProfile } from '@pkg/contracts';
 import type { SeatState } from '@pkg/game-core';
 import type { LearningGoldSettlement } from '@pkg/learning-core';
@@ -14,6 +14,7 @@ import { DEFAULT_SEASON_TERM_ID } from '../src/db/migrate.js';
 import { getCoursePack, getPrivateFsrsCards } from '../src/db/repositories.js';
 import { grantRewardPoints } from '../src/rewards/rewardsService.js';
 import type { LobbyState } from '../src/lobby/lobbyService.js';
+import type { LeaderboardResult } from '../src/ranking/rankingService.js';
 
 interface SdkRoom {
   roomId: string; sessionId: string;
@@ -726,8 +727,14 @@ describe.each([
     FinalBoardSnapshotSchema.parse(summary.competitive.finalBoardSnapshot);
     expect(summary.learning.nodes).toHaveLength(MODE_BUDGETS.modes[mode].learning.length);
     expect(summary.learning.wrongQuestionIds.length).toBeGreaterThan(0);
-    if (queueType === 'ranked') expect(summary.competitive.standing).toMatchObject({ status: 'ranked', matchesPlayed: 1 });
-    else expect(summary.competitive.standing).toBeNull();
+    if (queueType === 'ranked') {
+      const standing = ModeStandingSummarySchema.parse(summary.competitive.standing);
+      expect(standing).toMatchObject({ status: 'ranked', matchesPlayed: 1, tierLabel: formatRankTierLabel(standing.rankScore!) });
+      const leaderboard = await ok<LeaderboardResult>(`/api/ranking/${mode}?limit=1`, person.token);
+      expect(leaderboard.self).toEqual(standing);
+      expect(leaderboard.nearbyEntries).toContainEqual(expect.objectContaining({ userId: person.profile.userId,
+        rankScore: standing.rankScore, leaderboardRank: standing.leaderboardRank, tierLabel: standing.tierLabel }));
+    } else expect(summary.competitive.standing).toBeNull();
     const exit = await studyInbox.wait<Snapshot>('snapshot', (s) => s.phase === 'exit');
     expect(exit.versionLock).toEqual(initial.versionLock); expect(exit.summary).toEqual(summary);
     const snapshots = streams.flatMap((stream) => stream.messages)

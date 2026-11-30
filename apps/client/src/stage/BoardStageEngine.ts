@@ -332,7 +332,8 @@ export class BoardStageEngine {
     this.arena = new ArenaStageAssembly(this.materials, initialTheme);
     this.lobbyStage = new LobbyStageAssembly(this.materials, this.currentTacticianId);
     this.lobbyStage.setMode(this.sceneMode, true);
-    (this.lobbyStage as { setTheme?: (t: ArenaThemeId) => void }).setTheme?.(initialTheme);
+    this.lobbyStage.setTheme(initialTheme);
+    this.lobbyStage.applyQualityPreset(this.graphicsSettings.qualityPreset);
     this.unitFactory = new UnitMeshFactory(this.materials);
     this.vfx = new StageVfxManager(this.materials, this.tweenGroup);
 
@@ -371,6 +372,7 @@ export class BoardStageEngine {
     this.graphicsSettings = next;
     this.materials.setUnitOutlineStrength(OUTLINE_LEVEL_STRENGTH[next.outlineLevel]);
     this.materials.setUnitOutlinePixels(OUTLINE_LEVEL_PIXELS[next.outlineLevel]);
+    this.lobbyStage.applyQualityPreset(next.qualityPreset);
     if (this.selectiveBloom) {
       this.selectiveBloom.intensity = next.bloomEnabled ? BASE_BLOOM_INTENSITY : 0;
     }

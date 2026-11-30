@@ -3,6 +3,7 @@ import {
   SEASON1_AUGMENTS,
   SEASON1_UNITS_BY_ID,
   lookupItemById,
+  resolveRankTier,
 } from '@pkg/contracts';
 import { MarkdownKatexBlock } from '@pkg/learning-ui';
 import { TacticianPortrait, UnitPortrait } from '../components/UnitPortrait.js';
@@ -12,8 +13,17 @@ import {
   DURATION_MODE_LABELS,
   QUEUE_TYPE_LABELS,
   formatQuarterPoints,
+  resolveEffectiveRankScore,
 } from '../utils/antiFakeZero.js';
 import './matchHud.css';
+
+function ArrowRightSvg(): React.JSX.Element {
+  return (
+    <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true" style={{ marginInline: 5, verticalAlign: '-2px' }}>
+      <path d="M3 8H12.5M9 4.5L12.5 8L9 11.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
 
 export function MatchSummaryModal(): React.JSX.Element | null {
   const {
@@ -59,10 +69,10 @@ export function MatchSummaryModal(): React.JSX.Element | null {
       return {
         questionId: qid,
         knowledgeNode: found?.knowledgeNode ?? '章节复习',
-        stemMd: found?.stemMd ?? '题目已收录至错题档案。',
+        stemMd: found?.stemMd ?? '题目已收录至错题本。',
         explanationMd:
           found?.explanationMd ??
-          '在大厅「学习」中复练，可查看原题与解析。',
+          '可在学习中心查看原题与解析。',
       };
     });
   }, [summary]);
@@ -117,19 +127,19 @@ export function MatchSummaryModal(): React.JSX.Element | null {
       aria-label="本局结算"
       data-testid="match-summary-modal"
     >
-      <div className="ui-metal-frame sf-summary-shell">
+      <div className="sf-summary-shell">
         <header className="sf-summary-hero">
           <div className="sf-summary-hero__left">
             <TacticianPortrait
               tacticianId={selfTacticianId}
               size="md"
-              alt={selfSeat?.nickname ?? '小小领航员'}
+              alt={selfSeat?.nickname ?? '领航员'}
             />
             <div>
               <div className="sf-summary-brand-kicker">
-                SparkField · 灵光之野 · S1 · 光锥之外
+                SparkField · S1
               </div>
-              <h2 style={{ margin: '2px 0 4px', fontSize: 22 }}>荣耀航行结算</h2>
+              <h2 style={{ margin: '2px 0 4px', fontSize: 21, fontWeight: 700 }}>本局结算</h2>
               <p className="blc-summary-meta" style={{ margin: 0 }}>
                 {DURATION_MODE_LABELS[matchSnapshot.mode]} · {QUEUE_TYPE_LABELS[competitive.queueType]}
               </p>
@@ -148,8 +158,8 @@ export function MatchSummaryModal(): React.JSX.Element | null {
 
         <div className="blc-summary-grid">
           <section
-            className="ui-frosted-panel blc-summary-col"
-            aria-label="竞技结果摘要"
+            className="sf-summary-col blc-summary-col"
+            aria-label="竞技战绩"
             data-testid="summary-competitive-col"
           >
             <div className="blc-col-head">
@@ -170,26 +180,29 @@ export function MatchSummaryModal(): React.JSX.Element | null {
                   <strong>段位待核验</strong>
                 </span>
               ) : (
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
                   <div>
                     <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
                       {DURATION_MODE_LABELS[matchSnapshot.mode]}段位
                     </div>
-                    <strong style={{ fontSize: 16 }}>
-                      {competitive.standingBefore?.status === 'ranked'
-                        ? `${competitive.standingBefore.tierLabel} (${competitive.standingBefore.rankScore} 分)`
-                        : '未定级'}{' '}
-                      → {competitive.standing.tierLabel} ({competitive.standing.rankScore} 分)
+                    <strong style={{ fontSize: 15, display: 'inline-flex', alignItems: 'center', flexWrap: 'wrap' }}>
+                      <span>
+                        {`${resolveRankTier(resolveEffectiveRankScore(competitive.standingBefore)).displayLabel} (${resolveEffectiveRankScore(competitive.standingBefore)})`}
+                      </span>
+                      <ArrowRightSvg />
+                      <span>
+                        {`${resolveRankTier(resolveEffectiveRankScore(competitive.standing)).displayLabel} (${resolveEffectiveRankScore(competitive.standing)})`}
+                      </span>
                     </strong>
                   </div>
                   {competitive.rankScoreDelta !== null ? (
                     <span
                       className="blc-chip blc-chip--gold"
-                      style={{ fontSize: 14, fontWeight: 800 }}
+                      style={{ fontSize: 13.5, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}
                     >
                       {competitive.rankScoreDelta >= 0
-                        ? `+${competitive.rankScoreDelta} 分`
-                        : `${competitive.rankScoreDelta} 分`}
+                        ? `+${competitive.rankScoreDelta}`
+                        : `${competitive.rankScoreDelta}`}
                     </span>
                   ) : null}
                 </div>
@@ -198,7 +211,7 @@ export function MatchSummaryModal(): React.JSX.Element | null {
 
             <div>
               <div className="blc-field__label" style={{ marginBottom: 6 }}>
-                最终阵容 · {competitive.finalBoardSnapshot.level} 级
+                最终阵容 · Lv.{competitive.finalBoardSnapshot.level}
               </div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 8 }}>
                 {competitive.finalBoardSnapshot.activeTraits
@@ -258,11 +271,13 @@ export function MatchSummaryModal(): React.JSX.Element | null {
                       />
                       <span>
                         {seatInfo?.nickname ?? '玩家'}
-                        {competitive.queueType === 'solo' && seatInfo?.isBot ? ' · 电脑' : ''}
-                        {isMe ? ' · 你' : ''}
+                        {competitive.queueType === 'solo' && seatInfo?.isBot ? ' · AI' : ''}
+                        {isMe ? ' · 我' : ''}
                       </span>
                     </span>
-                    <strong>{formatQuarterPoints(p.victoryPoints)} 胜点</strong>
+                    <strong style={{ fontVariantNumeric: 'tabular-nums' }}>
+                      {formatQuarterPoints(p.victoryPoints)} 胜点
+                    </strong>
                   </div>
                 );
               })}
@@ -270,30 +285,30 @@ export function MatchSummaryModal(): React.JSX.Element | null {
           </section>
 
           <section
-            className="ui-frosted-panel blc-summary-col"
-            aria-label="学习收获摘要"
+            className="sf-summary-col blc-summary-col"
+            aria-label="学习收获"
             data-testid="summary-learning-col"
           >
             <div className="blc-col-head">
               <h3>学习收获</h3>
               <span className="blc-chip blc-chip--gold" data-testid="summary-reward-points-granted">
                 {isOfflineSandboxMatch
-                  ? '离线演练 · 不计积分'
-                  : `+${learning.rewardPointsGranted} 研学积分`}
+                  ? '离线不计积分'
+                  : `+${learning.rewardPointsGranted} 积分`}
               </span>
             </div>
 
-            <div className="blc-field__label">节点充能与法球账本</div>
+            <div className="blc-field__label">节点充能</div>
             {learning.nodes.length === 0 ? (
-              <div className="blc-muted-hint">暂无完成记录。</div>
+              <div className="blc-muted-hint">暂无节点记录</div>
             ) : (
               <div className="blc-node-ledger-list">
                 {learning.nodes.map((nd) => (
                   <div key={nd.nodeIndex} className="blc-placement-row">
                     <span>
-                      <strong>节点 {nd.nodeIndex + 1}</strong> · 充能 {nd.rawEarnedCents} + {nd.carryInCents}
+                      <strong>节点 {nd.nodeIndex + 1}</strong> · {nd.rawEarnedCents} + {nd.carryInCents}
                     </span>
-                    <span style={{ color: 'var(--gold-light)', fontWeight: 700 }}>
+                    <span style={{ color: 'var(--gold-light)', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
                       +{nd.grantedIntegerGold}G · 余 {nd.carryOutCents}/100
                     </span>
                   </div>
@@ -302,7 +317,7 @@ export function MatchSummaryModal(): React.JSX.Element | null {
             )}
 
             <div className="blc-subtle-banner" data-testid="summary-cleared-carry-note">
-              剩余充能 <strong>{learning.discardedCarryCents}/100</strong> 已清零，不跨局保留。
+              余留充能 <strong>{learning.discardedCarryCents}/100</strong> 已结算清零
             </div>
 
             <div>
@@ -310,9 +325,7 @@ export function MatchSummaryModal(): React.JSX.Element | null {
                 待复习 {learning.wrongQuestionIds.length} 题
               </div>
               {learning.wrongQuestionIds.length === 0 ? (
-                <div className="blc-chip blc-chip--gold">
-                  已答题目全部正确
-                </div>
+                <div className="blc-chip blc-chip--gold">全部正确</div>
               ) : (
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                   {wrongQuestionDetails.map((w) => (
@@ -327,7 +340,7 @@ export function MatchSummaryModal(): React.JSX.Element | null {
         </div>
 
         {reviewDrawerOpen ? (
-          <div className="ui-frosted-panel blc-voluntary-review" data-testid="voluntary-review-drawer">
+          <div className="sf-summary-col blc-voluntary-review" data-testid="voluntary-review-drawer">
             <div className="blc-col-head">
               <strong>错题复盘</strong>
               <button
@@ -342,7 +355,7 @@ export function MatchSummaryModal(): React.JSX.Element | null {
               </button>
             </div>
             {wrongQuestionDetails.length === 0 ? (
-              <p style={{ margin: 0, fontSize: 13 }}>本局没有错题。</p>
+              <p style={{ margin: 0, fontSize: 13, color: 'var(--text-muted)' }}>本局无错题</p>
             ) : (
               <div className="blc-review-items">
                 {wrongQuestionDetails.map((item) => (

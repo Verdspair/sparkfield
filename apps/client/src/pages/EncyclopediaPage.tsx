@@ -11,6 +11,7 @@ import {
 } from '@pkg/contracts';
 import { DescriptionModeToggle, GameEffectText, LoreArchiveReader, UnitLoreDrawer } from '@pkg/learning-ui';
 import { EquipmentCodexMatrix } from '../components/EquipmentCodexMatrix.js';
+import { TraitGlyphIcon } from '../components/GameUiIcons.js';
 import { ARENA_THEME_OPTIONS } from '../components/PersistentStageCanvas.js';
 import { SubpageShell } from '../components/SubpageShell.js';
 import { TacticianPortrait, UnitPortrait } from '../components/UnitPortrait.js';
@@ -41,12 +42,10 @@ interface NormalizedTraitEntry {
   emblemId?: string;
 }
 
-
-
-const ARENA_LORE_DESCRIPTIONS: Readonly<Record<ArenaThemeId, string>> = {
-  orbital_elevator_port: '晨曦天青穹顶与近地轨道天梯，适合清晰辨识棋子站位与法球动线。',
-  mercury_dyson_forge: '恒星琥珀日冕与戴森聚光镜阵，炽金光影衬托高费核心弈子。',
-  event_horizon_observatory: '深空紫晶星雾与悬浮吸积环，展现星际观测站的冷月金属质感。',
+const ARENA_SHORT_DESCRIPTIONS: Readonly<Record<ArenaThemeId, string>> = {
+  orbital_elevator_port: '近地轨道天梯港，天青穹顶。',
+  mercury_dyson_forge: '水星戴森聚光阵，琥珀日冕。',
+  event_horizon_observatory: '视界边缘观测台，深空星环。',
 };
 
 const COST_FILTERS: readonly (0 | 1 | 2 | 3 | 4 | 5)[] = [0, 1, 2, 3, 4, 5];
@@ -63,6 +62,14 @@ function readInitialEncyclopediaTab(): EncyclopediaTab {
   } catch {
   }
   return 'units';
+}
+
+function CloseIconSvg(): React.JSX.Element {
+  return (
+    <svg width="12" height="12" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+      <path d="M3 3L11 11M11 3L3 11" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+    </svg>
+  );
 }
 
 export function EncyclopediaPage(): React.JSX.Element {
@@ -198,8 +205,6 @@ export function EncyclopediaPage(): React.JSX.Element {
     );
   }, [allTraits, q]);
 
-
-
   const filteredAugments = useMemo(() => {
     if (!q) return SEASON1_AUGMENTS;
     return SEASON1_AUGMENTS.filter(
@@ -250,7 +255,7 @@ export function EncyclopediaPage(): React.JSX.Element {
     setEquippingTactician(true);
     try {
       await setPreferredTacticianId(previewTactician.id);
-      pushToast(`已装备小小领航员：${previewTactician.name}`, 'success');
+      pushToast(`已装备：${previewTactician.name}`, 'success');
     } catch (err) {
       pushToast(err instanceof Error ? err.message : '装备领航员失败', 'error');
     } finally {
@@ -264,7 +269,7 @@ export function EncyclopediaPage(): React.JSX.Element {
     setEquippingArena(true);
     try {
       await setArenaThemeLive(previewArena.id);
-      pushToast(`已设为默认舞台：${previewArena.name}`, 'success');
+      pushToast(`已切换舞台：${previewArena.name}`, 'success');
     } finally {
       setEquippingArena(false);
     }
@@ -272,15 +277,15 @@ export function EncyclopediaPage(): React.JSX.Element {
 
   const sidebarNav = (
     <nav aria-label="藏品与图鉴分类" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-      <div className="sf-sidebar-group-label">藏品装备</div>
+      <div className="sf-sidebar-group-label">藏品</div>
       <button
         type="button"
         className={`sf-rail-btn ${activeCategory === 'tacticians' ? 'sf-rail-btn--active' : ''}`.trim()}
         onClick={() => selectCategory('tacticians')}
         data-testid="enc-tab-tacticians"
       >
-        <span>小小领航员</span>
-        <span>({TACTICIAN_CATALOG.length})</span>
+        <span>领航员</span>
+        <span className="sf-rail-btn__count">{TACTICIAN_CATALOG.length}</span>
       </button>
       <button
         type="button"
@@ -288,12 +293,12 @@ export function EncyclopediaPage(): React.JSX.Element {
         onClick={() => selectCategory('arenas')}
         data-testid="enc-tab-arenas"
       >
-        <span>竞技场舞台</span>
-        <span>({ARENA_THEME_OPTIONS.length})</span>
+        <span>舞台</span>
+        <span className="sf-rail-btn__count">{ARENA_THEME_OPTIONS.length}</span>
       </button>
 
       <div className="sf-sidebar-group-label" style={{ marginTop: 8 }}>
-        赛季图鉴
+        图鉴
       </div>
       <button
         type="button"
@@ -341,23 +346,26 @@ export function EncyclopediaPage(): React.JSX.Element {
   const searchActions = (
     <div className="sf-enc-search-wrap">
       <DescriptionModeToggle size="sm" />
-      <input
-        type="search"
-        className="sf-enc-search-input"
-        placeholder="搜索棋子、羁绊、装备、符文…"
-        value={searchQuery}
-        onChange={(e) => setSearchQuery(e.target.value)}
-        data-testid="encyclopedia-search-input"
-      />
-      {searchQuery ? (
-        <button
-          type="button"
-          className="blc-btn blc-btn--ghost blc-btn--xs"
-          onClick={() => setSearchQuery('')}
-        >
-          清空
-        </button>
-      ) : null}
+      <div className="sf-enc-search-box">
+        <input
+          type="search"
+          className="sf-enc-search-input"
+          placeholder="搜索名称或关键词"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          data-testid="encyclopedia-search-input"
+        />
+        {searchQuery ? (
+          <button
+            type="button"
+            className="sf-enc-search-clear"
+            aria-label="清空搜索"
+            onClick={() => setSearchQuery('')}
+          >
+            <CloseIconSvg />
+          </button>
+        ) : null}
+      </div>
     </div>
   );
 
@@ -370,7 +378,7 @@ export function EncyclopediaPage(): React.JSX.Element {
 
   return (
     <SubpageShell
-      title="藏品与图鉴"
+      title="藏品图鉴"
       testId="encyclopedia-page"
       headerActions={searchActions}
       sidebar={sidebarNav}
@@ -414,20 +422,13 @@ export function EncyclopediaPage(): React.JSX.Element {
           </div>
 
           <section className="sf-showcase-pedestal" data-testid="tactician-showcase-stage">
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-              <span className="blc-chip">{previewTactician.factionLabel}</span>
-              {preferredTacticianId === previewTactician.id ? (
-                <span className="blc-chip blc-chip--gold">出战中</span>
-              ) : null}
-            </div>
+            <span className="blc-chip">{previewTactician.factionLabel}</span>
 
-            <div className="sf-showcase-stage-ring">
-              <TacticianPortrait
-                tacticianId={previewTactician.id}
-                size="lg"
-                alt={previewTactician.name}
-              />
-            </div>
+            <TacticianPortrait
+              tacticianId={previewTactician.id}
+              size="lg"
+              alt={previewTactician.name}
+            />
 
             <div>
               <h2 style={{ margin: 0, fontSize: 22, color: 'var(--gold-light)' }}>
@@ -439,8 +440,8 @@ export function EncyclopediaPage(): React.JSX.Element {
               <p
                 style={{
                   margin: '10px auto 0',
-                  maxWidth: 440,
-                  fontSize: 14,
+                  maxWidth: 420,
+                  fontSize: 13.5,
                   lineHeight: 1.6,
                   color: 'var(--text-secondary)',
                 }}
@@ -457,7 +458,7 @@ export function EncyclopediaPage(): React.JSX.Element {
               data-testid={`equip-tactician-${previewTactician.id}`}
             >
               {preferredTacticianId === previewTactician.id
-                ? '当前出战中'
+                ? '出战中'
                 : equippingTactician
                   ? '装备中…'
                   : '装备出战'}
@@ -495,7 +496,7 @@ export function EncyclopediaPage(): React.JSX.Element {
                       <strong style={{ fontSize: 15 }}>{opt.name}</strong>
                       {equipped ? (
                         <span className="blc-chip blc-chip--gold" style={{ fontSize: 11 }}>
-                          当前舞台
+                          使用中
                         </span>
                       ) : null}
                     </div>
@@ -515,24 +516,19 @@ export function EncyclopediaPage(): React.JSX.Element {
             />
 
             <div>
-              {arenaTheme === previewArena.id ? (
-                <div style={{ display: 'flex', justifyContent: 'center', gap: 8, marginBottom: 8 }}>
-                  <span className="blc-chip blc-chip--gold">默认舞台</span>
-                </div>
-              ) : null}
               <h2 style={{ margin: 0, fontSize: 22, color: 'var(--gold-light)' }}>
                 {previewArena.name}
               </h2>
               <p
                 style={{
-                  margin: '10px auto 0',
-                  maxWidth: 460,
-                  fontSize: 14,
+                  margin: '8px auto 0',
+                  maxWidth: 420,
+                  fontSize: 13.5,
                   lineHeight: 1.6,
                   color: 'var(--text-secondary)',
                 }}
               >
-                {ARENA_LORE_DESCRIPTIONS[previewArena.id]}
+                {ARENA_SHORT_DESCRIPTIONS[previewArena.id]}
               </p>
             </div>
 
@@ -569,7 +565,7 @@ export function EncyclopediaPage(): React.JSX.Element {
                     }}
                     data-testid={`enc-cost-filter-${c}`}
                   >
-                    {c === 0 ? `全部 (${SEASON1_UNITS.length})` : `${c} 费`}
+                    {c === 0 ? `全部 (${SEASON1_UNITS.length})` : `${c}费`}
                   </button>
                 ))}
               </div>
@@ -610,8 +606,9 @@ export function EncyclopediaPage(): React.JSX.Element {
                     <button
                       key={tr.id}
                       type="button"
-                      className="ui-frosted-panel blc-enc-entry-card"
-                      style={{ border: '1px solid rgba(240, 220, 170, 0.22)' }}
+                      className={`sf-enc-entry-card ${
+                        selectedTrait?.id === tr.id ? 'sf-enc-entry-card--selected' : ''
+                      }`.trim()}
                       onClick={() => {
                         audioBus.emit('onUiFeedback', { kind: 'open' });
                         closeAllDrawers();
@@ -621,7 +618,7 @@ export function EncyclopediaPage(): React.JSX.Element {
                     >
                       <div className="blc-enc-entry-card__head">
                         <span className="trait-hex-badge trait-hex-badge--gold">
-                          {tr.thresholds[0]}
+                          <TraitGlyphIcon traitName={tr.name} size={16} />
                         </span>
                         <div>
                           <strong>{tr.name}</strong>
@@ -651,8 +648,9 @@ export function EncyclopediaPage(): React.JSX.Element {
                     <button
                       key={aug.id}
                       type="button"
-                      className="ui-frosted-panel blc-enc-entry-card"
-                      style={{ border: '1px solid rgba(240, 220, 170, 0.22)' }}
+                      className={`sf-enc-entry-card ${
+                        selectedAugment?.id === aug.id ? 'sf-enc-entry-card--selected' : ''
+                      }`.trim()}
                       onClick={() => {
                         audioBus.emit('onUiFeedback', { kind: 'open' });
                         closeAllDrawers();
@@ -714,10 +712,7 @@ export function EncyclopediaPage(): React.JSX.Element {
               ) : null}
 
               {selectedTrait ? (
-                <div
-                  className="ui-frosted-panel blc-drawer-dark"
-                  style={{ border: '1px solid rgba(240, 220, 170, 0.26)' }}
-                >
+                <div className="sf-enc-drawer-panel">
                   <div className="blc-col-head">
                     <div>
                       <span className="blc-chip blc-chip--gold">{selectedTrait.kindLabel}</span>
@@ -727,21 +722,22 @@ export function EncyclopediaPage(): React.JSX.Element {
                       <DescriptionModeToggle size="xs" />
                       <button
                         type="button"
-                        className="blc-btn blc-btn--ghost blc-btn--xs"
+                        className="sf-close-icon-btn"
+                        aria-label="关闭详情"
                         onClick={handleCloseDrawer}
                       >
-                        ✕
+                        <CloseIconSvg />
                       </button>
                     </div>
                   </div>
-                  <p style={{ lineHeight: 1.65, color: 'var(--text-primary)' }}>
+                  <p style={{ lineHeight: 1.65, color: 'var(--text-primary)', margin: 0 }}>
                     <GameEffectText traitName={selectedTrait.name} fullText={selectedTrait.desc} />
                   </p>
                   <div className="blc-chip" style={{ alignSelf: 'flex-start' }}>
                     档位 {selectedTrait.thresholds.join(' / ')}
                   </div>
 
-                  <div style={{ marginTop: 10 }}>
+                  <div style={{ marginTop: 6 }}>
                     <div className="blc-field__label" style={{ marginBottom: 8 }}>
                       关联棋子
                     </div>
@@ -766,13 +762,8 @@ export function EncyclopediaPage(): React.JSX.Element {
                 </div>
               ) : null}
 
-
-
               {selectedAugment ? (
-                <div
-                  className="ui-frosted-panel blc-drawer-dark"
-                  style={{ border: '1px solid rgba(240, 220, 170, 0.26)' }}
-                >
+                <div className="sf-enc-drawer-panel">
                   <div className="blc-col-head">
                     <div>
                       <span className="blc-chip blc-chip--gold">
@@ -784,22 +775,23 @@ export function EncyclopediaPage(): React.JSX.Element {
                       <DescriptionModeToggle size="xs" />
                       <button
                         type="button"
-                        className="blc-btn blc-btn--ghost blc-btn--xs"
+                        className="sf-close-icon-btn"
+                        aria-label="关闭详情"
                         onClick={handleCloseDrawer}
                       >
-                        ✕
+                        <CloseIconSvg />
                       </button>
                     </div>
                   </div>
-                  <p style={{ lineHeight: 1.65 }}>
+                  <p style={{ lineHeight: 1.65, margin: 0 }}>
                     <GameEffectText augmentId={selectedAugment.id} fullText={selectedAugment.desc} />
                   </p>
                   {selectedAugment.tailorTraits.length > 0 ? (
-                    <div className="blc-chip">
+                    <div className="blc-chip" style={{ alignSelf: 'flex-start' }}>
                       关联羁绊：{selectedAugment.tailorTraits.join(' / ')}
                     </div>
                   ) : (
-                    <div className="blc-chip">通用符文</div>
+                    <div className="blc-chip" style={{ alignSelf: 'flex-start' }}>通用符文</div>
                   )}
                 </div>
               ) : null}

@@ -160,6 +160,22 @@ export function LearningHomePage(): React.JSX.Element {
     };
   }, [dashboard?.nextRecommendation, focusPack, focusSubject, packs, profile?.learningStartSelections]);
 
+  const dueNodeKeys = useMemo(() => {
+    const set = new Set<string>();
+    for (const card of dashboard?.dueReviews ?? []) {
+      set.add(`${card.subject}:${card.knowledgeNode}`);
+    }
+    return set;
+  }, [dashboard?.dueReviews]);
+
+  const wrongNodeKeys = useMemo(() => {
+    const set = new Set<string>();
+    for (const att of dashboard?.wrongQuestions ?? []) {
+      set.add(`${att.subject}:${att.knowledge_node}`);
+    }
+    return set;
+  }, [dashboard?.wrongQuestions]);
+
   const handleStartStandalone = async (subjectOverride?: SubjectId) => {
     if (directInFlightRef.current) return;
     audioBus.emit('onUiFeedback', { kind: 'open' });
@@ -440,7 +456,7 @@ export function LearningHomePage(): React.JSX.Element {
             <div>
               <strong>独立练习</strong>
               {questions.length > 1 ? (
-                <span style={{ marginLeft: 10, fontSize: 12.5 }}>
+                <span style={{ marginLeft: 10, fontSize: 12.5, color: 'var(--text-secondary)' }}>
                   {questionCursor + 1} / {questions.length}
                 </span>
               ) : null}
@@ -459,11 +475,14 @@ export function LearningHomePage(): React.JSX.Element {
               <button
                 type="button"
                 className="lui-btn lui-btn--ghost"
-                style={{ minHeight: 34, padding: '4px 12px', fontSize: 13 }}
+                style={{ minHeight: 32, padding: '4px 12px', fontSize: 13, gap: 6 }}
                 onClick={handleCloseDirect}
                 data-testid="close-standalone-learning-btn"
               >
-                结束 ✕
+                <span>结束</span>
+                <svg width="12" height="12" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+                  <path d="M3 3L11 11M11 3L3 11" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+                </svg>
               </button>
             </div>
           </div>
@@ -482,10 +501,10 @@ export function LearningHomePage(): React.JSX.Element {
               audioBus={audioBus}
               nextStepLabel={
                 questions.length > 0 && questionCursor < questions.length - 1
-                  ? '下一题 →'
+                  ? '下一题'
                   : directSession.completed
-                    ? '完成 →'
-                    : '下一步 →'
+                    ? '完成'
+                    : '下一步'
               }
               onSubmitAnswer={(s) => void handleDirectSubmit(s)}
               onSkipQuestion={(s) => void handleDirectSubmit(s)}
@@ -504,10 +523,32 @@ export function LearningHomePage(): React.JSX.Element {
   const outerCirc = 2 * Math.PI * 34;
   const innerCirc = 2 * Math.PI * 24;
 
+  const subjectSwitcher = (
+    <div className="blc-seg-tabs" role="group" aria-label="学科切换">
+      {(['english', 'math'] as const).map((s) => (
+        <button
+          key={s}
+          type="button"
+          className={`blc-seg-tab ${focusSubject === s ? 'blc-seg-tab--active' : ''}`}
+          onClick={() => {
+            if (focusSubject !== s) {
+              audioBus.emit('onUiFeedback', { kind: 'toggle' });
+              setFocusSubject(s);
+            }
+          }}
+          data-testid={`learning-focus-${s}`}
+        >
+          {SHORT_SUBJECT[s]}
+        </button>
+      ))}
+    </div>
+  );
+
   return (
     <SubpageShell
       title="学习中心"
       testId="learning-home-page"
+      headerActions={subjectSwitcher}
     >
       {!isOffline && unsyncedCount > 0 ? (
         <div
@@ -515,10 +556,10 @@ export function LearningHomePage(): React.JSX.Element {
           style={{ padding: '10px 16px' }}
           data-testid="offline-sync-banner"
         >
-          <span>本地有 {unsyncedCount} 条练习记录待同步</span>
+          <span style={{ fontSize: 13 }}>本地有 {unsyncedCount} 条记录待同步</span>
           <button
             type="button"
-            className="sf-gold-cta"
+            className="sf-secondary-cta"
             style={{ minHeight: 32, padding: '0 14px', fontSize: 12.5 }}
             disabled={syncingOffline}
             onClick={() => void handleSyncOffline()}
@@ -529,7 +570,7 @@ export function LearningHomePage(): React.JSX.Element {
         </div>
       ) : null}
 
-      <section className="sf-card sf-learning-hero" aria-label="今日学习焦点">
+      <section className="sf-card sf-learning-hero" aria-label="今日学习">
         <div className="sf-learning-hero__left">
           <svg className="sf-ring-gauge" viewBox="0 0 84 84" aria-hidden="true">
             <circle
@@ -537,7 +578,7 @@ export function LearningHomePage(): React.JSX.Element {
               cy="42"
               r="34"
               fill="none"
-              stroke="rgba(240, 220, 170, 0.14)"
+              stroke="rgba(216, 194, 148, 0.14)"
               strokeWidth="6"
             />
             <circle
@@ -545,7 +586,7 @@ export function LearningHomePage(): React.JSX.Element {
               cy="42"
               r="34"
               fill="none"
-              stroke="#c8b590"
+              stroke="#dec592"
               strokeWidth="6"
               strokeLinecap="round"
               strokeDasharray={outerCirc}
@@ -557,7 +598,7 @@ export function LearningHomePage(): React.JSX.Element {
               cy="42"
               r="24"
               fill="none"
-              stroke="rgba(92, 200, 214, 0.14)"
+              stroke="rgba(123, 185, 232, 0.14)"
               strokeWidth="5"
             />
             <circle
@@ -565,7 +606,7 @@ export function LearningHomePage(): React.JSX.Element {
               cy="42"
               r="24"
               fill="none"
-              stroke="#89a3b8"
+              stroke="#7bb9e8"
               strokeWidth="5"
               strokeLinecap="round"
               strokeDasharray={innerCirc}
@@ -576,7 +617,7 @@ export function LearningHomePage(): React.JSX.Element {
               x="42"
               y="46"
               textAnchor="middle"
-              fill="#f3f0e8"
+              fill="#f2f5fa"
               fontSize="13"
               fontWeight="700"
             >
@@ -586,7 +627,7 @@ export function LearningHomePage(): React.JSX.Element {
 
           <div style={{ minWidth: 0 }}>
             <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 4 }}>
-              今日学习焦点 · {SHORT_SUBJECT[focusSubject]}
+              当前焦点 · {SHORT_SUBJECT[focusSubject]}
             </div>
             <h2 style={{ margin: '0 0 12px', fontSize: 20, fontWeight: 700, color: 'var(--gold-light)' }}>
               {loading ? (
@@ -611,46 +652,34 @@ export function LearningHomePage(): React.JSX.Element {
                 </strong>
               </div>
 
-              <div className="blc-seg-tabs" role="group" aria-label="学科切换">
-                {(['english', 'math'] as const).map((s) => (
-                  <button
-                    key={s}
-                    type="button"
-                    className={`blc-seg-tab ${focusSubject === s ? 'blc-seg-tab--active' : ''}`}
-                    onClick={() => {
-                      if (focusSubject !== s) {
-                        audioBus.emit('onUiFeedback', { kind: 'toggle' });
-                        setFocusSubject(s);
-                      }
-                    }}
-                    data-testid={`learning-focus-${s}`}
-                  >
-                    {SHORT_SUBJECT[s]}
-                  </button>
-                ))}
+              <div className="sf-stat-pill">
+                <span>章节进度</span>
+                <strong>
+                  {activeChapterInfo.index + 1}/{activeChapterInfo.total}
+                </strong>
               </div>
             </div>
           </div>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+        <div className="sf-learning-hero__actions">
           <button
             type="button"
             className="sf-secondary-cta"
-            disabled={startingDirect}
-            onClick={() => void handleStartStandalone()}
-            data-testid="direct-standalone-study-btn"
+            onClick={() => void handleBringIntoGame()}
+            data-testid="bring-into-game-study-btn"
           >
-            {startingDirect ? '准备中…' : '独立练习'}
+            带入对局
           </button>
 
           <button
             type="button"
             className="sf-gold-cta"
-            onClick={() => void handleBringIntoGame()}
-            data-testid="bring-into-game-study-btn"
+            disabled={startingDirect}
+            onClick={() => void handleStartStandalone()}
+            data-testid="direct-standalone-study-btn"
           >
-            带入对局
+            {startingDirect ? '准备中…' : '独立练习'}
           </button>
         </div>
       </section>
@@ -661,14 +690,14 @@ export function LearningHomePage(): React.JSX.Element {
             <section className="sf-card sf-section-panel" data-testid="fsrs-due-list">
               <div className="blc-col-head">
                 <h3 style={{ margin: 0, fontWeight: 600 }}>
-                  待复习队列 ({dashboard.dueReviews.length})
+                  待复习 ({dashboard.dueReviews.length})
                 </h3>
               </div>
-              <div className="blc-due-chips">
+              <div className="sf-chapter-list">
                 {dashboard.dueReviews.map((card) => (
                   <div
                     key={`${card.subject}:${card.familyId}`}
-                    className="ui-frosted-panel blc-due-item"
+                    className="sf-flat-row"
                   >
                     <strong>
                       {SHORT_SUBJECT[card.subject]} ·{' '}
@@ -676,7 +705,7 @@ export function LearningHomePage(): React.JSX.Element {
                     </strong>
                     <button
                       type="button"
-                      className="blc-btn blc-btn--primary blc-btn--xs"
+                      className="blc-btn blc-btn--metal blc-btn--xs"
                       onClick={() => void handleStartStandalone(card.subject)}
                     >
                       复习
@@ -689,48 +718,75 @@ export function LearningHomePage(): React.JSX.Element {
 
           <section className="sf-card sf-section-panel" data-testid="course-pack-catalog">
             <div className="blc-col-head">
-              <h3 style={{ margin: 0, fontWeight: 600 }}>课程目录</h3>
+              <h3 style={{ margin: 0, fontWeight: 600 }}>章节地图</h3>
             </div>
-            <div className="blc-pack-list">
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
               {packs.map((pack) => {
                 const currentStart =
                   profile?.learningStartSelections?.[pack.subject] ??
                   pack.knowledgeGraph[0]!.nodeId;
+                const currentIdx = Math.max(
+                  0,
+                  pack.knowledgeGraph.findIndex((n) => n.nodeId === currentStart),
+                );
                 return (
-                  <div key={pack.packId} className="ui-frosted-panel blc-pack-card">
-                    <div className="blc-pack-card__head">
+                  <div key={pack.packId} className="sf-pack-group">
+                    <div className="sf-pack-group__head">
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                         <span className="blc-chip blc-chip--gold">
                           {SHORT_SUBJECT[pack.subject]}
                         </span>
-                        <h4 style={{ margin: 0, fontWeight: 600 }}>{pack.title}</h4>
+                        <h4 style={{ margin: 0, fontSize: 14.5, fontWeight: 600 }}>{pack.title}</h4>
                       </div>
-                      <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                      <span style={{ fontSize: 12, color: 'var(--text-muted)', fontVariantNumeric: 'tabular-nums' }}>
                         {pack.itemCount} 题
                       </span>
                     </div>
 
-                    <div className="blc-chapter-rows">
+                    <div className="sf-chapter-list">
                       {pack.knowledgeGraph.map((node, idx) => {
                         const isStart = currentStart === node.nodeId;
+                        const nodeKey = `${pack.subject}:${node.nodeId}`;
+                        const isDue = dueNodeKeys.has(nodeKey);
+                        const isWrong = wrongNodeKeys.has(nodeKey);
+                        const isMastered = idx < currentIdx && !isDue && !isWrong;
+
                         return (
-                          <div key={node.nodeId} className="blc-chapter-row">
-                            <span style={{ fontWeight: 500 }}>
-                              {idx + 1}. {node.title}
-                            </span>
-                            {isStart ? (
-                              <span className="blc-chip blc-chip--gold">当前起点</span>
-                            ) : (
-                              <button
-                                type="button"
-                                className="blc-btn blc-btn--ghost blc-btn--xs"
-                                onClick={() =>
-                                  void handleSelectStartNode(pack.subject, node.nodeId, node.title)
-                                }
+                          <div key={node.nodeId} className="sf-chapter-node">
+                            <div className="sf-chapter-node__left">
+                              <span
+                                className={`sf-chapter-node__index ${isStart ? 'sf-chapter-node__index--active' : ''}`.trim()}
                               >
-                                设为起点
-                              </button>
-                            )}
+                                {idx + 1}
+                              </span>
+                              <span style={{ fontWeight: isStart ? 600 : 500, color: isStart ? 'var(--gold-light)' : 'var(--text-primary)' }}>
+                                {node.title}
+                              </span>
+                            </div>
+
+                            <div className="sf-chapter-node__actions">
+                              {isDue ? (
+                                <span className="sf-status-tag sf-status-tag--due">待复习</span>
+                              ) : isWrong ? (
+                                <span className="sf-status-tag sf-status-tag--wrong">待巩固</span>
+                              ) : isMastered ? (
+                                <span className="sf-status-tag sf-status-tag--done">已掌握</span>
+                              ) : null}
+
+                              {isStart ? (
+                                <span className="blc-chip blc-chip--gold">当前起点</span>
+                              ) : (
+                                <button
+                                  type="button"
+                                  className="blc-btn blc-btn--ghost blc-btn--xs"
+                                  onClick={() =>
+                                    void handleSelectStartNode(pack.subject, node.nodeId, node.title)
+                                  }
+                                >
+                                  设为起点
+                                </button>
+                              )}
+                            </div>
                           </div>
                         );
                       })}
@@ -752,30 +808,28 @@ export function LearningHomePage(): React.JSX.Element {
             </div>
           ) : !dashboard || dashboard.wrongQuestions.length === 0 ? (
             <div className="sf-star-empty">
-              <svg width="54" height="54" viewBox="0 0 64 64" aria-hidden="true">
+              <svg width="44" height="44" viewBox="0 0 48 48" fill="none" aria-hidden="true">
                 <circle
-                  cx="32"
-                  cy="32"
-                  r="24"
-                  fill="none"
-                  stroke="rgba(240, 220, 170, 0.35)"
-                  strokeWidth="1.5"
-                  strokeDasharray="4 4"
+                  cx="24"
+                  cy="24"
+                  r="18"
+                  stroke="rgba(216, 194, 148, 0.32)"
+                  strokeWidth="1.4"
+                  strokeDasharray="3 3"
                 />
                 <path
-                  d="M32 14 L36 28 L50 32 L36 36 L32 50 L28 36 L14 32 L28 28 Z"
-                  fill="rgba(240, 220, 170, 0.28)"
-                  stroke="#f0dcaa"
-                  strokeWidth="1.5"
+                  d="M24 11L27.2 20.8L37 24L27.2 27.2L24 37L20.8 27.2L11 24L20.8 20.8Z"
+                  fill="rgba(216, 194, 148, 0.22)"
+                  stroke="#dec592"
+                  strokeWidth="1.4"
                 />
               </svg>
-              <strong>错题星图已清空</strong>
-              <span style={{ fontSize: 12.5 }}>暂无待巩固题目，保持当前节奏继续探索。</span>
+              <strong>暂无错题</strong>
             </div>
           ) : (
-            <div className="blc-attempt-list">
+            <div className="sf-chapter-list">
               {dashboard.wrongQuestions.slice(0, 15).map((att) => (
-                <div key={att.id} className="blc-attempt-row">
+                <div key={att.id} className="sf-flat-row">
                   <strong>
                     {SHORT_SUBJECT[att.subject]} ·{' '}
                     {resolveChapterTitle(packs, att.subject, att.knowledge_node)}

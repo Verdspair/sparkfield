@@ -12,6 +12,7 @@ export interface SubpageShellProps {
   readonly headerActions?: React.ReactNode;
   readonly sidebar?: React.ReactNode;
   readonly footer?: React.ReactNode;
+  readonly hidePointsPill?: boolean;
   readonly testId?: string;
   readonly className?: string;
   readonly children: React.ReactNode;
@@ -25,6 +26,7 @@ export function SubpageShell({
   headerActions,
   sidebar,
   footer,
+  hidePointsPill = false,
   testId,
   className = '',
   children,
@@ -58,7 +60,15 @@ export function SubpageShell({
             onClick={handleBack}
             data-testid="subpage-back-btn"
           >
-            <span aria-hidden="true">←</span>
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path
+                d="M10 3.5L5.5 8L10 12.5"
+                stroke="currentColor"
+                strokeWidth="1.65"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
             <span>{backLabel}</span>
           </button>
           <div className="sf-subpage-title-group">
@@ -69,14 +79,14 @@ export function SubpageShell({
 
         <div className="sf-subpage-header-right">
           {headerActions}
-          {authMode === 'authenticated' ? (
+          {authMode === 'authenticated' && !hidePointsPill ? (
             <button
               type="button"
               className="sf-points-pill"
               onClick={() => openRedemption('lobby')}
-              title="查看积分商城"
+              title="前往积分商城"
             >
-              <span className="sf-points-dot" aria-hidden="true" />
+              <GameUiIcon name="coin" size={14} />
               <StatusValueText
                 value={formatPointsBalanceDisplay(rewardPointsBalance, { loading: dataLoading })}
               />

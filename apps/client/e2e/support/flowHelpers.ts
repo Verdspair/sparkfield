@@ -3,7 +3,7 @@ import type { DurationMode } from '@pkg/contracts';
 
 type AuthMode = 'login' | 'register';
 type Credentials = { username: string; password: string; nickname?: string };
-type SettingsTab = 'match' | 'display' | 'learning' | 'account';
+type SettingsTab = 'match' | 'display' | 'audio' | 'cosmetics' | 'learning' | 'account';
 
 export const tacticians = [
   { id: 'tactician_lumina_bell', name: '星汐 · 小铃' },

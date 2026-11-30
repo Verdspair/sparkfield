@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { TacticianPortrait } from '../components/UnitPortrait.js';
 import { useAppStore } from '../store/appStore.js';
+import './lobbyPrep.css';
 
 type AuthFormStage = 'intent' | 'login' | 'register';
 
@@ -9,6 +10,24 @@ function BrandCrestSvg(): React.JSX.Element {
     <svg className="sf-auth-crest sf-auth-crest--compact" width="34" height="34" viewBox="0 0 32 32" fill="none" aria-hidden="true">
       <path d="M16 2.8 29 16 16 29.2 3 16Z" stroke="var(--accent-gold)" strokeWidth="1.3" />
       <circle cx="16" cy="16" r="3" fill="var(--accent-gold)" />
+    </svg>
+  );
+}
+
+function PlusIconSvg(): React.JSX.Element {
+  return (
+    <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+      <path d="M6 2.2v7.6M2.2 6h7.6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function AlertIconSvg(): React.JSX.Element {
+  return (
+    <svg className="sf-auth-alert-icon" width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <circle cx="8" cy="8" r="6.25" stroke="currentColor" strokeWidth="1.4" />
+      <path d="M8 4.7v3.8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+      <circle cx="8" cy="11.15" r="0.85" fill="currentColor" />
     </svg>
   );
 }
@@ -178,7 +197,6 @@ export function AuthPage(): React.JSX.Element {
             }}
             data-testid="splash-enter-btn"
           >
-            <span className="sf-start-game-btn__ornament" aria-hidden="true" />
             <span className="sf-start-game-btn__label">开始游戏</span>
           </button>
         </div>
@@ -264,8 +282,9 @@ export function AuthPage(): React.JSX.Element {
             </div>
 
             {supersededBanner ? (
-              <div className="blc-alert blc-alert--warning" data-testid="session-superseded-banner">
-                <span style={{ flex: 1 }}>{supersededBanner}</span>
+              <div className="blc-alert blc-alert--warning sf-auth-alert" data-testid="session-superseded-banner">
+                <AlertIconSvg />
+                <span className="sf-auth-alert__text">{supersededBanner}</span>
                 <button
                   type="button"
                   className="blc-btn blc-btn--ghost blc-btn--xs"
@@ -279,7 +298,7 @@ export function AuthPage(): React.JSX.Element {
               </div>
             ) : null}
 
-            <form className="blc-auth-form" onSubmit={(e) => void handleSubmit(e)}>
+            <form className="blc-auth-form sf-auth-form" onSubmit={(e) => void handleSubmit(e)}>
               <label className="blc-field">
                 <span className="blc-field__label">用户名</span>
                 <input
@@ -305,7 +324,7 @@ export function AuthPage(): React.JSX.Element {
                     required
                     minLength={1}
                     maxLength={24}
-                    placeholder="输入游戏昵称"
+                    placeholder="输入昵称"
                     value={nickname}
                     onChange={(e) => setNickname(e.target.value)}
                     data-testid="auth-nickname-input"
@@ -332,14 +351,14 @@ export function AuthPage(): React.JSX.Element {
               {stage === 'register' ? (
                 showOptionalEmail ? (
                   <div className="sf-auth-optional-wrap">
-                    <label className="blc-field" style={{ flex: 1 }}>
+                    <label className="blc-field sf-auth-optional-field">
                       <span className="blc-field__label">
-                        邮箱 <small>（选填）</small>
+                        邮箱 <small>选填</small>
                       </span>
                       <input
                         type="email"
                         className="blc-input"
-                        placeholder="选填，用于找回密码"
+                        placeholder="用于找回密码"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         data-testid="auth-email-input"
@@ -367,14 +386,16 @@ export function AuthPage(): React.JSX.Element {
                     }}
                     data-testid="toggle-optional-email-btn"
                   >
-                    + 选填邮箱
+                    <PlusIconSvg />
+                    <span>选填邮箱</span>
                   </button>
                 )
               ) : null}
 
               {errorText ? (
-                <div className="blc-alert blc-alert--error" role="alert" data-testid="auth-error-msg">
-                  {errorText}
+                <div className="blc-alert blc-alert--error sf-auth-alert" role="alert" data-testid="auth-error-msg">
+                  <AlertIconSvg />
+                  <span className="sf-auth-alert__text">{errorText}</span>
                 </div>
               ) : null}
 
@@ -409,8 +430,8 @@ export function AuthPage(): React.JSX.Element {
                 </button>
 
                 {showForgotHelp ? (
-                  <div className="blc-help-note" data-testid="forgot-password-help-box">
-                    未绑定邮箱的账号请联系管理员重置。
+                  <div className="blc-help-note sf-auth-help-note" data-testid="forgot-password-help-box">
+                    未绑定邮箱请联系管理员重置。
                   </div>
                 ) : null}
               </div>

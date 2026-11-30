@@ -66,7 +66,7 @@ import { OfflinePracticeMatchController } from '../offline/offlinePracticeContro
 export type AuthMode = 'booting' | 'unauthenticated' | 'authenticated' | 'offline_practice';
 export type BottomNavTab = 'lobby' | 'learning' | 'encyclopedia' | 'ranking' | 'profile';
 export type ShopDockPosition = 'bottom' | 'top';
-export type SettingsTab = 'match' | 'display' | 'learning' | 'account';
+export type SettingsTab = 'match' | 'display' | 'audio' | 'cosmetics' | 'learning' | 'account';
 type OnboardingMode = 'choice' | 'cards' | 'micro_match';
 
 export interface ToastNotice {

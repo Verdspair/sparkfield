@@ -1,16 +1,21 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   MODE_BUDGETS,
+  resolveRankTier,
   type DurationMode,
   type ModeStandingSummary,
   type SubjectId,
 } from '@pkg/contracts';
+import { GameUiIcon } from '../components/GameUiIcons.js';
+import { RankBadgeButton, RankEmblemSvg } from '../components/RankBadgeButton.js';
+import { RankLadderModal } from '../components/RankLadderModal.js';
 import { StatusValueText } from '../components/StatusValueText.js';
 import { TacticianPortrait } from '../components/UnitPortrait.js';
 import { useAppStore } from '../store/appStore.js';
 import {
   formatPointsBalanceDisplay,
   formatStandingBadgeText,
+  resolveEffectiveRankScore,
 } from '../utils/antiFakeZero.js';
 import './lobbyPrep.css';
 
@@ -19,7 +24,6 @@ interface ModeCardMeta {
   readonly title: string;
   readonly minutes: number;
   readonly arcSummary: string;
-  readonly recommended?: boolean;
 }
 
 const MODE_CARDS: readonly ModeCardMeta[] = [
@@ -27,20 +31,19 @@ const MODE_CARDS: readonly ModeCardMeta[] = [
     mode: 'quick',
     title: '超快',
     minutes: 15,
-    arcSummary: '1 专题 / 2 小轮次',
+    arcSummary: '1 专题 · 2 轮学习',
   },
   {
     mode: 'standard',
     title: '标准',
     minutes: 30,
-    arcSummary: '约 30 分钟 · 2 专题 / 3 小轮次',
-    recommended: true,
+    arcSummary: '2 专题 · 3 轮学习',
   },
   {
     mode: 'deep',
     title: '深度',
     minutes: 60,
-    arcSummary: '约 60 分钟 · 3 专题 / 6 小轮次',
+    arcSummary: '3 专题 · 6 轮学习',
   },
 ];
 
@@ -49,13 +52,53 @@ const SUBJECT_OPTIONS: readonly { readonly id: SubjectId; readonly label: string
   { id: 'math', label: '数学' },
 ];
 
+function CloseIconSvg({ size = 14 }: { readonly size?: number }): React.JSX.Element {
+  return (
+    <svg width={size} height={size} viewBox="0 0 14 14" fill="none" aria-hidden="true">
+      <path
+        d="M3.2 3.2L10.8 10.8M10.8 3.2L3.2 10.8"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+function RoomCodeIconSvg(): React.JSX.Element {
+  return (
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path
+        d="M6.2 2.5L4.8 13.5M11.2 2.5L9.8 13.5M2.6 5.8H13.4M2.2 10.2H13"
+        stroke="currentColor"
+        strokeWidth="1.45"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+function CheckIconSvg(): React.JSX.Element {
+  return (
+    <svg width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+      <path
+        d="M2.8 7.3L5.6 10.1L11.2 4.1"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 function ModeEmblemSvg({ mode, size = 46 }: { readonly mode: DurationMode; readonly size?: number }): React.JSX.Element {
   if (mode === 'quick') {
     return (
       <svg width={size} height={size} viewBox="0 0 48 48" fill="none" aria-hidden="true">
         <path
           d="M27 6L12 26H23L20 42L36 21H25L27 6Z"
-          fill="rgba(123,185,232,0.24)"
+          fill="rgba(123,185,232,0.22)"
           stroke="#93c8f0"
           strokeWidth="2"
           strokeLinejoin="round"
@@ -93,7 +136,7 @@ function ModeEmblemSvg({ mode, size = 46 }: { readonly mode: DurationMode; reado
     <svg width={size} height={size} viewBox="0 0 48 48" fill="none" aria-hidden="true">
       <path
         d="M9 32L13 15L20 22L24 10L28 22L35 15L39 32H9Z"
-        fill="rgba(194,168,240,0.24)"
+        fill="rgba(194,168,240,0.22)"
         stroke="#c2a8f0"
         strokeWidth="2"
         strokeLinejoin="round"
@@ -167,12 +210,18 @@ function NavIconProfile(): React.JSX.Element {
   );
 }
 
-function pickHighestStanding(standings: readonly ModeStandingSummary[]): ModeStandingSummary | null {
-  const ranked = standings.filter((s) => s.status === 'ranked' && s.rankScore !== null);
-  if (ranked.length === 0) return standings[0] ?? null;
-  return ranked.reduce((best, cur) =>
-    (cur.rankScore ?? 0) > (best.rankScore ?? 0) ? cur : best,
-  );
+function pickHighestStanding(
+  standings: readonly ModeStandingSummary[],
+  preferredMode: DurationMode,
+): ModeStandingSummary | null {
+  if (standings.length === 0) return null;
+  return standings.reduce((best, cur) => {
+    const bestScore = resolveEffectiveRankScore(best);
+    const curScore = resolveEffectiveRankScore(cur);
+    if (curScore > bestScore) return cur;
+    if (curScore === bestScore && cur.durationMode === preferredMode) return cur;
+    return best;
+  });
 }
 
 export function LobbyPage(): React.JSX.Element {
@@ -202,6 +251,8 @@ export function LobbyPage(): React.JSX.Element {
   );
   const [modeOverlayOpen, setModeOverlayOpen] = useState<boolean>(false);
   const [codeModalOpen, setCodeModalOpen] = useState<boolean>(false);
+  const [rankModalOpen, setRankModalOpen] = useState<boolean>(false);
+  const [rankModalMode, setRankModalMode] = useState<DurationMode>('standard');
   const [roomCodeInput, setRoomCodeInput] = useState<string>('');
   const [enteringMode, setEnteringMode] = useState<DurationMode | null>(null);
   const [joiningCode, setJoiningCode] = useState<boolean>(false);
@@ -213,16 +264,17 @@ export function LobbyPage(): React.JSX.Element {
   }, [lobbyState.prepRoom?.durationMode]);
 
   useEffect(() => {
-    if (!modeOverlayOpen) return;
+    if (!modeOverlayOpen && !codeModalOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         audioBus.emit('onUiFeedback', { kind: 'close' });
         setModeOverlayOpen(false);
+        setCodeModalOpen(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [audioBus, modeOverlayOpen]);
+  }, [audioBus, codeModalOpen, modeOverlayOpen]);
 
   const isOffline = authMode === 'offline_practice';
   const pointsDisplay = formatPointsBalanceDisplay(rewardPointsBalance, {
@@ -230,19 +282,21 @@ export function LobbyPage(): React.JSX.Element {
     offline: isOffline,
   });
 
-  const highestStanding = useMemo(() => pickHighestStanding(standings), [standings]);
-  const highestStandingDisplay = isOffline
-    ? { kind: 'text' as const, text: '离线演练', muted: true }
-    : formatStandingBadgeText(highestStanding, dataLoading);
+  const highestStanding = useMemo(
+    () => pickHighestStanding(standings, selectedMode),
+    [selectedMode, standings],
+  );
 
   const selectedModeMeta = useMemo(
     () => MODE_CARDS.find((c) => c.mode === selectedMode) ?? MODE_CARDS[1]!,
     [selectedMode],
   );
-  const selectedStanding = standings.find((s) => s.durationMode === selectedMode) ?? null;
-  const selectedStandingDisplay = isOffline
-    ? { kind: 'text' as const, text: '离线演练', muted: true }
-    : formatStandingBadgeText(selectedStanding, dataLoading);
+
+  const openRankModal = (mode: DurationMode) => {
+    audioBus.emit('onUiFeedback', { kind: 'open' });
+    setRankModalMode(mode);
+    setRankModalOpen(true);
+  };
 
   const handleEnterPrepRoom = async (mode: DurationMode) => {
     if (enteringMode) return;
@@ -288,7 +342,8 @@ export function LobbyPage(): React.JSX.Element {
   const hasActivePrepRoom = Boolean(lobbyState.prepRoom);
 
   return (
-    <div className="sf-lobby-viewport" data-testid="lobby-page">
+    <>
+      <div className="sf-lobby-viewport" data-testid="lobby-page">
 
       <header className="sf-lobby-topbar">
         <div className="sf-season-crest" data-testid="lobby-season-crest">
@@ -310,9 +365,9 @@ export function LobbyPage(): React.JSX.Element {
             className="sf-lobby-points-btn"
             onClick={() => openRedemption('lobby')}
             data-testid="lobby-points-capsule"
-            title="前往积分商城"
+            title="积分商城"
           >
-            <span className="sf-lobby-points-gem" aria-hidden="true" />
+            <GameUiIcon name="coin" size={15} />
             <strong className="sf-lobby-points-val">
               <StatusValueText value={pointsDisplay} />
             </strong>
@@ -324,19 +379,10 @@ export function LobbyPage(): React.JSX.Element {
             className="sf-gear-btn"
             onClick={() => openSettings('display')}
             aria-label="打开设置"
-            title="系统与舞台设置"
+            title="系统设置"
             data-testid="open-settings-btn"
           >
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <circle cx="12" cy="12" r="3.4" stroke="currentColor" strokeWidth="1.8" />
-              <path
-                d="M19.4 15A1.65 1.65 0 0 0 19.73 16.82L19.79 16.88A2 2 0 1 1 16.96 19.71L16.9 19.65A1.65 1.65 0 0 0 15.08 19.32A1.65 1.65 0 0 0 14.08 20.83V21A2 2 0 1 1 10.08 21V20.91A1.65 1.65 0 0 0 9 19.4A1.65 1.65 0 0 0 7.18 19.73L7.12 19.79A2 2 0 1 1 4.29 16.96L4.35 16.9A1.65 1.65 0 0 0 4.68 15.08A1.65 1.65 0 0 0 3.17 14.08H3A2 2 0 1 1 3 10.08H3.09A1.65 1.65 0 0 0 4.6 9A1.65 1.65 0 0 0 4.27 7.18L4.21 7.12A2 2 0 1 1 7.04 4.29L7.1 4.35A1.65 1.65 0 0 0 8.92 4.68H9A1.65 1.65 0 0 0 10 3.17V3A2 2 0 1 1 14 3V3.09A1.65 1.65 0 0 0 15 4.6A1.65 1.65 0 0 0 16.82 4.27L16.88 4.21A2 2 0 1 1 19.71 7.04L19.65 7.1A1.65 1.65 0 0 0 19.32 8.92V9A1.65 1.65 0 0 0 20.83 10H21A2 2 0 1 1 21 14H20.91A1.65 1.65 0 0 0 19.4 15Z"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
+            <GameUiIcon name="gear" size={18} />
           </button>
         </div>
       </header>
@@ -416,15 +462,19 @@ export function LobbyPage(): React.JSX.Element {
               size="sm"
               alt={profile?.nickname ?? '指挥官'}
             />
-            <div className="sf-player-badge__info">
-              <span className="sf-player-badge__name">
-                {profile?.nickname ?? '星港领航员'}
-              </span>
-              <span className="sf-player-badge__rank">
-                <StatusValueText value={highestStandingDisplay} />
-              </span>
-            </div>
+            <span className="sf-player-badge__name">
+              {profile?.nickname ?? '星港领航员'}
+            </span>
           </button>
+
+          <RankBadgeButton
+            compact
+            standing={highestStanding}
+            loading={dataLoading}
+            offline={isOffline}
+            onClick={() => openRankModal(highestStanding?.durationMode ?? selectedMode)}
+            testId="lobby-rank-badge-btn"
+          />
 
           <button
             type="button"
@@ -435,7 +485,7 @@ export function LobbyPage(): React.JSX.Element {
             }}
             data-testid="open-join-code-btn"
           >
-            <span aria-hidden="true">#</span>
+            <RoomCodeIconSvg />
             <span>房间码加入</span>
           </button>
         </div>
@@ -458,10 +508,9 @@ export function LobbyPage(): React.JSX.Element {
                 <span>
                   {selectedModeMeta.title} {selectedModeMeta.minutes}分
                 </span>
-                <span aria-hidden="true">▾</span>
+                <GameUiIcon name="chevronDown" size={14} className="sf-mode-capsule__caret" />
               </span>
               <span className="sf-mode-capsule__sub">
-                <StatusValueText value={selectedStandingDisplay} /> ·{' '}
                 {selectedSubject === 'english' ? '英语' : '数学'}
               </span>
             </span>
@@ -525,17 +574,26 @@ export function LobbyPage(): React.JSX.Element {
               }}
               data-testid="close-mode-overlay-btn"
             >
-              ✕ 关闭
+              <CloseIconSvg size={13} />
+              <span>关闭</span>
             </button>
+          </div>
+
+          <div className="sf-mode-step-bar">
+            <span className="sf-step-num">01</span>
+            <span className="sf-step-label">选择时长</span>
           </div>
 
           <div className="sf-mode-emblems-grid" aria-label="对局模式">
             {MODE_CARDS.map((card) => {
               const spec = MODE_BUDGETS.modes[card.mode];
               const standing = standings.find((s) => s.durationMode === card.mode) ?? null;
-              const standingDisplay = isOffline
-                ? { kind: 'text' as const, text: '离线演练', muted: true }
-                : formatStandingBadgeText(standing, dataLoading);
+              const standingDisplay = formatStandingBadgeText(standing, dataLoading, {
+                offline: isOffline,
+              });
+              const emblemTier = isOffline
+                ? ('offline' as const)
+                : resolveRankTier(resolveEffectiveRankScore(standing)).tierId;
               const isSelected = selectedMode === card.mode;
               const isCurrentRoomMode = lobbyState.prepRoom?.durationMode === card.mode;
 
@@ -546,13 +604,16 @@ export function LobbyPage(): React.JSX.Element {
                   className={`sf-emblem-card sf-emblem-card--${card.mode} ${
                     isSelected ? 'sf-emblem-card--selected' : ''
                   }`.trim()}
+                  aria-pressed={isSelected}
                   disabled={enteringMode !== null}
                   onClick={() => handleModeCardClick(card.mode)}
                   onDoubleClick={() => void handleEnterPrepRoom(card.mode)}
                   data-testid={`mode-card-${card.mode}`}
                 >
-                  {card.recommended ? (
-                    <span className="sf-emblem-ribbon">推荐排位</span>
+                  {isSelected ? (
+                    <span className="sf-emblem-check" aria-hidden="true">
+                      <CheckIconSvg />
+                    </span>
                   ) : null}
 
                   <div className="sf-emblem-crest">
@@ -571,18 +632,19 @@ export function LobbyPage(): React.JSX.Element {
                   </div>
 
                   <div className="sf-emblem-footer">
-                    <strong className="sf-emblem-rank" data-testid={`lobby-rank-${card.mode}`}>
+                    <strong
+                      className="sf-emblem-rank"
+                      data-testid={`lobby-rank-${card.mode}`}
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                    >
+                      {!dataLoading ? <RankEmblemSvg tierId={emblemTier} size={18} /> : null}
                       <StatusValueText value={standingDisplay} />
                     </strong>
-                    <span className="sf-emblem-enter-tag">
-                      {enteringMode === card.mode
-                        ? '进入中…'
-                        : isCurrentRoomMode
-                          ? '回到备战房'
-                          : isSelected
-                            ? '已选择'
-                            : ''}
-                    </span>
+                    {enteringMode === card.mode ? (
+                      <span className="sf-emblem-enter-tag">进入中…</span>
+                    ) : isCurrentRoomMode ? (
+                      <span className="sf-emblem-enter-tag">当前房间</span>
+                    ) : null}
                   </div>
                 </button>
               );
@@ -591,7 +653,8 @@ export function LobbyPage(): React.JSX.Element {
 
           <div className="sf-mode-drawer__footer">
             <div className="sf-prep-control-cluster">
-              <span className="sf-prep-cluster-label">本局学科</span>
+              <span className="sf-step-num">02</span>
+              <span className="sf-prep-cluster-label">选择学科</span>
               <div className="sf-seg-group">
                 {SUBJECT_OPTIONS.map((opt) => (
                   <button
@@ -644,37 +707,28 @@ export function LobbyPage(): React.JSX.Element {
           }}
         >
           <div className="sf-join-dialog">
-            <div className="blc-dialog-sm__head">
-              <h3 style={{ margin: 0, fontSize: 17, fontWeight: 700, color: 'var(--accent-gold-bright)' }}>
-                加入房间
-              </h3>
+            <div className="sf-join-dialog__head">
+              <h3 className="sf-join-dialog__title">加入房间</h3>
               <button
                 type="button"
-                className="sf-ghost-pill-btn"
-                style={{ minHeight: 30, padding: '0 10px' }}
+                className="sf-ghost-pill-btn sf-join-dialog__close"
+                aria-label="关闭"
                 onClick={() => {
                   audioBus.emit('onUiFeedback', { kind: 'close' });
                   setCodeModalOpen(false);
                 }}
               >
-                ✕
+                <CloseIconSvg size={13} />
               </button>
             </div>
             <form
+              className="sf-join-dialog__form"
               onSubmit={(e) => void handleJoinRoomSubmit(e)}
-              style={{ display: 'flex', gap: 10, marginTop: 16 }}
             >
               <input
                 type="text"
-                className="blc-input"
-                style={{
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.16em',
-                  fontWeight: 700,
-                  background: 'rgba(9, 15, 29, 0.84)',
-                  borderColor: 'rgba(216, 194, 148, 0.34)',
-                }}
-                placeholder="输入 8 位房间码"
+                className="blc-input sf-join-dialog__input"
+                placeholder="输入房间码"
                 maxLength={10}
                 value={roomCodeInput}
                 onChange={(e) => setRoomCodeInput(e.target.value.toUpperCase())}
@@ -683,8 +737,7 @@ export function LobbyPage(): React.JSX.Element {
               />
               <button
                 type="submit"
-                className="sf-gold-btn"
-                style={{ minHeight: 42, padding: '0 18px', whiteSpace: 'nowrap' }}
+                className="sf-gold-btn sf-join-dialog__submit"
                 disabled={joiningCode || roomCodeInput.trim().length < 4}
                 data-testid="confirm-join-code-btn"
               >
@@ -694,6 +747,20 @@ export function LobbyPage(): React.JSX.Element {
           </div>
         </div>
       ) : null}
-    </div>
+      </div>
+
+      <RankLadderModal
+        open={rankModalOpen}
+        onClose={() => {
+          audioBus.emit('onUiFeedback', { kind: 'close' });
+          setRankModalOpen(false);
+        }}
+        initialMode={rankModalMode}
+        standings={standings}
+        selfUserId={profile?.userId}
+        selfNickname={profile?.nickname}
+        isOffline={isOffline}
+      />
+    </>
   );
 }

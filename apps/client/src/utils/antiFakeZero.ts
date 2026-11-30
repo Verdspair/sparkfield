@@ -1,14 +1,24 @@
-import type {
-  DurationMode,
-  ModeStandingSummary,
-  QueueType,
-  RedeemOrder,
-  SubjectId,
+import {
+  resolveRankTier,
+  type DurationMode,
+  type ModeStandingSummary,
+  type QueueType,
+  type RedeemOrder,
+  type SubjectId,
 } from '@pkg/contracts';
 
 export type DisplayStatusValue =
   | { readonly kind: 'skeleton' }
   | { readonly kind: 'text'; readonly text: string; readonly muted?: boolean };
+
+export function resolveEffectiveRankScore(
+  standing: ModeStandingSummary | null | undefined,
+): number {
+  if (typeof standing?.rankScore === 'number' && Number.isFinite(standing.rankScore)) {
+    return Math.max(0, Math.floor(standing.rankScore));
+  }
+  return 0;
+}
 
 export function formatPointsBalanceDisplay(
   balance: number | null | undefined,
@@ -25,49 +35,48 @@ export function formatPointsBalanceDisplay(
 export function formatStandingBadgeText(
   standing: ModeStandingSummary | null | undefined,
   loading = false,
+  options?: { offline?: boolean },
 ): DisplayStatusValue {
   if (loading) return { kind: 'skeleton' };
-  if (!standing || standing.status === 'unranked' || standing.rankScore === null) {
-    return { kind: 'text', text: '未定级', muted: true };
-  }
+  if (options?.offline) return { kind: 'text', text: '离线', muted: true };
+  const score = resolveEffectiveRankScore(standing);
+  const resolved = resolveRankTier(score);
   return {
     kind: 'text',
-    text: `${standing.tierLabel} · ${standing.rankScore} LP`,
+    text: `${resolved.displayLabel} · ${score}`,
   };
 }
 
 export function formatStandingTierOnly(
   standing: ModeStandingSummary | null | undefined,
   loading = false,
+  options?: { offline?: boolean },
 ): DisplayStatusValue {
   if (loading) return { kind: 'skeleton' };
-  if (!standing || standing.status === 'unranked') {
-    return { kind: 'text', text: '未定级', muted: true };
-  }
-  return { kind: 'text', text: standing.tierLabel };
+  if (options?.offline) return { kind: 'text', text: '离线', muted: true };
+  const score = resolveEffectiveRankScore(standing);
+  return { kind: 'text', text: resolveRankTier(score).displayLabel };
 }
 
 export function formatStandingScoreOnly(
   standing: ModeStandingSummary | null | undefined,
   loading = false,
+  options?: { offline?: boolean },
 ): DisplayStatusValue {
   if (loading) return { kind: 'skeleton' };
-  if (!standing || standing.status === 'unranked' || standing.rankScore === null) {
-    return { kind: 'text', text: '未定级', muted: true };
-  }
-  return { kind: 'text', text: `${standing.rankScore} LP` };
+  if (options?.offline) return { kind: 'text', text: '离线', muted: true };
+  return { kind: 'text', text: `${resolveEffectiveRankScore(standing)}` };
 }
 
 export function formatLeaderboardPlaceText(
   standing: ModeStandingSummary | null | undefined,
   selfInTopN?: boolean,
   loading = false,
+  options?: { offline?: boolean },
 ): DisplayStatusValue {
   if (loading) return { kind: 'skeleton' };
-  if (!standing || standing.status === 'unranked' || standing.matchesPlayed === 0) {
-    return { kind: 'text', text: '未定级', muted: true };
-  }
-  if (standing.leaderboardRank === null) {
+  if (options?.offline) return { kind: 'text', text: '离线', muted: true };
+  if (!standing || standing.matchesPlayed === 0 || standing.leaderboardRank === null) {
     return { kind: 'text', text: '未上榜', muted: true };
   }
   if (selfInTopN === false) {

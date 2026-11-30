@@ -4,6 +4,7 @@ import {
   httpClient,
   type RewardsSummaryResponse,
 } from '../api/httpClient.js';
+import { GameUiIcon } from '../components/GameUiIcons.js';
 import { StatusValueText } from '../components/StatusValueText.js';
 import { SubpageShell } from '../components/SubpageShell.js';
 import { useAppStore } from '../store/appStore.js';
@@ -12,6 +13,14 @@ import {
   formatRedeemOrderStatus,
 } from '../utils/antiFakeZero.js';
 import './subpages.css';
+
+function CloseIconSvg(): React.JSX.Element {
+  return (
+    <svg width="12" height="12" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+      <path d="M3 3L11 11M11 3L3 11" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+    </svg>
+  );
+}
 
 function GiftArtworkSvg({
   gift,
@@ -201,43 +210,44 @@ export function RedemptionPage(): React.JSX.Element {
   };
 
   const headerActions = (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-      <div className="ui-frosted-panel blc-balance-box" data-testid="redemption-balance-box">
-        <span>可用积分</span>
-        <strong style={{ fontVariantNumeric: 'tabular-nums' }}>
-          <StatusValueText value={balanceDisplay} />
-        </strong>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+      <div className="sf-points-pill" style={{ cursor: 'default' }} data-testid="redemption-balance-box">
+        <GameUiIcon name="coin" size={14} />
+        <StatusValueText value={balanceDisplay} />
+        <span>积分</span>
       </div>
 
-      <button
-        type="button"
-        className={`blc-btn blc-btn--sm ${
-          drawerMode === 'ledger' ? 'blc-btn--primary' : 'blc-btn--metal'
-        }`}
-        onClick={() => {
-          const next = drawerMode === 'ledger' ? 'none' : 'ledger';
-          audioBus.emit('onUiFeedback', { kind: next === 'none' ? 'close' : 'open' });
-          setDrawerMode(next);
-        }}
-        data-testid="open-points-ledger-btn"
-      >
-        明细 ({summary ? summary.ledger.length : '—'})
-      </button>
+      <div className="blc-seg-tabs" role="tablist" aria-label="记录查看">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={drawerMode === 'ledger'}
+          className={`blc-seg-tab ${drawerMode === 'ledger' ? 'blc-seg-tab--active' : ''}`}
+          onClick={() => {
+            const next = drawerMode === 'ledger' ? 'none' : 'ledger';
+            audioBus.emit('onUiFeedback', { kind: next === 'none' ? 'close' : 'open' });
+            setDrawerMode(next);
+          }}
+          data-testid="open-points-ledger-btn"
+        >
+          明细 ({summary ? summary.ledger.length : '—'})
+        </button>
 
-      <button
-        type="button"
-        className={`blc-btn blc-btn--sm ${
-          drawerMode === 'orders' ? 'blc-btn--primary' : 'blc-btn--metal'
-        }`}
-        onClick={() => {
-          const next = drawerMode === 'orders' ? 'none' : 'orders';
-          audioBus.emit('onUiFeedback', { kind: next === 'none' ? 'close' : 'open' });
-          setDrawerMode(next);
-        }}
-        data-testid="open-redemption-orders-btn"
-      >
-        订单 ({summary || pendingVerifyOrders.length ? mergedOrders.length : '—'})
-      </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={drawerMode === 'orders'}
+          className={`blc-seg-tab ${drawerMode === 'orders' ? 'blc-seg-tab--active' : ''}`}
+          onClick={() => {
+            const next = drawerMode === 'orders' ? 'none' : 'orders';
+            audioBus.emit('onUiFeedback', { kind: next === 'none' ? 'close' : 'open' });
+            setDrawerMode(next);
+          }}
+          data-testid="open-redemption-orders-btn"
+        >
+          订单 ({summary || pendingVerifyOrders.length ? mergedOrders.length : '—'})
+        </button>
+      </div>
     </div>
   );
 
@@ -246,6 +256,7 @@ export function RedemptionPage(): React.JSX.Element {
       title="积分商城"
       backLabel={redemptionOriginTab === 'profile' ? '返回档案' : '返回大厅'}
       onBack={closeRedemption}
+      hidePointsPill
       testId="redemption-page"
       headerActions={headerActions}
     >
@@ -264,8 +275,8 @@ export function RedemptionPage(): React.JSX.Element {
 
       {isOffline ? (
         <div className="sf-star-empty">
-          <strong>离线模式不支持兑换</strong>
-          <span style={{ fontSize: 13 }}>登录后可使用积分兑换礼品。</span>
+          <strong>离线模式</strong>
+          <span style={{ fontSize: 13 }}>登录后可使用积分兑换礼品</span>
         </div>
       ) : loading ? (
         <div className="sf-mall-grid">
@@ -285,12 +296,13 @@ export function RedemptionPage(): React.JSX.Element {
           <div className="sf-mall-grid" data-testid="gift-catalog-grid">
             {summary.gifts.map((gift) => {
               const soldOut = gift.stockRemaining < 1;
+              const affordable = typeof effectiveBalance === 'number' && effectiveBalance >= gift.pointsCost;
               const isSelected = featuredGift?.giftId === gift.giftId;
               return (
                 <button
                   key={gift.giftId}
                   type="button"
-                  className={`sf-mall-card ${isSelected ? 'sf-mall-card--selected' : ''}`.trim()}
+                  className={`sf-mall-card ${isSelected ? 'sf-mall-card--selected' : ''} ${soldOut ? 'sf-mall-card--soldout' : ''}`.trim()}
                   onClick={() => {
                     audioBus.emit('onUiFeedback', { kind: 'open' });
                     setSelectedGiftId(gift.giftId);
@@ -314,17 +326,19 @@ export function RedemptionPage(): React.JSX.Element {
                     <span
                       style={{
                         fontSize: 12,
-                        color: soldOut ? 'var(--enemy-crimson)' : 'var(--text-muted)',
+                        fontWeight: 600,
+                        color: soldOut
+                          ? 'var(--enemy-crimson)'
+                          : affordable
+                            ? 'var(--semantic-success)'
+                            : 'var(--text-muted)',
                       }}
                     >
-                      库存 {gift.stockRemaining}
+                      {soldOut ? '已兑完' : `库存 ${gift.stockRemaining}`}
                     </span>
                   </div>
 
                   <strong style={{ fontSize: 15 }}>{gift.title}</strong>
-                  <p className="blc-gift-card__desc" style={{ margin: 0 }}>
-                    {gift.description}
-                  </p>
                 </button>
               );
             })}
@@ -332,20 +346,22 @@ export function RedemptionPage(): React.JSX.Element {
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
             {featuredGift ? (
-              <section className="sf-card sf-mall-preview" aria-label="礼品详情预览">
+              <section className="sf-card sf-mall-preview" aria-label="礼品详情">
                 <div className="sf-mall-preview-stage">
-                  <GiftArtworkSvg gift={featuredGift} size={124} />
+                  <GiftArtworkSvg gift={featuredGift} size={120} />
                 </div>
 
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
                     <span className="blc-chip blc-chip--gold">{featuredGift.pointsCost} 积分</span>
-                    <span className="blc-chip">剩余库存 {featuredGift.stockRemaining}</span>
+                    <span className="blc-chip">
+                      {featuredGift.stockRemaining < 1 ? '已兑完' : `库存 ${featuredGift.stockRemaining}`}
+                    </span>
                   </div>
-                  <h2 style={{ margin: '0 0 8px', fontSize: 20, color: 'var(--gold-light)' }}>
+                  <h2 style={{ margin: '0 0 6px', fontSize: 19, color: 'var(--gold-light)' }}>
                     {featuredGift.title}
                   </h2>
-                  <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.6, color: 'var(--text-secondary)' }}>
+                  <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.55, color: 'var(--text-secondary)' }}>
                     {featuredGift.description}
                   </p>
                 </div>
@@ -357,14 +373,13 @@ export function RedemptionPage(): React.JSX.Element {
                     justifyContent: 'space-between',
                     gap: 12,
                     paddingTop: 12,
-                    borderTop: '1px solid rgba(255, 255, 255, 0.08)',
+                    borderTop: '1px solid rgba(216, 194, 148, 0.12)',
                   }}
                 >
-                  <div style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>
-                    当前余额：
-                    <strong style={{ color: 'var(--gold-light)', marginLeft: 4 }}>
-                      <StatusValueText value={balanceDisplay} />
-                    </strong>
+                  <div style={{ fontSize: 12.5, color: 'var(--text-muted)', fontVariantNumeric: 'tabular-nums' }}>
+                    {typeof effectiveBalance === 'number' && effectiveBalance >= featuredGift.pointsCost
+                      ? `兑换后余 ${effectiveBalance - featuredGift.pointsCost} 积分`
+                      : `还差 ${typeof effectiveBalance === 'number' ? featuredGift.pointsCost - effectiveBalance : featuredGift.pointsCost} 积分`}
                   </div>
 
                   <button
@@ -385,7 +400,7 @@ export function RedemptionPage(): React.JSX.Element {
                       : typeof effectiveBalance === 'number' &&
                           effectiveBalance < featuredGift.pointsCost
                         ? '积分不足'
-                        : '确认兑换'}
+                        : '兑换'}
                   </button>
                 </div>
               </section>
@@ -398,9 +413,9 @@ export function RedemptionPage(): React.JSX.Element {
               >
                 <div className="blc-col-head">
                   <h3 style={{ margin: 0, fontWeight: 600 }}>
-                    {drawerMode === 'ledger' ? '积分明细' : '我的兑换订单'}
+                    {drawerMode === 'ledger' ? '积分明细' : '兑换订单'}
                   </h3>
-                  <div style={{ display: 'flex', gap: 6 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                     <button
                       type="button"
                       className="blc-btn blc-btn--ghost blc-btn--xs"
@@ -413,29 +428,30 @@ export function RedemptionPage(): React.JSX.Element {
                     </button>
                     <button
                       type="button"
-                      className="blc-btn blc-btn--ghost blc-btn--xs"
+                      className="sf-close-icon-btn"
+                      aria-label="收起抽屉"
                       onClick={() => {
                         audioBus.emit('onUiFeedback', { kind: 'close' });
                         setDrawerMode('none');
                       }}
                     >
-                      ✕
+                      <CloseIconSvg />
                     </button>
                   </div>
                 </div>
 
                 {drawerMode === 'ledger' ? (
                   !summary || summary.ledger.length === 0 ? (
-                    <div className="blc-empty-box">暂无明细记录</div>
+                    <div className="blc-empty-box">暂无明细</div>
                   ) : (
-                    <div className="blc-attempt-list">
+                    <div className="sf-chapter-list">
                       {summary.ledger.map((row) => (
-                        <div key={row.id} className="blc-attempt-row">
+                        <div key={row.id} className="sf-flat-row">
                           <div>
                             <strong>{row.reason}</strong>
                             <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
                               {new Date(row.created_at).toLocaleString('zh-CN')}
-                              {row.compensates_ledger_id ? ' · 退回补偿' : ''}
+                              {row.compensates_ledger_id ? ' · 退回' : ''}
                             </div>
                           </div>
                           <strong
@@ -454,11 +470,11 @@ export function RedemptionPage(): React.JSX.Element {
                     </div>
                   )
                 ) : mergedOrders.length === 0 ? (
-                  <div className="blc-empty-box">暂无订单记录</div>
+                  <div className="blc-empty-box">暂无订单</div>
                 ) : (
-                  <div className="blc-attempt-list">
+                  <div className="sf-chapter-list">
                     {mergedOrders.map((ord) => (
-                      <div key={ord.orderId} className="blc-attempt-row">
+                      <div key={ord.orderId} className="sf-flat-row">
                         <div>
                           <strong>{ord.giftTitle}</strong>
                           <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
@@ -477,7 +493,7 @@ export function RedemptionPage(): React.JSX.Element {
                             onClick={() => void handleCancelOrder(ord.orderId)}
                             data-testid={`cancel-order-${ord.orderId}`}
                           >
-                            {cancellingOrderId === ord.orderId ? '处理中…' : '取消订单'}
+                            {cancellingOrderId === ord.orderId ? '处理中…' : '取消'}
                           </button>
                         ) : ord.status === 'pending_verify' ? (
                           <span className="blc-chip blc-chip--gold">待核验</span>
@@ -500,30 +516,23 @@ export function RedemptionPage(): React.JSX.Element {
           aria-label="确认兑换"
           data-testid="gift-confirm-modal"
         >
-          <div
-            className="ui-frosted-panel blc-dialog-sm"
-            style={{
-              width: 'min(380px, 92vw)',
-              borderRadius: 10,
-              border: '1px solid rgba(240, 220, 170, 0.28)',
-              background: 'rgba(14, 18, 28, 0.94)',
-            }}
-          >
+          <div className="sf-modal-dialog">
             <div className="blc-dialog-sm__head">
               <h3 style={{ fontSize: 16, fontWeight: 600 }}>确认兑换</h3>
               <button
                 type="button"
-                className="blc-btn blc-btn--ghost blc-btn--xs"
+                className="sf-close-icon-btn"
+                aria-label="关闭弹窗"
                 onClick={() => {
                   audioBus.emit('onUiFeedback', { kind: 'close' });
                   setInspectGift(null);
                 }}
               >
-                ✕
+                <CloseIconSvg />
               </button>
             </div>
 
-            <div style={{ margin: '8px 0 16px' }}>
+            <div style={{ margin: '10px 0 18px' }}>
               <div style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
                 <span className="blc-chip blc-chip--gold">{inspectGift.pointsCost} 积分</span>
                 <span className="blc-chip">库存 {inspectGift.stockRemaining}</span>

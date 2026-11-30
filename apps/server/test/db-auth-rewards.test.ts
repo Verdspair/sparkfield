@@ -2,13 +2,13 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sql } from 'kysely';
 import { ordinal, rate, rating } from 'openskill';
-import { DEFAULT_TACTICIAN_ID, type CoursePack, type FinalBoardSnapshot, type FsrsCardRecord } from '@pkg/contracts';
+import { DEFAULT_TACTICIAN_ID, formatRankTierLabel, type CoursePack, type FinalBoardSnapshot, type FsrsCardRecord } from '@pkg/contracts';
 import { createDatabase, type AppDatabase } from '../src/db/client.js';
 import { DEFAULT_SEASON_TERM_ID, migrateDatabase } from '../src/db/migrate.js';
 import { activateCoursePackVersion, getCoursePack, getPrivateFsrsCards, publishCoursePack,
   queryAnonymousCohortSubjectErrorRates, recordLearningAttempt, saveFsrsCard, storeQuestionIssueReport } from '../src/db/repositories.js';
 import { AuthService, verifyPassword } from '../src/auth/authService.js';
-import { RankingService, type MatchSettlementInput } from '../src/ranking/rankingService.js';
+import { RankingService, rankScoreForRating, tierLabelForScore, type MatchSettlementInput } from '../src/ranking/rankingService.js';
 import { cancelOrderWithCompensation, getRewardPointsBalance, grantRewardPoints, listGiftCatalog,
   listRedemptionOrders, redeemGiftInSingleTx } from '../src/rewards/rewardsService.js';
 
@@ -19,6 +19,7 @@ let db: AppDatabase;
 let auth: AuthService;
 let ranking: RankingService;
 const seasonTerm = DEFAULT_SEASON_TERM_ID;
+const zeroMatchStanding = { status: 'ranked', tierLabel: '坚韧黑铁 IV', rankScore: 0, leaderboardRank: null, matchesPlayed: 0 };
 const password = 'real-postgres-password';
 const board: FinalBoardSnapshot = { level: 7, activeTraits:[{traitName:'星际',count:3,activeTier:1}],
   chosenAugments:['silver-01'], units:[{unitId:'S01',star:3,items:['I01','I02'],row:2,col:4}] };
@@ -136,11 +137,25 @@ describe('real PostgreSQL 17 database, authentication and rewards',()=>{
     const emailUser=await user('bound@example.test');
     await expect(auth.adminResetPassword({adminToken:adminSession.token,userId:emailUser.userId,newPassword:'reset-123',identityVerified:true})).rejects.toMatchObject({code:'EMAIL_ACCOUNT_RESET_NOT_SUPPORTED'});
   });
+  it('maps new and growing OpenSkill ratings to a zero-based score with no upper game cap', () => {
+    const initial = rating();
+    expect(rankScoreForRating(rating({ mu: 0 }))).toBe(0);
+    expect(tierLabelForScore(rankScoreForRating(initial))).toBe('坚韧黑铁 IV');
+    const firstWin = rate([[initial], ...Array.from({ length: 7 }, () => [initial])])[0]![0]!;
+    expect(rankScoreForRating(firstWin)).toBeLessThan(300);
+    let winner = firstWin;
+    for (let i = 1; i < 100; i++) {
+      winner = rate([[winner], ...Array.from({ length: 7 }, () => [initial])])[0]![0]!;
+    }
+    expect(rankScoreForRating(winner)).toBeGreaterThan(3000);
+    expect(tierLabelForScore(rankScoreForRating(winner))).toMatch(/^最强王者 · [1-9]\d*星$/u);
+    expect(rankScoreForRating(rating({ mu: 10_000 }))).toBeGreaterThan(rankScoreForRating(winner));
+  });
   it('settles real OpenSkill competition ties, keeps three mode ladders isolated and never ranks bots',async()=>{
     const people=await Promise.all(Array.from({length:7},()=>user()));
     const payload=settlement(people.map(p=>p.userId));
     const initial=await ranking.getLeaderboard({seasonTermId:seasonTerm,durationMode:'standard',userId:people[0]!.userId});
-    expect(initial).toMatchObject({isEmpty:true,self:{status:'unranked',rankScore:null,leaderboardRank:null}});
+    expect(initial).toMatchObject({ isEmpty: true, nearbyEntries: [], self: zeroMatchStanding });
     await ranking.startMatch(payload);await ranking.settleMatch(payload);
     expect(await ranking.settleMatch(payload)).toMatchObject({alreadySettled:true});
     const expected=rate(Array.from({length:8},()=>[rating()]),{rank:[1,2,2,4,5,6,7,8]});
@@ -150,6 +165,7 @@ describe('real PostgreSQL 17 database, authentication and rewards',()=>{
       const row=rows.find(r=>r.user_id===people[i]!.userId)!;
       expect(row.mu).toBeCloseTo(expected[i]![0]!.mu,10);expect(row.sigma).toBeCloseTo(expected[i]![0]!.sigma,10);
       expect(row.ordinal).toBeCloseTo(ordinal(expected[i]![0]!),10);expect(row.matches_played).toBe(1);
+      expect(row.tier_label).toBe(formatRankTierLabel(row.rank_score));
     }
     expect(rows.find(r=>r.user_id===people[1]!.userId)?.mu).toBe(rows.find(r=>r.user_id===people[2]!.userId)?.mu);
     const outside=await ranking.getLeaderboard({seasonTermId:seasonTerm,durationMode:'quick',userId:people[6]!.userId,limit:1});
@@ -157,13 +173,40 @@ describe('real PostgreSQL 17 database, authentication and rewards',()=>{
     expect(outside.self.leaderboardRank).toBeGreaterThan(1);expect(outside.selfInTopN).toBe(false);expect(outside.isEmpty).toBe(false);
     expect(Object.keys(outside.entries[0]!).sort()).toEqual(['leaderboardRank','nickname','rankScore','tierLabel','userId']);
     const untouched=await ranking.getStanding(seasonTerm,'deep',people[0]!.userId);
-    expect(untouched).toMatchObject({status:'unranked',rankScore:null,leaderboardRank:null});
+    expect(untouched).toMatchObject(zeroMatchStanding);
     await ranking.settleMatch(settlement(people.map(p=>p.userId),'deep'));
     expect((await ranking.getStanding(seasonTerm,'quick',people[0]!.userId)).matchesPlayed).toBe(1);
     expect((await ranking.getStanding(seasonTerm,'deep',people[0]!.userId)).matchesPlayed).toBe(1);
-    expect((await ranking.getStanding(seasonTerm,'standard',people[0]!.userId)).rankScore).toBeNull();
+    expect(await ranking.getStanding(seasonTerm, 'standard', people[0]!.userId)).toMatchObject(zeroMatchStanding);
     const bots=await db.selectFrom('match_participants').selectAll().where('match_id','=',payload.matchId).where('is_bot','=',true).execute();
     expect(bots).toHaveLength(1);expect(bots[0]?.user_id).toBeNull();
+  });
+  it('returns up to seven score neighbors, including self and tied global places even outside top N', async () => {
+    const scores = [4000, 2500, 1220, 1219, 1215, 1208, 1200, 1200, 1199, 1196, 1160, 500, 0, 1199];
+    const players = await Promise.all(scores.map(() => user()));
+    const playerId = (index: number) => players[index]!.userId;
+    const zeroMatchIndex = scores.length - 1;
+    await db.insertInto('mode_standings').values(scores.map((score, index) => ({
+      season_term_id: seasonTerm, duration_mode: 'standard', user_id: playerId(index),
+      mu: 25, sigma: 8, ordinal: 1, rank_score: score, tier_label: '旧标签', matches_played: index === zeroMatchIndex ? 0 : 1,
+    }))).execute();
+    const input = { seasonTermId: seasonTerm, durationMode: 'standard', userId: playerId(6), limit: 1 } as const;
+    const board = await ranking.getLeaderboard(input);
+    expect(board.self).toMatchObject({ status: 'ranked', rankScore: 1200, leaderboardRank: 7, tierLabel: '华贵铂金 IV' });
+    expect(board.selfInTopN).toBe(false);
+    expect(board.entries).toMatchObject([{ userId: playerId(0), leaderboardRank: 1, tierLabel: '最强王者 · 21星' }]);
+    expect(board.nearbyEntries.map(({ rankScore }) => rankScore)).toEqual([1219, 1215, 1208, 1200, 1200, 1199, 1196]);
+    expect(board.nearbyEntries.map(({ leaderboardRank }) => leaderboardRank)).toEqual([4, 5, 6, 7, 7, 9, 10]);
+    expect(new Set(board.nearbyEntries.map(({ userId }) => userId))).toEqual(new Set([3, 4, 5, 6, 7, 8, 9].map(playerId)));
+    const skewed = await ranking.getLeaderboard({ ...input, userId: playerId(2) });
+    expect(skewed.nearbyEntries.map(({ rankScore }) => rankScore)).toEqual([2500, 1220, 1219, 1215, 1208, 1200, 1200]);
+    const zeroMatchBoard = await ranking.getLeaderboard({ ...input, userId: playerId(zeroMatchIndex) });
+    expect(zeroMatchBoard.self).toMatchObject(zeroMatchStanding);
+    expect(zeroMatchBoard.nearbyEntries.map(({ rankScore }) => rankScore)).toEqual([1200, 1200, 1199, 1196, 1160, 500, 0]);
+    expect(zeroMatchBoard.nearbyEntries.map(({ userId }) => userId)).not.toContain(playerId(zeroMatchIndex));
+    const zeroPointBoard = await ranking.getLeaderboard({ ...input, userId: playerId(12) });
+    expect(zeroPointBoard.self).toMatchObject({ ...zeroMatchStanding, leaderboardRank: 13, matchesPlayed: 1 });
+    expect(zeroPointBoard.nearbyEntries).toContainEqual(expect.objectContaining({ userId: playerId(12), leaderboardRank: 13 }));
   });
   it('stores exact first-version final boards and wrong-question JSONB and preserves tied final ranks',async()=>{
     const person=await user();const payload=settlement([person.userId]);
@@ -179,7 +222,7 @@ describe('real PostgreSQL 17 database, authentication and rewards',()=>{
   it('excludes casual/solo matches from long-term standings and rejects illegal forced tie breaks',async()=>{
     const person=await user();const payload=settlement([person.userId]);payload.queueType='solo';
     await ranking.settleMatch(payload);
-    expect((await ranking.getStanding(seasonTerm,'quick',person.userId)).status).toBe('unranked');
+    expect(await ranking.getStanding(seasonTerm, 'quick', person.userId)).toMatchObject(zeroMatchStanding);
     const invalid=settlement([person.userId]);invalid.ranks=[1,2,2,3,5,6,7,8];
     await expect(ranking.settleMatch(invalid)).rejects.toMatchObject({code:'INVALID_COMPETITION_RANKS'});
   });
@@ -283,12 +326,12 @@ describe('real PostgreSQL 17 database, authentication and rewards',()=>{
     await db.updateTable('season_terms').set({ends_at:new Date(Date.now()-1000)}).where('id','=',seasonTerm).execute();
     const input={oldSeasonId:seasonTerm,newSeason:{id:'NEXT-SEASON-TERM',label:'新赛季',startsAt:new Date(),endsAt:new Date(Date.now()+180*86_400_000)}};
     await expect(ranking.settleSeasonTermAndSoftReset(input)).rejects.toMatchObject({code:'SEASON_MATCHES_STILL_ACTIVE'});
-    await ranking.settleMatch(payload); 
-    await db.updateTable('mode_standings').set({rank_score:2400,tier_label:'钻石'}).where('user_id','=',person.userId).where('season_term_id','=',seasonTerm).execute();
+    await ranking.settleMatch(payload);
+    await db.updateTable('mode_standings').set({rank_score:2400,tier_label:'超凡大师'}).where('user_id','=',person.userId).where('season_term_id','=',seasonTerm).execute();
     const old=await db.selectFrom('mode_standings').selectAll().where('user_id','=',person.userId).where('season_term_id','=',seasonTerm).executeTakeFirstOrThrow();
     const result=await ranking.settleSeasonTermAndSoftReset(input);expect(result.alreadySettled).toBe(false);expect(result.awards).toBeGreaterThan(0);
     expect(await getRewardPointsBalance(db,person.userId)).toBe(375);
-    expect((await ranking.getStanding('NEXT-SEASON-TERM','quick',person.userId))).toMatchObject({status:'unranked',rankScore:null,leaderboardRank:null});
+    expect(await ranking.getStanding('NEXT-SEASON-TERM', 'quick', person.userId)).toMatchObject(zeroMatchStanding);
     const next=await db.selectFrom('mode_standings').selectAll().where('user_id','=',person.userId).where('season_term_id','=','NEXT-SEASON-TERM').executeTakeFirstOrThrow();
     expect(next.mu).toBeCloseTo(rating().mu+(old.mu-rating().mu)*0.5);expect(next.matches_played).toBe(0);
     expect(await getPrivateFsrsCards(db,person.userId)).toHaveLength(1);

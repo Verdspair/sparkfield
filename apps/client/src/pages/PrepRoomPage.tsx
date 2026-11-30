@@ -8,9 +8,6 @@ import {
   type SubjectId,
 } from '@pkg/contracts';
 import { httpClient } from '../api/httpClient.js';
-import { TacticianPortrait } from '../components/UnitPortrait.js';
-import { STARTER_COURSE_PACKS } from '../content/starterPacks.js';
-import { TACTICIAN_CATALOG } from '../stage/index.js';
 import { GameUiIcon } from '../components/GameUiIcons.js';
 import {
   MatchStudyBlueprintCard,
@@ -18,6 +15,9 @@ import {
   readPrepBlueprintSeed,
   writePrepBlueprintSeed,
 } from '../components/MatchStudyBlueprintCard.js';
+import { TacticianPortrait } from '../components/UnitPortrait.js';
+import { STARTER_COURSE_PACKS } from '../content/starterPacks.js';
+import { TACTICIAN_CATALOG } from '../stage/index.js';
 import { useAppStore } from '../store/appStore.js';
 import {
   DURATION_MODE_SHORT_LABELS,
@@ -31,6 +31,42 @@ const SHORT_SUBJECT_LABELS: Readonly<Record<SubjectId, string>> = {
 };
 
 const TOTAL_SEATS = 8;
+
+function CopyIconSvg(): React.JSX.Element {
+  return (
+    <svg width="12" height="12" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+      <rect x="4.5" y="4.5" width="7.2" height="7.2" rx="1.4" stroke="currentColor" strokeWidth="1.35" />
+      <path d="M9.5 4.5V3.4A1.1 1.1 0 0 0 8.4 2.3H3.4A1.1 1.1 0 0 0 2.3 3.4V8.4A1.1 1.1 0 0 0 3.4 9.5H4.5" stroke="currentColor" strokeWidth="1.35" />
+    </svg>
+  );
+}
+
+function InvitePlusIconSvg(): React.JSX.Element {
+  return (
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+      <path d="M10 4.5v11M4.5 10h11" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function BotSeatIconSvg(): React.JSX.Element {
+  return (
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+      <rect x="4" y="6" width="12" height="9.5" rx="2.4" stroke="currentColor" strokeWidth="1.4" />
+      <path d="M10 3.5V6" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+      <circle cx="7.7" cy="10.6" r="1.1" fill="currentColor" />
+      <circle cx="12.3" cy="10.6" r="1.1" fill="currentColor" />
+    </svg>
+  );
+}
+
+function CheckMarkSvg({ size = 10 }: { readonly size?: number }): React.JSX.Element {
+  return (
+    <svg width={size} height={size} viewBox="0 0 12 12" fill="none" aria-hidden="true">
+      <path d="M2.2 6.3L4.9 9L9.8 3.3" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
 
 export function PrepRoomPage(): React.JSX.Element | null {
   const {
@@ -235,6 +271,10 @@ export function PrepRoomPage(): React.JSX.Element | null {
     }
   };
 
+  const isGuestReady = !isHost && Boolean(selfMember?.ready);
+  const isHostWaiting = isHost && isIdle && !allNonHostReady;
+  const isQueuing = isHost && room.status === 'queuing';
+
   const primaryLabel = isHost
     ? room.status === 'queuing'
       ? '取消排队'
@@ -246,6 +286,14 @@ export function PrepRoomPage(): React.JSX.Element | null {
     : selfMember?.ready
       ? '取消准备'
       : '准备';
+
+  const primaryToneClass = isQueuing
+    ? 'sf-prep-primary-btn--cancel'
+    : isGuestReady
+      ? 'sf-prep-primary-btn--ready'
+      : isHostWaiting
+        ? 'sf-prep-primary-btn--waiting'
+        : '';
 
   return (
     <div className="sf-prep-viewport" data-testid="prep-room-page">
@@ -271,13 +319,13 @@ export function PrepRoomPage(): React.JSX.Element | null {
               {DURATION_MODE_SHORT_LABELS[room.durationMode]} · {plannedMinutes} 分钟
             </strong>
             <span>
-              {QUEUE_TYPE_LABELS[room.queueType]} · {blueprint.arcCount} 个学习大轮次 · {modeSpec.rounds} 场战斗
+              {QUEUE_TYPE_LABELS[room.queueType]} · {blueprint.arcCount} 轮学习 · {modeSpec.rounds} 场战斗
             </span>
           </div>
 
           <button
             type="button"
-            className="sf-ghost-pill-btn"
+            className="sf-ghost-pill-btn sf-ghost-pill-btn--danger"
             onClick={() => {
               audioBus.emit('onUiFeedback', { kind: 'close' });
               void leavePrepRoom();
@@ -294,19 +342,10 @@ export function PrepRoomPage(): React.JSX.Element | null {
             className="sf-gear-btn"
             onClick={() => openSettings('display')}
             aria-label="打开设置"
-            title="系统与舞台设置"
+            title="系统设置"
             data-testid="open-settings-btn"
           >
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <circle cx="12" cy="12" r="3.4" stroke="currentColor" strokeWidth="1.8" />
-              <path
-                d="M19.4 15A1.65 1.65 0 0 0 19.73 16.82L19.79 16.88A2 2 0 1 1 16.96 19.71L16.9 19.65A1.65 1.65 0 0 0 15.08 19.32A1.65 1.65 0 0 0 14.08 20.83V21A2 2 0 1 1 10.08 21V20.91A1.65 1.65 0 0 0 9 19.4A1.65 1.65 0 0 0 7.18 19.73L7.12 19.79A2 2 0 1 1 4.29 16.96L4.35 16.9A1.65 1.65 0 0 0 4.68 15.08A1.65 1.65 0 0 0 3.17 14.08H3A2 2 0 1 1 3 10.08H3.09A1.65 1.65 0 0 0 4.6 9A1.65 1.65 0 0 0 4.27 7.18L4.21 7.12A2 2 0 1 1 7.04 4.29L7.1 4.35A1.65 1.65 0 0 0 8.92 4.68H9A1.65 1.65 0 0 0 10 3.17V3A2 2 0 1 1 14 3V3.09A1.65 1.65 0 0 0 15 4.6A1.65 1.65 0 0 0 16.82 4.27L16.88 4.21A2 2 0 1 1 19.71 7.04L19.65 7.1A1.65 1.65 0 0 0 19.32 8.92V9A1.65 1.65 0 0 0 20.83 10H21A2 2 0 1 1 21 14H20.91A1.65 1.65 0 0 0 19.4 15Z"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
+            <GameUiIcon name="gear" size={18} />
           </button>
         </div>
       </header>
@@ -330,7 +369,7 @@ export function PrepRoomPage(): React.JSX.Element | null {
                 onClick={() => openSettings('display')}
                 data-testid="prep-switch-tactician-btn"
               >
-                切换领航员
+                换领航员
               </button>
               <button
                 type="button"
@@ -353,119 +392,136 @@ export function PrepRoomPage(): React.JSX.Element | null {
             aria-label="8 个备战席位"
             data-testid="prep-left-roster"
           >
-          <div className="sf-prep-roster-head">
-            <div className="sf-prep-roster-title">
-              <span>备战席位</span>
-              <span>({room.members.length} / {TOTAL_SEATS})</span>
+            <div className="sf-prep-roster-head">
+              <div className="sf-prep-roster-title">
+                <span>备战席位</span>
+                <span className="sf-prep-roster-count">
+                  {room.members.length} / {TOTAL_SEATS}
+                </span>
+              </div>
+
+              {!isSoloView ? (
+                <div className="sf-prep-room-code" data-testid="prep-room-code-box">
+                  <span className="sf-prep-room-code__label">房间码</span>
+                  <strong className="sf-prep-room-code__val">{room.roomCode}</strong>
+                  <button
+                    type="button"
+                    className="sf-prep-copy-btn"
+                    onClick={() => void handleCopyCode()}
+                    data-testid="copy-room-code-btn"
+                  >
+                    <CopyIconSvg />
+                    <span>复制</span>
+                  </button>
+                </div>
+              ) : (
+                <div className="sf-prep-solo-note" data-testid="solo-invite-hidden-note">
+                  单人 · AI 补位
+                </div>
+              )}
             </div>
 
-            {!isSoloView ? (
-              <div className="sf-prep-room-code" data-testid="prep-room-code-box">
-                <span className="sf-prep-room-code__label">房间码</span>
-                <strong className="sf-prep-room-code__val">{room.roomCode}</strong>
-                <button
-                  type="button"
-                  className="sf-ghost-pill-btn"
-                  style={{ minHeight: 28, padding: '0 11px', fontSize: 12 }}
-                  onClick={() => void handleCopyCode()}
-                  data-testid="copy-room-code-btn"
-                >
-                  复制
-                </button>
-              </div>
-            ) : (
-              <div className="sf-prep-solo-note" data-testid="solo-invite-hidden-note">
-                单人模式 · AI 补齐席位
-              </div>
-            )}
-          </div>
-
-          <div className="sf-seat-grid">
-            {room.members.map((member, idx) => {
-              const isSelf = member.userId === profile?.userId;
-              const isReady = member.isHost || member.ready;
-              return (
-                <div
-                  key={member.userId}
-                  className="sf-seat-card"
-                  style={{ animationDelay: `${idx * 35}ms` }}
-                  data-testid={`prep-seat-member-${idx}`}
-                >
+            <div className="sf-seat-grid">
+              {room.members.map((member, idx) => {
+                const isSelf = member.userId === profile?.userId;
+                const isReady = member.isHost || member.ready;
+                return (
                   <div
-                    className={`sf-seat-ring ${isReady ? 'sf-seat-ring--ready' : ''} ${
-                      isSelf ? 'sf-seat-ring--self' : ''
-                    }`.trim()}
+                    key={member.userId}
+                    className="sf-seat-card"
+                    style={{ animationDelay: `${idx * 30}ms` }}
+                    data-testid={`prep-seat-member-${idx}`}
                   >
-                    <TacticianPortrait
-                      tacticianId={member.tacticianId}
-                      size="sm"
-                      alt={member.nickname}
-                      className="sf-seat-portrait"
-                    />
-                    <span
-                      className={`sf-seat-status-dot ${
-                        isReady ? 'sf-seat-status-dot--ok' : ''
-                      }`.trim()}
-                      title={member.isHost ? '房主已就绪' : member.ready ? '已就绪' : '未准备'}
+                    <div
+                      className={`sf-seat-ring ${isReady ? 'sf-seat-ring--ready' : ''} ${
+                        member.isHost ? 'sf-seat-ring--host' : ''
+                      } ${isSelf ? 'sf-seat-ring--self' : ''}`.trim()}
                     >
-                      {isReady ? (
-                        <svg width="10" height="10" viewBox="0 0 12 12" fill="none" aria-hidden="true">
-                          <path d="M2.2 6.3L4.9 9L9.8 3.3" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
-                        </svg>
+                      <TacticianPortrait
+                        tacticianId={member.tacticianId}
+                        size="sm"
+                        alt={member.nickname}
+                        className="sf-seat-portrait"
+                      />
+                      <span
+                        className={`sf-seat-status-dot ${
+                          isReady ? 'sf-seat-status-dot--ok' : ''
+                        }`.trim()}
+                        title={member.isHost ? '房主已就绪' : member.ready ? '已就绪' : '未准备'}
+                      >
+                        {isReady ? (
+                          <CheckMarkSvg size={10} />
+                        ) : (
+                          <svg width="8" height="8" viewBox="0 0 8 8" fill="none" aria-hidden="true">
+                            <circle cx="4" cy="4" r="1.5" fill="currentColor" />
+                          </svg>
+                        )}
+                      </span>
+                    </div>
+                    <span className="sf-seat-name">{member.nickname}</span>
+                    <span
+                      className={`sf-seat-sub ${
+                        member.isHost
+                          ? 'sf-seat-sub--host'
+                          : member.ready
+                            ? 'sf-seat-sub--ok'
+                            : ''
+                      }`.trim()}
+                    >
+                      {member.isHost ? (
+                        <>
+                          <GameUiIcon name="star" size={10} />
+                          <span>房主</span>
+                        </>
+                      ) : member.ready ? (
+                        '已就绪'
                       ) : (
-                        <svg width="8" height="8" viewBox="0 0 8 8" fill="none" aria-hidden="true">
-                          <circle cx="4" cy="4" r="1.5" fill="currentColor" />
-                        </svg>
+                        '未准备'
                       )}
                     </span>
                   </div>
-                  <span className="sf-seat-name">{member.nickname}</span>
-                  <span className={`sf-seat-sub ${isReady ? 'sf-seat-sub--ok' : ''}`.trim()}>
-                    {member.isHost ? '房主' : member.ready ? '已就绪' : '待准备'}
-                  </span>
-                </div>
-              );
-            })}
+                );
+              })}
 
-            {Array.from({ length: emptySeatCount }, (_, emptyIdx) => {
-              const slotNum = room.members.length + emptyIdx;
-              if (isSoloView) {
+              {Array.from({ length: emptySeatCount }, (_, emptyIdx) => {
+                const slotNum = room.members.length + emptyIdx;
+                if (isSoloView) {
+                  return (
+                    <div
+                      key={`ai-${slotNum}`}
+                      className="sf-seat-card sf-seat-card--empty"
+                      style={{ animationDelay: `${slotNum * 30}ms` }}
+                    >
+                      <div className="sf-seat-ai-ghost" aria-hidden="true">
+                        <BotSeatIconSvg />
+                      </div>
+                      <span className="sf-seat-name sf-seat-name--muted">AI 席位</span>
+                      <span className="sf-seat-sub">自动补位</span>
+                    </div>
+                  );
+                }
                 return (
                   <div
-                    key={`ai-${slotNum}`}
-                    className="sf-seat-card"
-                    style={{ animationDelay: `${slotNum * 35}ms` }}
+                    key={`invite-${slotNum}`}
+                    className="sf-seat-card sf-seat-card--empty"
+                    style={{ animationDelay: `${slotNum * 30}ms` }}
                   >
-                    <div className="sf-seat-ai-ghost">AI</div>
-                    <span className="sf-seat-name" style={{ color: 'var(--text-muted)' }}>
-                      AI 席位
-                    </span>
+                    <button
+                      type="button"
+                      className="sf-seat-invite-btn"
+                      onClick={() => void handleCopyCode()}
+                      title="复制房间码邀请"
+                      aria-label="邀请好友加入空席"
+                      data-testid={`prep-invite-slot-${slotNum}`}
+                    >
+                      <InvitePlusIconSvg />
+                    </button>
+                    <span className="sf-seat-name sf-seat-name--secondary">邀请好友</span>
+                    <span className="sf-seat-sub">空席</span>
                   </div>
                 );
-              }
-              return (
-                <div
-                  key={`invite-${slotNum}`}
-                  className="sf-seat-card"
-                  style={{ animationDelay: `${slotNum * 35}ms` }}
-                >
-                  <button
-                    type="button"
-                    className="sf-seat-invite-btn"
-                    onClick={() => void handleCopyCode()}
-                    title="复制房间码"
-                    aria-label="邀请好友加入空席"
-                    data-testid={`prep-invite-slot-${slotNum}`}
-                  >
-                    +
-                  </button>
-                  <span className="sf-seat-name" style={{ color: 'var(--text-secondary)' }}>
-                    邀请好友
-                  </span>
-                </div>
-              );
-            })}
-          </div>
+              })}
+            </div>
           </section>
 
           <MatchStudyBlueprintCard
@@ -562,12 +618,12 @@ export function PrepRoomPage(): React.JSX.Element | null {
             title={`${resolvedNodeTitle} · 调整起始章节`}
             data-testid="prep-chapter-summary-btn"
           >
-            <span style={{ color: 'var(--accent-gold)' }}>起点</span>
+            <span className="sf-prep-chapter-chip__tag">起点</span>
             <span className="sf-prep-chapter-chip__text">
               第 {selectedNodeIndex + 1} 节 · {resolvedNodeTitle}
             </span>
-            <span style={{ color: 'var(--accent-azure-bright)', display: 'inline-flex', alignItems: 'center' }} aria-hidden="true">
-              <GameUiIcon name="edit" size={14} />
+            <span className="sf-prep-chapter-chip__icon" aria-hidden="true">
+              <GameUiIcon name="edit" size={13} />
             </span>
           </button>
         </div>
@@ -579,14 +635,13 @@ export function PrepRoomPage(): React.JSX.Element | null {
 
           <button
             type="button"
-            className={`sf-gold-btn sf-prep-primary-btn ${
-              room.status === 'queuing' ? 'sf-prep-primary-btn--cancel' : ''
-            }`.trim()}
-            disabled={busy || (isHost && isIdle && !allNonHostReady)}
+            className={`sf-gold-btn sf-prep-primary-btn ${primaryToneClass}`.trim()}
+            disabled={busy || isHostWaiting}
             onClick={() => void handlePrimaryAction()}
             data-testid="prep-primary-action-btn"
           >
-            {primaryLabel}
+            {isGuestReady ? <CheckMarkSvg size={13} /> : null}
+            <span>{primaryLabel}</span>
           </button>
         </div>
       </footer>

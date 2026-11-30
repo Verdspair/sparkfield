@@ -15,6 +15,11 @@ import {
   createTacticianRig,
   type TacticianRig,
 } from './tacticianMeshFactory.js';
+import type { GraphicsQualityPreset } from './graphicsSettings.js';
+import {
+  buildLobbyCinemaLayers,
+  type LobbyCinemaLayersHandle,
+} from './lobbyCinemaLayers.js';
 import type { StageSceneMode, TacticianEmoteKind, TacticianId } from './types.js';
 
 interface LobbyThemePalette {
@@ -780,6 +785,7 @@ export class LobbyStageAssembly {
   public readonly bloomTargets: THREE.Object3D[] = [];
 
   private readonly materials: PbrMaterialLibrary;
+  private readonly cinemaLayers: LobbyCinemaLayersHandle;
   private readonly skyMat: THREE.ShaderMaterial;
   private readonly runeDiscMat: THREE.ShaderMaterial;
   private readonly godRayMat: THREE.ShaderMaterial;
@@ -988,9 +994,15 @@ export class LobbyStageAssembly {
     mistHalo.position.set(0, -0.32, 0);
 
     const tickParts: THREE.BufferGeometry[] = [];
-    const minorTickGeo = new THREE.BoxGeometry(0.018, 0.010, 0.11);
-    const majorTickGeo = new THREE.BoxGeometry(0.044, 0.016, 0.19);
-    const lugGeo = new THREE.BoxGeometry(0.22, 0.022, 0.09);
+    const minorTickGeo = new THREE.CylinderGeometry(0.008, 0.010, 0.11, 6);
+    minorTickGeo.rotateX(Math.PI * 0.5);
+    minorTickGeo.scale(1.0, 0.56, 1.0);
+    const majorTickGeo = new THREE.CylinderGeometry(0.018, 0.022, 0.19, 6);
+    majorTickGeo.rotateX(Math.PI * 0.5);
+    majorTickGeo.scale(1.08, 0.44, 1.0);
+    const lugGeo = new THREE.CylinderGeometry(0.042, 0.048, 0.22, 6);
+    lugGeo.rotateZ(Math.PI * 0.5);
+    lugGeo.scale(1.0, 0.28, 1.0);
     const tickMat = new THREE.Matrix4();
     const tickPos = new THREE.Vector3();
     const tickQuat = new THREE.Quaternion();
@@ -1198,6 +1210,7 @@ export class LobbyStageAssembly {
       this.tacticianRigs.set(tid, rig);
     }
     this.tacticianRig = this.tacticianRigs.get(initialTacticianId) ?? this.tacticianRigs.get(DEFAULT_TACTICIAN_ID)!;
+    this.cinemaLayers = buildLobbyCinemaLayers(this.scene, materials, this.bloomTargets);
     this.syncCameraNow();
   }
 
@@ -1383,7 +1396,8 @@ export class LobbyStageAssembly {
     ringARaw.dispose();
     ringBRaw.dispose();
 
-    const vaneRaw = new THREE.BoxGeometry(0.55, 2.2, 0.18);
+    const vaneRaw = new THREE.CylinderGeometry(0.24, 0.30, 2.2, 6);
+    vaneRaw.scale(1.0, 1.0, 0.34);
     const vm = new THREE.Matrix4();
     const vp = new THREE.Vector3();
     const vq = new THREE.Quaternion();
@@ -1457,9 +1471,14 @@ export class LobbyStageAssembly {
     return group;
   }
 
+  public applyQualityPreset(preset: GraphicsQualityPreset): void {
+    this.cinemaLayers.applyQualityPreset(preset);
+  }
+
   public setTheme(theme: ArenaThemeId): void {
     this.currentTheme = theme;
     this.syncHorizonVisibility();
+    this.cinemaLayers.setTheme(theme);
   }
 
   public getActiveBloomTargets(): THREE.Object3D[] {
@@ -1541,6 +1560,7 @@ export class LobbyStageAssembly {
     for (const cm of this.cloudMats) {
       cm.uniforms['uDimFactor']!.value = dim;
     }
+    this.cinemaLayers.setDimFactor(dim);
     this.syncCameraNow();
   }
 
@@ -1682,6 +1702,7 @@ export class LobbyStageAssembly {
       cm.uniforms['uTime']!.value = this.elapsedSec;
     }
     this.dysonFarRingGroup.rotation.z = this.elapsedSec * 0.045;
+    this.cinemaLayers.update(dt, this.elapsedSec);
 
     this.lerpThemeAtmosphere(dt);
 
@@ -1717,6 +1738,7 @@ export class LobbyStageAssembly {
   }
 
   public dispose(): void {
+    this.cinemaLayers.dispose();
     for (const rig of this.tacticianRigs.values()) {
       rig.dispose();
     }

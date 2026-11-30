@@ -4,6 +4,7 @@ import {
   DURATION_MODE_SHORT_LABELS,
   QUEUE_TYPE_LABELS,
 } from '../utils/antiFakeZero.js';
+import '../pages/lobbyPrep.css';
 
 export function TopRoomBar(): React.JSX.Element | null {
   const {
@@ -39,6 +40,7 @@ export function TopRoomBar(): React.JSX.Element | null {
       ? room.sharedSubject
       : (lobbyState.selfPrefs?.subject ?? room.sharedSubject);
 
+  const isBusyState = room.status === 'queuing' || room.status === 'accept_check';
   const statusText =
     room.status === 'queuing'
       ? '匹配中'
@@ -47,6 +49,7 @@ export function TopRoomBar(): React.JSX.Element | null {
         : `${room.members.length}/8`;
 
   const handleReturnToRoom = () => {
+    audioBus.emit('onUiFeedback', { kind: 'click' });
     if (redemptionOpen) {
       closeRedemption();
     }
@@ -63,13 +66,11 @@ export function TopRoomBar(): React.JSX.Element | null {
       <div className="blc-top-room-bar__info" role="status">
         <span
           className={`blc-top-room-bar__dot ${
-            room.status === 'queuing' || room.status === 'accept_check'
-              ? 'blc-top-room-bar__status--active'
-              : ''
+            isBusyState ? 'blc-top-room-bar__dot--active' : ''
           }`.trim()}
           aria-hidden="true"
         />
-        <span className="blc-top-room-bar__lead">正在房间</span>
+        <span className="blc-top-room-bar__lead">房间</span>
         <span className="blc-chip blc-chip--gold">
           {DURATION_MODE_SHORT_LABELS[room.durationMode]} · {QUEUE_TYPE_LABELS[room.queueType]}
         </span>
@@ -81,7 +82,7 @@ export function TopRoomBar(): React.JSX.Element | null {
         ) : null}
         <span
           className={`blc-top-room-bar__status ${
-            room.status === 'queuing' ? 'blc-top-room-bar__status--active' : ''
+            isBusyState ? 'blc-top-room-bar__status--active' : ''
           }`.trim()}
         >
           {statusText}

@@ -55,23 +55,30 @@ describe('@app/client core invariants & controllers', () => {
       text: '0',
     });
 
-    const unranked: ModeStandingSummary = {
+    const freshStanding: ModeStandingSummary = {
       seasonTermId: 's1-term-01',
       durationMode: 'standard',
-      status: 'unranked',
-      tierLabel: '未定级',
-      rankScore: null,
+      status: 'ranked',
+      tierLabel: '坚韧黑铁 IV',
+      rankScore: 0,
       leaderboardRank: null,
       matchesPlayed: 0,
     };
-    expect(formatStandingBadgeText(unranked)).toEqual({
+    expect(formatStandingBadgeText(freshStanding)).toEqual({
       kind: 'text',
-      text: '未定级',
+      text: '坚韧黑铁 IV · 0',
+    });
+    expect(formatStandingBadgeText(null, true)).toEqual({
+      kind: 'skeleton',
+    });
+    expect(formatStandingBadgeText(null, false, { offline: true })).toEqual({
+      kind: 'text',
+      text: '离线',
       muted: true,
     });
-    expect(formatLeaderboardPlaceText(unranked)).toEqual({
+    expect(formatLeaderboardPlaceText(freshStanding)).toEqual({
       kind: 'text',
-      text: '未定级',
+      text: '未上榜',
       muted: true,
     });
 
@@ -79,7 +86,7 @@ describe('@app/client core invariants & controllers', () => {
       seasonTermId: 's1-term-01',
       durationMode: 'quick',
       status: 'ranked',
-      tierLabel: '黄金',
+      tierLabel: '华贵铂金 I',
       rankScore: 1560,
       leaderboardRank: null,
       matchesPlayed: 3,
@@ -272,6 +279,7 @@ describe('@app/client core invariants & controllers', () => {
     const { LobbyPage } = await import('../src/pages/LobbyPage.js');
     const { EncyclopediaPage } = await import('../src/pages/EncyclopediaPage.js');
     const { RankingPage } = await import('../src/pages/RankingPage.js');
+    const { ProfilePage } = await import('../src/pages/ProfilePage.js');
 
     const lobbyHtml = renderToStaticMarkup(
       <AppStoreProvider>
@@ -283,6 +291,9 @@ describe('@app/client core invariants & controllers', () => {
     expect(lobbyHtml).toContain('data-testid="mode-card-deep"');
     expect(lobbyHtml).toContain('data-testid="lobby-points-capsule"');
     expect(lobbyHtml).toContain('data-testid="open-join-code-btn"');
+    expect(lobbyHtml).toContain('data-testid="lobby-rank-badge-btn"');
+    expect(lobbyHtml).toContain('stat-skeleton');
+    expect(lobbyHtml).not.toContain('未定级');
     expect(lobbyHtml).not.toContain('HIGH-TEMPO');
 
     const encHtml = renderToStaticMarkup(
@@ -301,7 +312,21 @@ describe('@app/client core invariants & controllers', () => {
       </AppStoreProvider>,
     );
     expect(rankHtml).toContain('排行榜');
+    expect(rankHtml).toContain('data-testid="ranking-header-rank-badge"');
+    expect(rankHtml).toContain('data-testid="self-ranking-rank-badge"');
+    expect(rankHtml).not.toContain('未定级');
     expect(rankHtml).not.toContain('正确率');
+
+    const profileHtml = renderToStaticMarkup(
+      <AppStoreProvider>
+        <ProfilePage />
+      </AppStoreProvider>,
+    );
+    expect(profileHtml).toContain('data-testid="profile-rank-badge-quick"');
+    expect(profileHtml).toContain('data-testid="profile-rank-badge-standard"');
+    expect(profileHtml).toContain('data-testid="profile-rank-badge-deep"');
+    expect(profileHtml).toContain('stat-skeleton');
+    expect(profileHtml).not.toContain('未定级');
   });
 
   it('renders MatchStudyBlueprintCard with English micro rounds, reroll button, and lock emphasis', async () => {

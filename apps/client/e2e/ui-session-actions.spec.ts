@@ -38,7 +38,7 @@ test('new commander uses the branded launch capsules, skips the guide and enters
   const overlay = await openModeOverlay(page, 'quick');
   for (const [mode, minutes] of [['quick', 15], ['standard', 30], ['deep', 60]] as const) {
     const emblem = overlay.getByTestId(`mode-card-${mode}`);
-    await expect(emblem.locator('svg')).toBeVisible();
+    await expect(emblem.locator('.sf-emblem-crest svg')).toBeVisible();
     await expect(emblem).toContainText(`${minutes}分钟`);
   }
   await overlay.getByTestId('mode-overlay-confirm-btn').click();
@@ -82,19 +82,20 @@ test('the gear switches actual fullscreen, stages and tacticians and can reopen 
   await visitLobby(page);
   const settings = await openSettings(page, 'display');
   await expect(settings.getByRole('heading', { name: '设置' })).toBeVisible();
-  for (const [button, enabled, label] of [
-    ['display-landscape-fullscreen-btn', true, '全屏横屏'],
-    ['display-landscape-window-btn', false, '窗口横屏'],
+  for (const [button, enabled] of [
+    ['display-landscape-fullscreen-btn', true],
+    ['display-landscape-window-btn', false],
   ] as const) {
     await settings.getByTestId(button).click();
-    await expect(settings.locator('.sf-settings-card__head').getByText(label, { exact: true })).toBeVisible();
+    await expect(settings.getByTestId(button)).toHaveAttribute('aria-pressed', 'true');
     expect(await page.evaluate(() => Boolean(document.fullscreenElement))).toBe(enabled);
     expect(current.displaySettings.fullscreen).toBe(enabled);
   }
+  await settings.getByTestId('settings-tab-cosmetics').click();
   for (const id of ['event_horizon_observatory', 'mercury_dyson_forge', 'orbital_elevator_port']) {
     const stage = settings.getByTestId(`settings-arena-${id}`);
     await stage.click();
-    await expect(stage).toContainText('已装备');
+    await expect(stage).toContainText('使用中');
     expect(current.preferredArena).toBe(id);
   }
   for (const { id, name } of [tacticians[1], tacticians[2], tacticians[0]]) {
@@ -259,7 +260,7 @@ test('fullscreen refusal does not persist fullscreen or claim it was applied', a
   await expect(page.locator('.blc-toast').filter({ hasText: '显示模式未切换' })).toBeVisible();
   expect(await page.evaluate(() => Boolean(document.fullscreenElement))).toBe(false);
   expect(updates).toBe(0);
-  await expect(settings.locator('.sf-settings-card__head').getByText('窗口横屏', { exact: true })).toBeVisible();
+  await expect(settings.getByTestId('display-landscape-window-btn')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('.blc-toast').filter({ hasText: '已切换至全屏横屏' })).toHaveCount(0);
 });
 
@@ -310,13 +311,13 @@ test('arena persistence failure restores the confirmed arena and is visible to t
     'PATCH /api/auth/profile': (route) => fail(route),
   });
   await visitLobby(page);
-  const settings = await openSettings(page, 'display');
+  const settings = await openSettings(page, 'cosmetics');
   const original = settings.getByTestId('settings-arena-orbital_elevator_port');
   const rejected = settings.getByTestId('settings-arena-event_horizon_observatory');
   await rejected.click();
   await expect(page.locator('.blc-toast').filter({ hasText: 'AUDIT_FAILURE' })).toBeVisible();
-  await expect(original.getByText('已装备', { exact: true })).toBeVisible();
-  await expect(rejected.getByText('已装备', { exact: true })).toHaveCount(0);
+  await expect(original.getByText('使用中', { exact: true })).toBeVisible();
+  await expect(rejected.getByText('使用中', { exact: true })).toHaveCount(0);
 });
 
 test('successful registration with failed auto-login retries only login', async ({ page, mock }) => {
@@ -387,13 +388,13 @@ test('idle prep arena preference uses one room command and commits its returned 
   });
   await page.goto('/'); await enterFromStartGate(page);
   await expect(page.getByTestId('prep-room-page')).toBeVisible();
-  const settings = await openSettings(page, 'display');
+  const settings = await openSettings(page, 'cosmetics');
   const response = apiResponse(page, '/api/lobby/member-prefs', 'PATCH');
   const arena = settings.getByTestId(`settings-arena-${theme}`);
   await arena.click();
   expect((await response).ok()).toBe(true);
   expect(memberUpdates).toBe(1); expect(profileUpdates).toBe(0);
   await closeSettings(page);
-  await openSettings(page, 'display');
-  await expect(arena.getByText('已装备', { exact: true })).toBeVisible();
+  await openSettings(page, 'cosmetics');
+  await expect(arena.getByText('使用中', { exact: true })).toBeVisible();
 });

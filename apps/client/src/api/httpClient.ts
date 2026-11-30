@@ -78,6 +78,7 @@ export interface LeaderboardEntry {
 
 export interface LeaderboardResponse {
   entries: LeaderboardEntry[];
+  readonly nearbyEntries?: readonly LeaderboardEntry[];
   self: ModeStandingSummary;
   isEmpty: boolean;
   selfInTopN: boolean;

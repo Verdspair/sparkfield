@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from 'node:util';
 import { sql, type Selectable, type Transaction } from 'kysely';
 import { rating, rate, ordinal, type Rating } from 'openskill';
-import { DurationModeSchema, FinalBoardSnapshotSchema, type DurationMode, type FinalBoardSnapshot,
+import { DurationModeSchema, FinalBoardSnapshotSchema, formatRankTierLabel, type DurationMode, type FinalBoardSnapshot,
   type ModeStandingSummary, type VersionLockTriplet } from '@pkg/contracts';
 import type { AppDatabase } from '../db/client.js';
 import type { Database, MatchesTable } from '../db/schema.js';
@@ -18,12 +18,16 @@ export interface MatchRatingParticipant {
 }
 export interface MatchSettlementInput extends MatchStartInput { participants: MatchRatingParticipant[]; ranks: number[] }
 export interface LeaderboardEntry { leaderboardRank: number; userId: string; nickname: string; tierLabel: string; rankScore: number }
-export interface LeaderboardResult { entries: LeaderboardEntry[]; self: ModeStandingSummary; isEmpty: boolean; selfInTopN: boolean }
-export function rankScoreForRating(value: Rating): number { return Math.max(0, Math.round(1000 + ordinal(value) * 100)); }
-export function tierLabelForScore(score: number): string {
-  if (score >= 2300) return '钻石'; if (score >= 1900) return '铂金'; if (score >= 1500) return '黄金';
-  if (score >= 1100) return '白银'; return '青铜';
+export interface LeaderboardResult {
+  entries: LeaderboardEntry[]; nearbyEntries: LeaderboardEntry[]; self: ModeStandingSummary; isEmpty: boolean; selfInTopN: boolean;
 }
+const INITIAL_RANK_SCORE = 50;
+const POINTS_PER_ORDINAL = 35;
+const NEARBY_ENTRY_LIMIT = 7;
+export function rankScoreForRating(value: Rating): number {
+  return Math.max(0, Math.round(INITIAL_RANK_SCORE + ordinal(value) * POINTS_PER_ORDINAL));
+}
+export function tierLabelForScore(score: number): string { return formatRankTierLabel(score); }
 function assertSameVersionLock(match: Selectable<MatchesTable>, input: MatchStartInput): void {
   if (match.season_term_id !== input.seasonTermId || match.game_set_version !== input.gameSetVersion
     || match.course_pack_version !== input.coursePackVersion || match.duration_mode !== input.durationMode
@@ -65,11 +69,57 @@ async function ensureMatch(tx: Transaction<Database>, input: MatchStartInput): P
 async function ownSummary(db: Db, seasonId: string, mode: DurationMode, userId: string): Promise<ModeStandingSummary> {
   const row = await db.selectFrom('mode_standings').selectAll().where('season_term_id','=',seasonId)
     .where('duration_mode','=',mode).where('user_id','=',userId).executeTakeFirst();
-  if (!row || row.matches_played === 0) return { seasonTermId:seasonId,durationMode:mode,status:'unranked',tierLabel:'未定级',rankScore:null,leaderboardRank:null,matchesPlayed:0 };
-  const higher = await db.selectFrom('mode_standings').select(sql<string>`count(*)`.as('count')).where('season_term_id','=',seasonId)
-    .where('duration_mode','=',mode).where('matches_played','>',0).where('rank_score','>',row.rank_score).executeTakeFirstOrThrow();
-  return { seasonTermId:seasonId,durationMode:mode,status:'ranked',tierLabel:row.tier_label,
+  if (!row || row.matches_played === 0) {
+    return { seasonTermId: seasonId, durationMode: mode, status: 'ranked', tierLabel: formatRankTierLabel(0),
+      rankScore: 0, leaderboardRank: null, matchesPlayed: 0 };
+  }
+  const higher = await activeStandings(db, seasonId, mode).select((eb) => eb.fn.countAll<string>().as('count'))
+    .where('s.rank_score', '>', row.rank_score).executeTakeFirstOrThrow();
+  return { seasonTermId:seasonId,durationMode:mode,status:'ranked',tierLabel:tierLabelForScore(row.rank_score),
     rankScore:row.rank_score,leaderboardRank:Number(higher.count)+1,matchesPlayed:row.matches_played };
+}
+function activeStandings(db: Db, seasonId: string, mode: DurationMode) {
+  return db.selectFrom('mode_standings as s').where('s.season_term_id', '=', seasonId)
+    .where('s.duration_mode', '=', mode).where('s.matches_played', '>', 0);
+}
+function toLeaderboardEntry(row: { id: string; nickname: string; rank_score: number }, place: number): LeaderboardEntry {
+  return { leaderboardRank: place, userId: row.id, nickname: row.nickname, tierLabel: tierLabelForScore(row.rank_score), rankScore: row.rank_score };
+}
+async function getNearbyEntries(db: Db, self: ModeStandingSummary, userId: string): Promise<LeaderboardEntry[]> {
+  const standings = activeStandings(db, self.seasonTermId, self.durationMode);
+  const candidates = standings.select(['s.user_id as id', 's.rank_score']);
+  const score = self.rankScore ?? 0;
+  let selectedIds: string[];
+  if (self.matchesPlayed === 0) {
+    const rows = await candidates.orderBy('s.rank_score').orderBy('s.user_id').limit(NEARBY_ENTRY_LIMIT).execute();
+    selectedIds = rows.map(({ id }) => id);
+  } else {
+    const above = candidates.where('s.rank_score', '>', score).orderBy('s.rank_score').orderBy('s.user_id').limit(NEARBY_ENTRY_LIMIT);
+    const equal = candidates.where('s.rank_score', '=', score).where('s.user_id', '!=', userId).orderBy('s.user_id').limit(NEARBY_ENTRY_LIMIT);
+    const below = candidates.where('s.rank_score', '<', score).orderBy('s.rank_score', 'desc').orderBy('s.user_id').limit(NEARBY_ENTRY_LIMIT);
+    const rows = await db.selectFrom(above.as('above')).selectAll()
+      .unionAll(db.selectFrom(equal.as('equal')).selectAll())
+      .unionAll(db.selectFrom(below.as('below')).selectAll()).execute();
+    const byDistance = rows.sort((a, b) => Math.abs(a.rank_score - score) - Math.abs(b.rank_score - score)
+      || b.rank_score - a.rank_score || a.id.localeCompare(b.id));
+    const selected = new Set([userId]);
+    for (const neighbor of [byDistance.find((r) => r.rank_score > score), byDistance.find((r) => r.rank_score < score)]) {
+      if (neighbor) selected.add(neighbor.id);
+    }
+    for (const neighbor of byDistance) {
+      if (selected.size === NEARBY_ENTRY_LIMIT) break;
+      selected.add(neighbor.id);
+    }
+    selectedIds = [...selected];
+  }
+  if (selectedIds.length === 0) return [];
+  const nearby = candidates.where('s.user_id', 'in', selectedIds).as('nearby');
+  const rows = await db.selectFrom(nearby).innerJoin('users as u', 'u.id', 'nearby.id')
+    .select(['nearby.id', 'nearby.rank_score', 'u.nickname'])
+    .select((eb) => standings.select(eb.fn.countAll<string>().as('count'))
+      .whereRef('s.rank_score', '>', eb.ref('nearby.rank_score')).as('higher_count'))
+    .orderBy('nearby.rank_score', 'desc').orderBy('nearby.id').execute();
+  return rows.map((row) => toLeaderboardEntry(row, Number(row.higher_count) + 1));
 }
 export class RankingService {
   constructor(private readonly db: AppDatabase) {}
@@ -120,13 +170,13 @@ export class RankingService {
     const limit = input.limit ?? 100;
     if (!Number.isInteger(limit) || limit < 1 || limit > 1000) throw new ServiceError('INVALID_LEADERBOARD_LIMIT');
     return this.db.transaction().setIsolationLevel('repeatable read').execute(async (tx) => {
-      const rows = await tx.selectFrom('mode_standings as s').innerJoin('users as u','u.id','s.user_id')
-        .select(['u.id','u.nickname','s.tier_label','s.rank_score',sql<string>`rank() over (order by s.rank_score desc)`.as('place')])
-        .where('s.season_term_id','=',input.seasonTermId).where('s.duration_mode','=',input.durationMode).where('s.matches_played','>',0)
-        .orderBy('s.rank_score','desc').orderBy('u.id').limit(limit).execute();
-      const entries = rows.map((r) => ({leaderboardRank:Number(r.place),userId:r.id,nickname:r.nickname,tierLabel:r.tier_label,rankScore:r.rank_score}));
-      return { entries,self:await ownSummary(tx,input.seasonTermId,input.durationMode,input.userId),
-        isEmpty:entries.length===0,selfInTopN:entries.some((e) => e.userId === input.userId) };
+      const rows = await activeStandings(tx, input.seasonTermId, input.durationMode).innerJoin('users as u', 'u.id', 's.user_id')
+        .select(['u.id', 'u.nickname', 's.rank_score', sql<string>`rank() over (order by s.rank_score desc)`.as('place')])
+        .orderBy('s.rank_score', 'desc').orderBy('u.id').limit(limit).execute();
+      const entries = rows.map((row) => toLeaderboardEntry(row, Number(row.place)));
+      const self = await ownSummary(tx, input.seasonTermId, input.durationMode, input.userId);
+      const nearbyEntries = await getNearbyEntries(tx, self, input.userId);
+      return { entries, nearbyEntries, self, isEmpty: entries.length === 0, selfInTopN: entries.some((e) => e.userId === input.userId) };
     });
   }
   async settleSeasonTermAndSoftReset(input:{oldSeasonId:string;newSeason:{id:string;label:string;startsAt:Date;endsAt:Date}}):Promise<{alreadySettled:boolean;awards:number}> {
