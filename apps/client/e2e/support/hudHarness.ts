@@ -122,6 +122,11 @@ export const readHudEffects = (page: Page) => page.evaluate(() => (window as unk
 
 export async function rejectHudLearningSubmit(page: Page, message: string) {
   await page.evaluate((reason) => {
-    (window as unknown as HudWindow).__hud.store.sendMatchLearningSubmit = (): Promise<CommandResultAck> => Promise.reject(new Error(reason));
+    const hud = (window as unknown as HudWindow).__hud;
+    hud.store = {
+      ...hud.store,
+      sendMatchLearningSubmit: (): Promise<CommandResultAck> => Promise.reject(new Error(reason)),
+    };
+    hud.render();
   }, message);
 }

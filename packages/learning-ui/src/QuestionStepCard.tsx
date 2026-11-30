@@ -95,6 +95,8 @@ export interface QuestionStepCardProps {
   readonly canProceedEarly?: boolean;
   readonly variant?: 'overlay' | 'standalone' | 'sandbox' | 'compact';
   readonly audioBus?: AudioEventBus | null;
+  readonly questionIndex?: number;
+  readonly totalQuestions?: number;
   readonly readOnly?: boolean;
   readonly busy?: boolean;
   readonly submitLabel?: string;
@@ -234,9 +236,19 @@ function shouldDefaultExpandMaterial(
 }
 
 function resolveScaffoldTitle(stageKind?: ArcStageKind): string {
-  if (stageKind === 'intro') return '本节知识点';
-  if (stageKind === 'remediate') return '靶向知识点 · 错题复盘';
-  return '知识点精讲';
+  if (stageKind === 'intro') return '本节精讲要点';
+  if (stageKind === 'remediate') return '错题靶向要点';
+  return '精讲支架';
+}
+
+function resolveDifficultyLabel(difficulty?: number): string {
+  if (typeof difficulty !== 'number' || !Number.isFinite(difficulty) || difficulty <= 1) {
+    return '热身';
+  }
+  if (difficulty === 2) {
+    return '核心';
+  }
+  return '考场实战';
 }
 
 function ScaffoldBookSvg(): React.JSX.Element {
@@ -307,6 +319,8 @@ export function QuestionStepCard({
   canProceedEarly = false,
   variant = 'standalone',
   audioBus = null,
+  questionIndex,
+  totalQuestions,
   readOnly = false,
   busy = false,
   submitLabel = '提交',
@@ -593,6 +607,8 @@ export function QuestionStepCard({
     canReviewMaterialCard && hasMaterialContent && materialExpanded;
   const showRightExpandMaterialBtn =
     canReviewMaterialCard && hasMaterialContent && !materialExpanded;
+  const hasFeedbackPanel = Boolean(feedback);
+  const showRightCompanion = isDualMaterialScaffold || hasFeedbackPanel;
 
   const showUtilityRow =
     Boolean(question) &&
@@ -613,6 +629,27 @@ export function QuestionStepCard({
       : 1;
   const clockDashOffset = CLOCK_RING_CIRCUMFERENCE * (1 - clockRatio);
 
+  const headerProgressPct = useMemo(() => {
+    if (isWaitingForRoomDeadline) return 100;
+    if (arcMeta && arcMeta.stageOutline.length > 0) {
+      const done = arcMeta.stageOutline.filter((s) => s.status === 'done').length;
+      const active = arcMeta.stageOutline.some((s) => s.status === 'active') ? 0.5 : 0;
+      return Math.min(100, Math.max(8, Math.round(((done + active) / arcMeta.stageOutline.length) * 100)));
+    }
+    if (computedProgress.length > 0) {
+      const done = computedProgress.filter((s) => s.status === 'done').length;
+      const active = computedProgress.some((s) => s.status === 'active') ? 0.5 : 0;
+      return Math.min(100, Math.max(8, Math.round(((done + active) / computedProgress.length) * 100)));
+    }
+    return 100;
+  }, [arcMeta, computedProgress, isWaitingForRoomDeadline]);
+
+  const showQuestionCounter =
+    Boolean(question) &&
+    typeof questionIndex === 'number' &&
+    typeof totalQuestions === 'number' &&
+    totalQuestions > 0;
+
   return (
     <section
       className={`lui-paper-shell lui-paper-shell--${variant} ${
@@ -623,7 +660,6 @@ export function QuestionStepCard({
       data-step-kind={effectiveStepKind}
       data-reading-theme={readingTheme}
     >
-
       {arcMeta ? (
         <div
           className="lui-arc-ribbon"
@@ -696,49 +732,63 @@ export function QuestionStepCard({
       ) : null}
 
       <header className="lui-header">
-        {arcMeta ? (
-          <span className="lui-subtle-pill" data-testid="arc-current-stage-label">
-            {arcMeta.stageLabel || resolveStepLabel(effectiveStepKind)}
-          </span>
-        ) : (
-          <ol className="lui-step-rail" aria-label="学习进度">
-            {computedProgress.map((item, idx) => {
-              const label = resolveStepLabel(item.kind, item.label);
-              const prevStatus = idx > 0 ? computedProgress[idx - 1]?.status : undefined;
-              const lineStateClass =
-                prevStatus === 'done' && item.status === 'active'
-                  ? 'lui-step-line--active'
-                  : prevStatus === 'done'
-                    ? 'lui-step-line--done'
-                    : '';
-              return (
-                <li key={item.kind} className="lui-step-item">
-                  {idx > 0 ? (
+        <div className="lui-header-main">
+          {arcMeta ? (
+            <span className="lui-stage-title" data-testid="arc-current-stage-label">
+              {arcMeta.stageLabel || resolveStepLabel(effectiveStepKind)}
+            </span>
+          ) : (
+            <ol className="lui-step-rail" aria-label="学习进度">
+              {computedProgress.map((item, idx) => {
+                const label = resolveStepLabel(item.kind, item.label);
+                const prevStatus = idx > 0 ? computedProgress[idx - 1]?.status : undefined;
+                const lineStateClass =
+                  prevStatus === 'done' && item.status === 'active'
+                    ? 'lui-step-line--active'
+                    : prevStatus === 'done'
+                      ? 'lui-step-line--done'
+                      : '';
+                return (
+                  <li key={item.kind} className="lui-step-item">
+                    {idx > 0 ? (
+                      <span
+                        className={`lui-step-line ${lineStateClass}`.trim()}
+                        aria-hidden="true"
+                      />
+                    ) : null}
                     <span
-                      className={`lui-step-line ${lineStateClass}`.trim()}
-                      aria-hidden="true"
-                    />
-                  ) : null}
-                  <span
-                    className={`lui-step-pill ${
-                      item.status === 'active'
-                        ? 'lui-step-pill--active'
-                        : item.status === 'done'
-                          ? 'lui-step-pill--done'
-                          : ''
-                    }`.trim()}
-                    aria-current={item.status === 'active' ? 'step' : undefined}
-                  >
-                    <span className="lui-step-dot" aria-hidden="true" />
-                    <span>{label}</span>
-                  </span>
-                </li>
-              );
-            })}
-          </ol>
-        )}
+                      className={`lui-step-pill ${
+                        item.status === 'active'
+                          ? 'lui-step-pill--active'
+                          : item.status === 'done'
+                            ? 'lui-step-pill--done'
+                            : ''
+                      }`.trim()}
+                      aria-current={item.status === 'active' ? 'step' : undefined}
+                    >
+                      <span className="lui-step-dot" aria-hidden="true" />
+                      <span>{label}</span>
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+
+          {showQuestionCounter ? (
+            <span className="lui-question-progress">
+              第 {Math.min(questionIndex + 1, totalQuestions)} / {totalQuestions} 题
+            </span>
+          ) : null}
+        </div>
 
         <div className="lui-header-actions">
+          {question ? (
+            <span className="lui-difficulty-tag">
+              {resolveDifficultyLabel(question.difficulty)}
+            </span>
+          ) : null}
+
           {hasClock ? (
             <div
               className={`lui-clock-box ${clockUrgent ? 'lui-clock-box--urgent' : ''}`.trim()}
@@ -750,8 +800,8 @@ export function QuestionStepCard({
                   cy="10"
                   r={CLOCK_RING_RADIUS}
                   fill="none"
-                  stroke="rgba(141, 162, 192, 0.28)"
-                  strokeWidth="2"
+                  stroke="rgba(154, 168, 191, 0.24)"
+                  strokeWidth="1.8"
                 />
                 <circle
                   cx="10"
@@ -759,7 +809,7 @@ export function QuestionStepCard({
                   r={CLOCK_RING_RADIUS}
                   fill="none"
                   stroke={clockUrgent ? 'var(--lui-warn)' : 'var(--lui-match-node)'}
-                  strokeWidth="2"
+                  strokeWidth="1.8"
                   strokeLinecap="round"
                   strokeDasharray={CLOCK_RING_CIRCUMFERENCE}
                   strokeDashoffset={clockDashOffset}
@@ -791,6 +841,13 @@ export function QuestionStepCard({
           >
             <ThemeToggleIcon theme={readingTheme} />
           </button>
+        </div>
+
+        <div className="lui-header-progress" aria-hidden="true">
+          <div
+            className="lui-header-progress__fill"
+            style={{ width: `${headerProgressPct}%` }}
+          />
         </div>
       </header>
 
@@ -845,43 +902,11 @@ export function QuestionStepCard({
           {question ? (
             <div
               className={`lui-study-workspace ${
-                isDualMaterialScaffold
+                showRightCompanion
                   ? 'lui-study-workspace--dual'
                   : 'lui-study-workspace--single'
               }`}
             >
-              {isDualMaterialScaffold ? (
-                <aside className="lui-material-scaffold" data-testid="material-review-drawer">
-                  <div className="lui-material-scaffold__head">
-                    <span className="lui-material-scaffold__title">
-                      <ScaffoldBookSvg />
-                      <span>{resolveScaffoldTitle(arcMeta?.stageKind)}</span>
-                    </span>
-                    <button
-                      type="button"
-                      className="lui-scaffold-collapse-btn"
-                      aria-expanded={true}
-                      onClick={() => setMaterialExpanded(false)}
-                      data-testid="collapse-material-btn"
-                    >
-                      <span>收起</span>
-                      <svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true">
-                        <path
-                          d="M7.5 2.5L4 6L7.5 9.5"
-                          stroke="currentColor"
-                          strokeWidth="1.4"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        />
-                      </svg>
-                    </button>
-                  </div>
-                  <div className="lui-material-scaffold__body">
-                    <MarkdownKatexBlock content={question.materialMd} />
-                  </div>
-                </aside>
-              ) : null}
-
               <div className="lui-study-main">
                 {showUtilityRow ? (
                   <div className="lui-utility-row">
@@ -1236,40 +1261,101 @@ export function QuestionStepCard({
                 </div>
               ) : null}
 
-              {feedback ? (
-                <div
-                  className={`lui-feedback-box ${
-                    feedback.isCorrect ? '' : 'lui-feedback-box--incorrect'
-                  }`.trim()}
-                  data-testid="question-feedback-box"
-                >
-                  <div
-                    className="lui-feedback-head"
-                    style={{ marginBottom: resolvedExplanationMd ? 6 : 0 }}
-                  >
-                    {feedback.isCorrect ? (
-                      <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                        <path
-                          d="M8 1.4L9.7 6.3L14.6 8L9.7 9.7L8 14.6L6.3 9.7L1.4 8L6.3 6.3L8 1.4Z"
-                          fill="currentColor"
-                        />
-                      </svg>
-                    ) : null}
-                    <span>
-                      {feedback.isSkipped
-                        ? '已跳过'
-                        : feedback.isCorrect
-                          ? '回答正确'
-                          : '回答错误'}
-                      {feedback.correctAnswerDisplay ? ` · 正确答案：${feedback.correctAnswerDisplay}` : ''}
-                    </span>
-                  </div>
-                  {resolvedExplanationMd ? (
-                    <MarkdownKatexBlock content={resolvedExplanationMd} />
+              </div>
+
+              {showRightCompanion ? (
+                <div className="lui-study-side">
+                  {feedback ? (
+                    <div
+                      className={`lui-feedback-box ${
+                        feedback.isSkipped
+                          ? 'lui-feedback-box--skipped'
+                          : feedback.isCorrect
+                            ? 'lui-feedback-box--correct'
+                            : 'lui-feedback-box--incorrect'
+                      }`.trim()}
+                      data-testid="question-feedback-box"
+                    >
+                      <div className="lui-feedback-head">
+                        {feedback.isCorrect ? (
+                          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                            <path
+                              d="M3.2 8.4L6.6 11.8L12.8 4.6"
+                              stroke="currentColor"
+                              strokeWidth="1.8"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            />
+                          </svg>
+                        ) : feedback.isSkipped ? (
+                          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                            <circle cx="8" cy="8" r="5.8" stroke="currentColor" strokeWidth="1.4" />
+                            <path d="M5.5 8H10.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                          </svg>
+                        ) : (
+                          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                            <circle cx="8" cy="8" r="5.8" stroke="currentColor" strokeWidth="1.4" />
+                            <path d="M8 5.2V8.6M8 10.9V11.3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                          </svg>
+                        )}
+                        <span>
+                          {feedback.isSkipped
+                            ? '已跳过'
+                            : feedback.isCorrect
+                              ? '回答正确'
+                              : '回答错误'}
+                        </span>
+                      </div>
+                      {feedback.correctAnswerDisplay ? (
+                        <div className="lui-feedback-answer">
+                          <span className="lui-feedback-answer__label">正确答案：</span>
+                          <strong className="lui-feedback-answer__value">
+                            {feedback.correctAnswerDisplay}
+                          </strong>
+                        </div>
+                      ) : null}
+                      {resolvedExplanationMd ? (
+                        <div className="lui-feedback-explain">
+                          <div className="lui-feedback-explain__label">分步解析</div>
+                          <MarkdownKatexBlock content={resolvedExplanationMd} />
+                        </div>
+                      ) : null}
+                    </div>
+                  ) : null}
+
+                  {isDualMaterialScaffold ? (
+                    <aside className="lui-material-scaffold" data-testid="material-review-drawer">
+                      <div className="lui-material-scaffold__head">
+                        <span className="lui-material-scaffold__title">
+                          <ScaffoldBookSvg />
+                          <span>{resolveScaffoldTitle(arcMeta?.stageKind)}</span>
+                        </span>
+                        <button
+                          type="button"
+                          className="lui-scaffold-collapse-btn"
+                          aria-expanded={true}
+                          onClick={() => setMaterialExpanded(false)}
+                          data-testid="collapse-material-btn"
+                        >
+                          <span>收起</span>
+                          <svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+                            <path
+                              d="M4.5 2.5L8 6L4.5 9.5"
+                              stroke="currentColor"
+                              strokeWidth="1.4"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            />
+                          </svg>
+                        </button>
+                      </div>
+                      <div className="lui-material-scaffold__body">
+                        <MarkdownKatexBlock content={question.materialMd} />
+                      </div>
+                    </aside>
                   ) : null}
                 </div>
               ) : null}
-              </div>
             </div>
           ) : null}
         </div>

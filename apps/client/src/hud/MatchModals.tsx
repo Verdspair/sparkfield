@@ -10,7 +10,13 @@ import {
   type GameCommand,
 } from '@pkg/contracts';
 import { getUnitRecommendedBuilds, type ActiveTrait, type SeatState } from '@pkg/game-core';
-import { DescriptionModeToggle, GameEffectText, GameItemIcon, UnitLoreDrawer } from '@pkg/learning-ui';
+import {
+  DescriptionModeToggle,
+  GameEffectText,
+  GameItemIcon,
+  UnitLoreDrawer,
+  ensureLearningUiStyles,
+} from '@pkg/learning-ui';
 import { EquipmentCodexMatrix } from '../components/EquipmentCodexMatrix.js';
 import { GameUiIcon } from '../components/GameUiIcons.js';
 import { UnitPortrait } from '../components/UnitPortrait.js';
@@ -52,13 +58,17 @@ export function MatchChoiceModal({
   readonly onPeekBattlefield: () => void;
   readonly onSendCommand: (cmd: GameCommand) => void;
 }): React.JSX.Element | null {
+  useEffect(() => {
+    ensureLearningUiStyles();
+  }, []);
+
   const offer = self.augmentOffer;
   const activeAnvil = self.anvils[0] ?? null;
   const title = showAugmentChoice ? '选择强化符文' : activeAnvil?.kind === 'completed' ? '成装铁砧' : '散件铁砧';
 
   return (
     <div
-      className="sf-choice-backdrop sf-hud-modal"
+      className="sf-choice-backdrop sf-hud-modal sf-matte-modal-backdrop"
       role="dialog"
       aria-modal="true"
       aria-label={title}
@@ -83,7 +93,7 @@ export function MatchChoiceModal({
                 return (
                   <div key={`${augId}-${slotIdx}`} className="sf-augment-col">
                     <div
-                      className={`sf-augment-card sf-augment-card--${tier}`}
+                      className={`sf-augment-card sf-augment-card--${tier} sf-matte-choice-card`}
                       data-testid={`augment-slot-${slotIdx}`}
                       data-augment-id={augId}
                     >
@@ -145,7 +155,7 @@ export function MatchChoiceModal({
                 return (
                   <div
                     key={`${itemId}-${optIdx}`}
-                    className="sf-augment-card"
+                    className="sf-augment-card sf-matte-choice-card"
                     data-testid={`anvil-option-${optIdx}`}
                     data-item-id={itemId}
                   >
@@ -218,15 +228,19 @@ export function MatchLineupPlannerModal({
   readonly onToggleUnit: (unitId: string) => void;
   readonly onClose: () => void;
 }): React.JSX.Element {
+  useEffect(() => {
+    ensureLearningUiStyles();
+  }, []);
+
   return (
     <div
-      className="blc-modal-backdrop sf-hud-modal"
+      className="blc-modal-backdrop sf-hud-modal sf-matte-modal-backdrop"
       role="dialog"
       aria-modal="true"
       aria-label="阵容规划"
       data-testid="lineup-planner-modal"
     >
-      <div className="ui-metal-frame blc-workbench-modal">
+      <div className="ui-metal-frame blc-workbench-modal sf-matte-modal-frame">
         <div className="blc-col-head">
           <h3 style={{ margin: 0 }}>
             阵容规划 {lineupPlan.length}/{LINEUP_PLANNER_MAX_SLOTS}
@@ -361,18 +375,22 @@ export function MatchCodexModal({
   const [itemSearch, setItemSearch] = useState<string>('');
 
   useEffect(() => {
+    ensureLearningUiStyles();
+  }, []);
+
+  useEffect(() => {
     setActiveTab(initialTab);
   }, [initialTab]);
 
   return (
     <div
-      className="blc-modal-backdrop sf-hud-modal"
+      className="blc-modal-backdrop sf-hud-modal sf-matte-modal-backdrop"
       role="dialog"
       aria-modal="true"
       aria-label="局内图鉴"
       data-testid="inmatch-codex-modal"
     >
-      <div className="ui-metal-frame blc-workbench-modal">
+      <div className="ui-metal-frame blc-workbench-modal sf-matte-modal-frame">
         <div className="blc-col-head">
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
             <div className="sf-equip-view-switch" role="tablist" aria-label="图鉴切换">

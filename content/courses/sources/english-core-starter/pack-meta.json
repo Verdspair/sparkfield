@@ -1,8 +1,8 @@
 {
   "packId": "english-core-starter",
-  "coursePackVersion": "2.0.0",
+  "coursePackVersion": "3.0.0",
   "subject": "english",
-  "title": "核心英语：情景交际、语法填空与语篇理解",
+  "title": "核心英语：基础语法、语篇逻辑与考场实战",
   "syllabusTag": "CC0-1.0",
   "knowledgeGraph": [
     {
@@ -44,6 +44,37 @@
       "title": "短篇阅读主旨与词义推断",
       "prerequisites": [
         "ENG_N3_CLOZE_READING"
+      ]
+    },
+    {
+      "nodeId": "ENG_N7_EXAM_GRAMMAR_FILL",
+      "title": "考场语法填空高频精练",
+      "prerequisites": [
+        "ENG_N2_GRAMMAR_CLAUSE",
+        "ENG_N5_NONFINITE_SYNTAX"
+      ]
+    },
+    {
+      "nodeId": "ENG_N8_EXAM_CLOZE_LOGIC",
+      "title": "完形填空语境逻辑链",
+      "prerequisites": [
+        "ENG_N3_CLOZE_READING",
+        "ENG_N4_ACADEMIC_VOCAB"
+      ]
+    },
+    {
+      "nodeId": "ENG_N9_EXAM_READING_DEPTH",
+      "title": "深度阅读与七选五衔接",
+      "prerequisites": [
+        "ENG_N6_PASSAGE_INFER"
+      ]
+    },
+    {
+      "nodeId": "ENG_N10_EXAM_WRITING_EXPR",
+      "title": "应用文与读后续写高分句型",
+      "prerequisites": [
+        "ENG_N4_ACADEMIC_VOCAB",
+        "ENG_N5_NONFINITE_SYNTAX"
       ]
     }
   ]

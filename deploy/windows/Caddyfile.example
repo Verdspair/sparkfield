@@ -1,0 +1,7 @@
+# 若学校为公网 IP 绑定了域名，可下载免费开源单文件 caddy.exe 放在同目录，重命名为 Caddyfile 后运行 caddy run
+# 自动免费申请并续签 Let's Encrypt HTTPS/WSS 证书，自动代理网页、API 与 Colyseus WebSocket
+
+sparkfield.your-school.edu.cn {
+  encode zstd gzip
+  reverse_proxy 127.0.0.1:3001
+}

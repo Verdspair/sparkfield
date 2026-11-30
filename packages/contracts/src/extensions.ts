@@ -111,6 +111,7 @@ export interface AudioExtendedEventPayloads {
   onCountdownTick: { secondsLeft: number; urgent: boolean };
   onBgmContext: {
     scene: 'lobby' | 'match' | 'subpage';
+    durationMode?: 'quick' | 'standard' | 'deep';
     roundIndex?: number;
     totalRounds?: number;
     phase?: string;

@@ -261,10 +261,28 @@ export function resolveAdaptiveBgmTrack(context: AudioEventPayloads['onBgmContex
   if (context.isOvertime) {
     return 'overtime';
   }
-  const totalRounds = Math.max(1, context.totalRounds ?? 8);
+  const modeDefaultRounds =
+    context.durationMode === 'quick' ? 6 : context.durationMode === 'deep' ? 12 : 8;
+  const totalRounds = Math.max(1, context.totalRounds ?? modeDefaultRounds);
   const roundIndex = Math.max(1, context.roundIndex ?? 1);
-  const earlyCutoff = Math.max(2, Math.floor(totalRounds * 0.35));
-  const lateStart = Math.max(totalRounds - 2, 4);
+
+  let earlyCutoff: number;
+  let lateStart: number;
+  if (context.durationMode === 'quick' || totalRounds === 6) {
+    earlyCutoff = 2;
+    lateStart = 5;
+  } else if (context.durationMode === 'standard' || totalRounds === 8) {
+    earlyCutoff = 3;
+    lateStart = 7;
+  } else if (context.durationMode === 'deep' || totalRounds === 12) {
+    earlyCutoff = 4;
+    lateStart = 9;
+  } else {
+    earlyCutoff = Math.max(1, Math.round(totalRounds * 0.34));
+    const lateCount = Math.max(1, Math.round(totalRounds * 0.28));
+    lateStart = Math.max(earlyCutoff + 2, totalRounds - lateCount + 1);
+  }
+
   if (roundIndex <= earlyCutoff) {
     return 'early';
   }

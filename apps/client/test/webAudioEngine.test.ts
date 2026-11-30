@@ -142,13 +142,14 @@ describe('WebAudioEngine & adaptive audio contracts', () => {
     expect(resolveAdaptiveBgmTrack({ scene: 'match', roundIndex: 1, totalRounds: 6 })).toBe('early');
     expect(resolveAdaptiveBgmTrack({ scene: 'match', roundIndex: 2, totalRounds: 6 })).toBe('early');
     expect(resolveAdaptiveBgmTrack({ scene: 'match', roundIndex: 3, totalRounds: 6 })).toBe('mid');
-    expect(resolveAdaptiveBgmTrack({ scene: 'match', roundIndex: 4, totalRounds: 6 })).toBe('late');
+    expect(resolveAdaptiveBgmTrack({ scene: 'match', roundIndex: 4, totalRounds: 6 })).toBe('mid');
+    expect(resolveAdaptiveBgmTrack({ scene: 'match', roundIndex: 5, totalRounds: 6 })).toBe('late');
     expect(resolveAdaptiveBgmTrack({ scene: 'match', roundIndex: 6, totalRounds: 6 })).toBe('late');
 
     expect(resolveAdaptiveBgmTrack({ scene: 'match', roundIndex: 2, totalRounds: 8 })).toBe('early');
-    expect(resolveAdaptiveBgmTrack({ scene: 'match', roundIndex: 3, totalRounds: 8 })).toBe('mid');
+    expect(resolveAdaptiveBgmTrack({ scene: 'match', roundIndex: 3, totalRounds: 8 })).toBe('early');
     expect(resolveAdaptiveBgmTrack({ scene: 'match', roundIndex: 5, totalRounds: 8 })).toBe('mid');
-    expect(resolveAdaptiveBgmTrack({ scene: 'match', roundIndex: 6, totalRounds: 8 })).toBe('late');
+    expect(resolveAdaptiveBgmTrack({ scene: 'match', roundIndex: 6, totalRounds: 8 })).toBe('mid');
     expect(resolveAdaptiveBgmTrack({ scene: 'match', roundIndex: 8, totalRounds: 8 })).toBe('late');
 
     expect(resolveAdaptiveBgmTrack({ scene: 'match', roundIndex: 4, totalRounds: 12 })).toBe('early');
@@ -359,5 +360,18 @@ describe('WebAudioEngine & adaptive audio contracts', () => {
     expect(calls.filter((url) => url.endsWith('s02_atk.mp3'))).toHaveLength(2);
     expect(calls).toHaveLength(26);
     engine.dispose();
+  });
+
+  it('resolves balanced early/mid/late BGM ratios across quick (6), standard (8), and deep (12) modes', () => {
+    expect([1, 2, 3, 4, 5, 6].map((roundIndex) => resolveAdaptiveBgmTrack({ scene: 'match', durationMode: 'quick', roundIndex, totalRounds: 6 }))).toEqual([
+      'early', 'early', 'mid', 'mid', 'late', 'late',
+    ]);
+    expect([1, 2, 3, 4, 5, 6, 7, 8].map((roundIndex) => resolveAdaptiveBgmTrack({ scene: 'match', durationMode: 'standard', roundIndex, totalRounds: 8 }))).toEqual([
+      'early', 'early', 'early', 'mid', 'mid', 'mid', 'late', 'late',
+    ]);
+    expect([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((roundIndex) => resolveAdaptiveBgmTrack({ scene: 'match', durationMode: 'deep', roundIndex, totalRounds: 12 }))).toEqual([
+      'early', 'early', 'early', 'early', 'mid', 'mid', 'mid', 'mid', 'late', 'late', 'late', 'late',
+    ]);
+    expect(resolveAdaptiveBgmTrack({ scene: 'match', durationMode: 'deep', roundIndex: 2, totalRounds: 12, isOvertime: true })).toBe('overtime');
   });
 });

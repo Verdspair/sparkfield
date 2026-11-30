@@ -50,6 +50,14 @@ function resolveChapterTitle(
   return pack?.knowledgeGraph[0]?.title ?? '基础章节';
 }
 
+function isExamTrackChapter(nodeId: string, index: number): boolean {
+  const match = /(?:^|_)(?:MATH|ENG)_N(\d+)/i.exec(nodeId) ?? /_N(\d+)/i.exec(nodeId);
+  if (match) {
+    return Number(match[1]) >= 7;
+  }
+  return index >= 6;
+}
+
 export function LearningHomePage(): React.JSX.Element {
   const {
     authMode,
@@ -288,6 +296,29 @@ export function LearningHomePage(): React.JSX.Element {
     }
   };
 
+  const handleStartChapterPractice = async (subj: SubjectId, nodeId: string) => {
+    if (directInFlightRef.current) return;
+    if (!isOffline) {
+      try {
+        const currentSelected = profile?.learningStartSelections?.[subj];
+        if (currentSelected !== nodeId) {
+          const next = {
+            ...(profile?.learningStartSelections ?? {}),
+            [subj]: nodeId,
+          };
+          if (lobbyState.prepRoom && lobbyState.prepRoom.status === 'idle') {
+            await updateSelfRoomPrefs({ learningStartSelections: next });
+          } else {
+            await patchUserProfile({ learningStartSelections: next });
+          }
+        }
+      } catch (err) {
+        pushToast(err instanceof Error ? err.message : '更新章节起点失败，继续进入练习', 'warning');
+      }
+    }
+    await handleStartStandalone(subj);
+  };
+
   const handleSyncOffline = async () => {
     if (syncingOffline) return;
     audioBus.emit('onUiFeedback', { kind: 'click' });
@@ -442,29 +473,20 @@ export function LearningHomePage(): React.JSX.Element {
     }));
 
     return (
-      <div className="learning-briefing-backdrop" data-testid="standalone-learning-overlay">
-        <div
-          className="learning-briefing-modal"
-          style={{
-            width: 'min(1260px, 95vw)',
-            maxWidth: '95vw',
-            minHeight: 'min(660px, 80vh)',
-            maxHeight: '94vh',
-          }}
-        >
-          <div className="blc-standalone-topstrip">
-            <div>
+      <div
+        className="learning-briefing-backdrop sf-learning-overlay-backdrop"
+        data-testid="standalone-learning-overlay"
+      >
+        <div className="learning-briefing-modal sf-learning-overlay-modal">
+          <div className="blc-standalone-topstrip sf-learning-overlay-topstrip">
+            <div className="sf-learning-overlay-title">
               <strong>独立练习</strong>
-              {questions.length > 1 ? (
-                <span style={{ marginLeft: 10, fontSize: 12.5, color: 'var(--text-secondary)' }}>
-                  {questionCursor + 1} / {questions.length}
-                </span>
-              ) : null}
+              <span className="sf-learning-overlay-subject">{SHORT_SUBJECT[focusSubject]}</span>
             </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <div className="sf-learning-overlay-actions">
               {directSession.completed && directSession.result ? (
-                <span className="blc-chip blc-chip--gold" data-testid="standalone-points-result">
+                <span className="sf-learning-points-badge" data-testid="standalone-points-result">
                   {isOffline
                     ? '已完成'
                     : directSession.result.rewardPointsGranted > 0
@@ -474,24 +496,30 @@ export function LearningHomePage(): React.JSX.Element {
               ) : null}
               <button
                 type="button"
-                className="lui-btn lui-btn--ghost"
-                style={{ minHeight: 32, padding: '4px 12px', fontSize: 13, gap: 6 }}
+                className="lui-btn lui-btn--ghost sf-learning-close-btn"
                 onClick={handleCloseDirect}
                 data-testid="close-standalone-learning-btn"
               >
                 <span>结束</span>
                 <svg width="12" height="12" viewBox="0 0 14 14" fill="none" aria-hidden="true">
-                  <path d="M3 3L11 11M11 3L3 11" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+                  <path
+                    d="M3 3L11 11M11 3L3 11"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
+                  />
                 </svg>
               </button>
             </div>
           </div>
 
-          <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'auto' }}>
+          <div className="sf-learning-overlay-body">
             <QuestionStepCard
               stepKind={step.kind}
               stepsProgress={stepsProgress}
               question={activeQuestion}
+              questionIndex={questionCursor}
+              totalQuestions={questions.length}
               lessonMaterialMd={materialMd}
               remediationItems={remediationItems}
               feedback={latestFeedback}
@@ -518,18 +546,59 @@ export function LearningHomePage(): React.JSX.Element {
 
   const dueCount = dashboard?.dueReviews.length ?? null;
   const wrongCount = dashboard?.wrongQuestions.length ?? null;
-  const outerRatio = Math.min(1, (activeChapterInfo.index + 1) / activeChapterInfo.total);
-  const innerRatio = dueCount === 0 ? 1 : dueCount !== null ? Math.max(0.25, 1 - dueCount * 0.1) : 0.4;
-  const outerCirc = 2 * Math.PI * 34;
-  const innerCirc = 2 * Math.PI * 24;
+  const focusPackNodes = focusPack?.knowledgeGraph ?? [];
+  const currentStartNodeId = focusPack
+    ? (profile?.learningStartSelections?.[focusPack.subject] ??
+      focusPack.knowledgeGraph[0]?.nodeId ??
+      '')
+    : '';
+  const currentStartIdx = focusPack
+    ? Math.max(
+        0,
+        focusPack.knowledgeGraph.findIndex((n) => n.nodeId === currentStartNodeId),
+      )
+    : 0;
+
+  const chapterEntries = focusPack
+    ? focusPackNodes.map((node, idx) => {
+        const nodeKey = `${focusPack.subject}:${node.nodeId}`;
+        const isStart = currentStartNodeId === node.nodeId;
+        const isDue = dueNodeKeys.has(nodeKey);
+        const isWrong = wrongNodeKeys.has(nodeKey);
+        const isMastered = idx < currentStartIdx && !isDue && !isWrong;
+        const masteryPct = isMastered ? 100 : isDue || isWrong ? 65 : isStart ? 35 : 0;
+        return {
+          node,
+          idx,
+          chapterNumber: idx + 1,
+          isStart,
+          isDue,
+          isWrong,
+          isMastered,
+          masteryPct,
+          isExamTrack: isExamTrackChapter(node.nodeId, idx),
+        };
+      })
+    : [];
+
+  const foundationalChapters = chapterEntries.filter((c) => !c.isExamTrack);
+  const examTrackChapters = chapterEntries.filter((c) => c.isExamTrack);
+
+  const overallMasteryPct =
+    chapterEntries.length > 0
+      ? Math.round(
+          chapterEntries.reduce((sum, item) => sum + item.masteryPct, 0) / chapterEntries.length,
+        )
+      : 0;
 
   const subjectSwitcher = (
-    <div className="blc-seg-tabs" role="group" aria-label="学科切换">
+    <div className="sf-subject-switch" role="group" aria-label="学科切换">
       {(['english', 'math'] as const).map((s) => (
         <button
           key={s}
           type="button"
-          className={`blc-seg-tab ${focusSubject === s ? 'blc-seg-tab--active' : ''}`}
+          className={`sf-subject-switch__btn ${focusSubject === s ? 'sf-subject-switch__btn--active' : ''}`}
+          aria-pressed={focusSubject === s}
           onClick={() => {
             if (focusSubject !== s) {
               audioBus.emit('onUiFeedback', { kind: 'toggle' });
@@ -544,171 +613,280 @@ export function LearningHomePage(): React.JSX.Element {
     </div>
   );
 
+  const renderChapterGrid = (
+    items: readonly (typeof chapterEntries)[number][],
+    trackTone: 'foundation' | 'exam',
+  ) => (
+    <div className="sf-chapter-grid">
+      {items.map((item) => {
+        const statusLabel = item.isDue
+          ? '待复习'
+          : item.isWrong
+            ? '待巩固'
+            : item.isMastered
+              ? '已掌握'
+              : item.isStart
+                ? '进行中'
+                : '未开始';
+        const statusClass = item.isDue
+          ? 'sf-chapter-status--due'
+          : item.isWrong
+            ? 'sf-chapter-status--wrong'
+            : item.isMastered
+              ? 'sf-chapter-status--done'
+              : item.isStart
+                ? 'sf-chapter-status--active'
+                : 'sf-chapter-status--idle';
+
+        return (
+          <article
+            key={item.node.nodeId}
+            className={`sf-chapter-card ${
+              item.isStart ? 'sf-chapter-card--active' : ''
+            } ${trackTone === 'exam' ? 'sf-chapter-card--exam' : ''}`.trim()}
+          >
+            <div className="sf-chapter-card__head">
+              <span className="sf-chapter-card__num">
+                第 {String(item.chapterNumber).padStart(2, '0')} 章
+              </span>
+              <span className={`sf-chapter-status ${statusClass}`}>{statusLabel}</span>
+            </div>
+
+            <h4 className="sf-chapter-card__title">{item.node.title}</h4>
+
+            <div className="sf-chapter-progress">
+              <div className="sf-chapter-progress__track" aria-hidden="true">
+                <div
+                  className={`sf-chapter-progress__fill ${
+                    item.isMastered
+                      ? 'sf-chapter-progress__fill--done'
+                      : trackTone === 'exam'
+                        ? 'sf-chapter-progress__fill--exam'
+                        : ''
+                  }`.trim()}
+                  style={{ width: `${item.masteryPct}%` }}
+                />
+              </div>
+              <span className="sf-chapter-progress__pct">{item.masteryPct}%</span>
+            </div>
+
+            <div className="sf-chapter-card__footer">
+              {item.isStart ? (
+                <span className="sf-chapter-start-label">当前起点</span>
+              ) : (
+                <button
+                  type="button"
+                  className="sf-chapter-link-btn"
+                  onClick={() =>
+                    void handleSelectStartNode(
+                      focusPack!.subject,
+                      item.node.nodeId,
+                      item.node.title,
+                    )
+                  }
+                >
+                  设为起点
+                </button>
+              )}
+
+              <button
+                type="button"
+                className="sf-chapter-practice-btn"
+                disabled={startingDirect}
+                onClick={() =>
+                  void handleStartChapterPractice(focusPack!.subject, item.node.nodeId)
+                }
+              >
+                专项练习
+              </button>
+            </div>
+          </article>
+        );
+      })}
+    </div>
+  );
+
+  const hasDueReviews = Boolean(dashboard && dashboard.dueReviews.length > 0);
+
   return (
     <SubpageShell
       title="学习中心"
       testId="learning-home-page"
       headerActions={subjectSwitcher}
     >
-      {!isOffline && unsyncedCount > 0 ? (
-        <div
-          className="sf-card blc-offline-sync-bar"
-          style={{ padding: '10px 16px' }}
-          data-testid="offline-sync-banner"
-        >
-          <span style={{ fontSize: 13 }}>本地有 {unsyncedCount} 条记录待同步</span>
-          <button
-            type="button"
-            className="sf-secondary-cta"
-            style={{ minHeight: 32, padding: '0 14px', fontSize: 12.5 }}
-            disabled={syncingOffline}
-            onClick={() => void handleSyncOffline()}
-            data-testid="sync-offline-attempts-btn"
-          >
-            {syncingOffline ? '同步中…' : '同步'}
-          </button>
-        </div>
-      ) : null}
-
-      <section className="sf-card sf-learning-hero" aria-label="今日学习">
-        <div className="sf-learning-hero__left">
-          <svg className="sf-ring-gauge" viewBox="0 0 84 84" aria-hidden="true">
-            <circle
-              cx="42"
-              cy="42"
-              r="34"
-              fill="none"
-              stroke="rgba(216, 194, 148, 0.14)"
-              strokeWidth="6"
-            />
-            <circle
-              cx="42"
-              cy="42"
-              r="34"
-              fill="none"
-              stroke="#dec592"
-              strokeWidth="6"
-              strokeLinecap="round"
-              strokeDasharray={outerCirc}
-              strokeDashoffset={outerCirc * (1 - outerRatio)}
-              transform="rotate(-90 42 42)"
-            />
-            <circle
-              cx="42"
-              cy="42"
-              r="24"
-              fill="none"
-              stroke="rgba(123, 185, 232, 0.14)"
-              strokeWidth="5"
-            />
-            <circle
-              cx="42"
-              cy="42"
-              r="24"
-              fill="none"
-              stroke="#7bb9e8"
-              strokeWidth="5"
-              strokeLinecap="round"
-              strokeDasharray={innerCirc}
-              strokeDashoffset={innerCirc * (1 - innerRatio)}
-              transform="rotate(-90 42 42)"
-            />
-            <text
-              x="42"
-              y="46"
-              textAnchor="middle"
-              fill="#f2f5fa"
-              fontSize="13"
-              fontWeight="700"
+      <div className="sf-learning-container">
+        {!isOffline && unsyncedCount > 0 ? (
+          <div className="sf-learning-sync-bar" data-testid="offline-sync-banner">
+            <span>本地有 {unsyncedCount} 条学习记录待同步</span>
+            <button
+              type="button"
+              className="sf-learning-quiet-btn"
+              disabled={syncingOffline}
+              onClick={() => void handleSyncOffline()}
+              data-testid="sync-offline-attempts-btn"
             >
-              {activeChapterInfo.index + 1}/{activeChapterInfo.total}
-            </text>
-          </svg>
+              {syncingOffline ? '同步中…' : '立即同步'}
+            </button>
+          </div>
+        ) : null}
 
-          <div style={{ minWidth: 0 }}>
-            <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 4 }}>
-              当前焦点 · {SHORT_SUBJECT[focusSubject]}
+        <section className="sf-learning-workbench" aria-label="学习工作台总览">
+          <div className="sf-learning-workbench__info">
+            <div className="sf-learning-workbench__eyebrow">
+              <span>学习工作台</span>
+              <span aria-hidden="true">·</span>
+              <span>{SHORT_SUBJECT[focusSubject]}</span>
+              {focusPack ? (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span>共 {focusPack.itemCount} 题</span>
+                </>
+              ) : null}
             </div>
-            <h2 style={{ margin: '0 0 12px', fontSize: 20, fontWeight: 700, color: 'var(--gold-light)' }}>
+
+            <h2 className="sf-learning-workbench__title">
               {loading ? (
-                <span className="stat-skeleton" style={{ width: 200 }} />
+                <span className="stat-skeleton" style={{ width: 220 }} />
               ) : (
                 activeChapterInfo.title
               )}
             </h2>
 
-            <div className="sf-learning-hero__metrics">
-              <div className="sf-stat-pill">
-                <span>待复习</span>
+            <div className="sf-workbench-mastery">
+              <div className="sf-workbench-mastery__meta">
+                <span>
+                  当前进度：第 {activeChapterInfo.index + 1} / {activeChapterInfo.total} 章
+                </span>
+                <span>掌握度 {overallMasteryPct}%</span>
+              </div>
+              <div className="sf-workbench-mastery__track" aria-hidden="true">
+                <div
+                  className="sf-workbench-mastery__fill"
+                  style={{ width: `${Math.max(6, overallMasteryPct)}%` }}
+                />
+              </div>
+            </div>
+
+            <div className="sf-workbench-stats">
+              <div className="sf-workbench-stat">
+                <span>今日待复习</span>
                 <strong data-testid="due-reviews-count">
                   {loading ? <span className="stat-skeleton" /> : (dueCount ?? '—')}
                 </strong>
               </div>
-
-              <div className="sf-stat-pill">
-                <span>待巩固</span>
+              <div className="sf-workbench-stat">
+                <span>待巩固错题</span>
                 <strong>
                   {loading ? <span className="stat-skeleton" /> : (wrongCount ?? '—')}
                 </strong>
               </div>
-
-              <div className="sf-stat-pill">
-                <span>章节进度</span>
-                <strong>
-                  {activeChapterInfo.index + 1}/{activeChapterInfo.total}
-                </strong>
+              <div className="sf-workbench-stat">
+                <span>已设起点</span>
+                <strong>第 {activeChapterInfo.index + 1} 章</strong>
               </div>
             </div>
           </div>
-        </div>
 
-        <div className="sf-learning-hero__actions">
-          <button
-            type="button"
-            className="sf-secondary-cta"
-            onClick={() => void handleBringIntoGame()}
-            data-testid="bring-into-game-study-btn"
-          >
-            带入对局
-          </button>
+          <div className="sf-learning-workbench__actions">
+            <button
+              type="button"
+              className="sf-learning-primary-cta"
+              disabled={startingDirect}
+              onClick={() => void handleStartStandalone()}
+              data-testid="direct-standalone-study-btn"
+            >
+              {startingDirect
+                ? '准备中…'
+                : dueCount && dueCount > 0
+                  ? '开始今日复习'
+                  : '进入独立练习'}
+            </button>
 
-          <button
-            type="button"
-            className="sf-gold-cta"
-            disabled={startingDirect}
-            onClick={() => void handleStartStandalone()}
-            data-testid="direct-standalone-study-btn"
-          >
-            {startingDirect ? '准备中…' : '独立练习'}
-          </button>
-        </div>
-      </section>
+            <button
+              type="button"
+              className="sf-learning-quiet-btn"
+              onClick={() => void handleBringIntoGame()}
+              data-testid="bring-into-game-study-btn"
+            >
+              带入对局练习
+            </button>
+          </div>
+        </section>
 
-      <div className="sf-two-col">
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-          {dashboard && dashboard.dueReviews.length > 0 ? (
-            <section className="sf-card sf-section-panel" data-testid="fsrs-due-list">
-              <div className="blc-col-head">
-                <h3 style={{ margin: 0, fontWeight: 600 }}>
-                  待复习 ({dashboard.dueReviews.length})
-                </h3>
+        <section className="sf-learning-panel" data-testid="course-pack-catalog">
+          <div className="sf-learning-panel__head">
+            <div>
+              <h3 className="sf-learning-panel__title">章节地图</h3>
+              {focusPack ? (
+                <p className="sf-learning-panel__sub">{focusPack.title}</p>
+              ) : null}
+            </div>
+            <span className="sf-learning-panel__meta">
+              {SHORT_SUBJECT[focusSubject]} · {chapterEntries.length} 章
+            </span>
+          </div>
+
+          {foundationalChapters.length > 0 ? (
+            <div className="sf-chapter-section">
+              <div className="sf-chapter-section__head">
+                <h4 className="sf-chapter-section__title">
+                  基础夯实（第 1–{foundationalChapters.length} 章）
+                </h4>
+                <span className="sf-chapter-section__hint">
+                  核心概念、高频方法与稳态巩固
+                </span>
               </div>
-              <div className="sf-chapter-list">
+              {renderChapterGrid(foundationalChapters, 'foundation')}
+            </div>
+          ) : null}
+
+          {examTrackChapters.length > 0 ? (
+            <div className="sf-chapter-section sf-chapter-section--exam">
+              <div className="sf-chapter-section__head">
+                <h4 className="sf-chapter-section__title">
+                  考场接轨专题（第 {examTrackChapters[0]!.chapterNumber}–
+                  {examTrackChapters[examTrackChapters.length - 1]!.chapterNumber} 章 · 真题实战）
+                </h4>
+                <span className="sf-chapter-section__hint">
+                  综合题型拆解、限时节奏与考场迁移
+                </span>
+              </div>
+              {renderChapterGrid(examTrackChapters, 'exam')}
+            </div>
+          ) : null}
+        </section>
+
+        <div
+          className={`sf-learning-secondary-grid ${
+            hasDueReviews ? 'sf-learning-secondary-grid--two' : ''
+          }`.trim()}
+        >
+          {hasDueReviews && dashboard ? (
+            <section className="sf-learning-panel" data-testid="fsrs-due-list">
+              <div className="sf-learning-panel__head">
+                <h3 className="sf-learning-panel__title">
+                  今日复习队列 ({dashboard.dueReviews.length})
+                </h3>
+                <span className="sf-learning-panel__meta">间隔记忆优先</span>
+              </div>
+              <div className="sf-quiet-list">
                 {dashboard.dueReviews.map((card) => (
                   <div
                     key={`${card.subject}:${card.familyId}`}
-                    className="sf-flat-row"
+                    className="sf-quiet-row"
                   >
-                    <strong>
-                      {SHORT_SUBJECT[card.subject]} ·{' '}
-                      {resolveChapterTitle(packs, card.subject, card.knowledgeNode)}
-                    </strong>
+                    <div className="sf-quiet-row__text">
+                      <span className="sf-quiet-row__tag">{SHORT_SUBJECT[card.subject]}</span>
+                      <strong>
+                        {resolveChapterTitle(packs, card.subject, card.knowledgeNode)}
+                      </strong>
+                    </div>
                     <button
                       type="button"
-                      className="blc-btn blc-btn--metal blc-btn--xs"
+                      className="sf-chapter-practice-btn"
                       onClick={() => void handleStartStandalone(card.subject)}
                     >
-                      复习
+                      开始复习
                     </button>
                   </div>
                 ))}
@@ -716,136 +894,62 @@ export function LearningHomePage(): React.JSX.Element {
             </section>
           ) : null}
 
-          <section className="sf-card sf-section-panel" data-testid="course-pack-catalog">
-            <div className="blc-col-head">
-              <h3 style={{ margin: 0, fontWeight: 600 }}>章节地图</h3>
+          <section className="sf-learning-panel" data-testid="wrong-questions-archive">
+            <div className="sf-learning-panel__head">
+              <h3 className="sf-learning-panel__title">错题归档</h3>
+              <span className="sf-learning-panel__meta">
+                {loading ? '读取中' : `${wrongCount ?? 0} 条`}
+              </span>
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-              {packs.map((pack) => {
-                const currentStart =
-                  profile?.learningStartSelections?.[pack.subject] ??
-                  pack.knowledgeGraph[0]!.nodeId;
-                const currentIdx = Math.max(
-                  0,
-                  pack.knowledgeGraph.findIndex((n) => n.nodeId === currentStart),
-                );
-                return (
-                  <div key={pack.packId} className="sf-pack-group">
-                    <div className="sf-pack-group__head">
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <span className="blc-chip blc-chip--gold">
-                          {SHORT_SUBJECT[pack.subject]}
-                        </span>
-                        <h4 style={{ margin: 0, fontSize: 14.5, fontWeight: 600 }}>{pack.title}</h4>
-                      </div>
-                      <span style={{ fontSize: 12, color: 'var(--text-muted)', fontVariantNumeric: 'tabular-nums' }}>
-                        {pack.itemCount} 题
-                      </span>
+            {loading ? (
+              <div style={{ padding: 12 }}>
+                <span className="stat-skeleton" style={{ width: '100%', height: 64 }} />
+              </div>
+            ) : !dashboard || dashboard.wrongQuestions.length === 0 ? (
+              <div className="sf-learning-empty">
+                <svg width="36" height="36" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+                  <circle
+                    cx="24"
+                    cy="24"
+                    r="18"
+                    stroke="rgba(180, 198, 226, 0.28)"
+                    strokeWidth="1.4"
+                    strokeDasharray="3 3"
+                  />
+                  <path
+                    d="M17 24.5L22 29.5L31.5 19"
+                    stroke="#6fa98a"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+                <strong>暂无待巩固错题</strong>
+                <span>保持当前节奏即可</span>
+              </div>
+            ) : (
+              <div className="sf-quiet-list">
+                {dashboard.wrongQuestions.slice(0, 15).map((att) => (
+                  <div key={att.id} className="sf-quiet-row">
+                    <div className="sf-quiet-row__text">
+                      <span className="sf-quiet-row__tag">{SHORT_SUBJECT[att.subject]}</span>
+                      <strong>
+                        {resolveChapterTitle(packs, att.subject, att.knowledge_node)}
+                      </strong>
                     </div>
-
-                    <div className="sf-chapter-list">
-                      {pack.knowledgeGraph.map((node, idx) => {
-                        const isStart = currentStart === node.nodeId;
-                        const nodeKey = `${pack.subject}:${node.nodeId}`;
-                        const isDue = dueNodeKeys.has(nodeKey);
-                        const isWrong = wrongNodeKeys.has(nodeKey);
-                        const isMastered = idx < currentIdx && !isDue && !isWrong;
-
-                        return (
-                          <div key={node.nodeId} className="sf-chapter-node">
-                            <div className="sf-chapter-node__left">
-                              <span
-                                className={`sf-chapter-node__index ${isStart ? 'sf-chapter-node__index--active' : ''}`.trim()}
-                              >
-                                {idx + 1}
-                              </span>
-                              <span style={{ fontWeight: isStart ? 600 : 500, color: isStart ? 'var(--gold-light)' : 'var(--text-primary)' }}>
-                                {node.title}
-                              </span>
-                            </div>
-
-                            <div className="sf-chapter-node__actions">
-                              {isDue ? (
-                                <span className="sf-status-tag sf-status-tag--due">待复习</span>
-                              ) : isWrong ? (
-                                <span className="sf-status-tag sf-status-tag--wrong">待巩固</span>
-                              ) : isMastered ? (
-                                <span className="sf-status-tag sf-status-tag--done">已掌握</span>
-                              ) : null}
-
-                              {isStart ? (
-                                <span className="blc-chip blc-chip--gold">当前起点</span>
-                              ) : (
-                                <button
-                                  type="button"
-                                  className="blc-btn blc-btn--ghost blc-btn--xs"
-                                  onClick={() =>
-                                    void handleSelectStartNode(pack.subject, node.nodeId, node.title)
-                                  }
-                                >
-                                  设为起点
-                                </button>
-                              )}
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
+                    <button
+                      type="button"
+                      className="sf-chapter-link-btn"
+                      onClick={() => void handleStartStandalone(att.subject)}
+                    >
+                      靶向复练
+                    </button>
                   </div>
-                );
-              })}
-            </div>
+                ))}
+              </div>
+            )}
           </section>
         </div>
-
-        <section className="sf-card sf-section-panel" data-testid="wrong-questions-archive">
-          <div className="blc-col-head">
-            <h3 style={{ margin: 0, fontWeight: 600 }}>错题本</h3>
-          </div>
-          {loading ? (
-            <div style={{ padding: 12 }}>
-              <span className="stat-skeleton" style={{ width: '100%', height: 68 }} />
-            </div>
-          ) : !dashboard || dashboard.wrongQuestions.length === 0 ? (
-            <div className="sf-star-empty">
-              <svg width="44" height="44" viewBox="0 0 48 48" fill="none" aria-hidden="true">
-                <circle
-                  cx="24"
-                  cy="24"
-                  r="18"
-                  stroke="rgba(216, 194, 148, 0.32)"
-                  strokeWidth="1.4"
-                  strokeDasharray="3 3"
-                />
-                <path
-                  d="M24 11L27.2 20.8L37 24L27.2 27.2L24 37L20.8 27.2L11 24L20.8 20.8Z"
-                  fill="rgba(216, 194, 148, 0.22)"
-                  stroke="#dec592"
-                  strokeWidth="1.4"
-                />
-              </svg>
-              <strong>暂无错题</strong>
-            </div>
-          ) : (
-            <div className="sf-chapter-list">
-              {dashboard.wrongQuestions.slice(0, 15).map((att) => (
-                <div key={att.id} className="sf-flat-row">
-                  <strong>
-                    {SHORT_SUBJECT[att.subject]} ·{' '}
-                    {resolveChapterTitle(packs, att.subject, att.knowledge_node)}
-                  </strong>
-                  <button
-                    type="button"
-                    className="blc-btn blc-btn--ghost blc-btn--xs"
-                    onClick={() => void handleStartStandalone(att.subject)}
-                  >
-                    复练
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
       </div>
     </SubpageShell>
   );

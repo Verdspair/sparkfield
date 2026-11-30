@@ -126,6 +126,10 @@ export function renderMarkdownWithKatexToHtml(
     return `\n${store.stash(`<div class="lui-katex-block">${renderKatexSafe(tex, true)}</div>`)}\n`;
   });
 
+  src = src.replace(/\\\[([\s\S]+?)\\\]/g, (_, tex: string) => {
+    return `\n${store.stash(`<div class="lui-katex-block">${renderKatexSafe(tex, true)}</div>`)}\n`;
+  });
+
   const lines = src.split('\n');
   const htmlBlocks: string[] = [];
   let i = 0;

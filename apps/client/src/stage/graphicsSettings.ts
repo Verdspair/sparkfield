@@ -24,9 +24,9 @@ export const OUTLINE_LEVEL_STRENGTH: Readonly<Record<UnitOutlineLevel, number>> 
 
 export const OUTLINE_LEVEL_PIXELS: Readonly<Record<UnitOutlineLevel, number>> = {
   off: 0,
-  subtle: 2.2,
-  standard: 4.5,
-  strong: 7.8,
+  subtle: 0.95,
+  standard: 1.55,
+  strong: 2.35,
 };
 
 export const QUALITY_MAX_PIXEL_RATIO: Readonly<Record<GraphicsQualityPreset, number>> = {

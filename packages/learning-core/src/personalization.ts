@@ -4,7 +4,7 @@ import { toClientQuestionView, type SafeClientQuestionView } from './client-view
 import { validDate } from './fsrs.js';
 import { gradeQuestionSubmission } from './grading.js';
 import { learningNodePolicy, type SubmissionMap } from './settlement.js';
-import { lessonArcMeta, selectArcLesson } from './arc-lesson.js';
+import { lessonArcMeta, paceLessonQuestions, selectArcLesson } from './arc-lesson.js';
 import { buildMatchStudyBlueprint } from './study-blueprint.js';
 
 export { buildMatchStudyBlueprint, type MatchStudyBlueprintInput } from './study-blueprint.js';
@@ -177,23 +177,24 @@ export function buildPersonalizedLessonBundle(input: PersonalizedLessonInput): P
     }
     if (!count && role !== 'practice') throw new Error(`Insufficient ${subject} ${role} variants at selected progress`);
   }
-  const materials = [...new Map(chosen.filter((q) => q.materialMd.trim()).map((q) => [q.materialMd, { familyId: q.familyId, materialMd: q.materialMd }])).values()];
+  const paced = roles.flatMap(role => paceLessonQuestions(chosen.filter(q => q.stepRole === role)));
+  const materials = [...new Map(paced.filter((q) => q.materialMd.trim()).map((q) => [q.materialMd, { familyId: q.familyId, materialMd: q.materialMd }])).values()];
   const kinds: LessonStepKind[] = ['material', 'practice', 'resource_check', 'remediation', 'verification'];
   const steps: LessonBundleStep[] = kinds.map((kind, i) => ({
     kind, plannedSeconds: phaseSeconds[i]!, active: kind !== 'remediation',
-    questionIds: chosen.filter((q) => q.stepRole === kind).map((q) => q.questionId),
+    questionIds: paced.filter((q) => q.stepRole === kind).map((q) => q.questionId),
     materials: kind === 'material' && phaseSeconds[0]! > 0 ? materials : [], corrections: [],
   }));
-  const weightSum = (role: string) => chosen.filter((q) => q.stepRole === role).reduce((sum, q) => {
+  const weightSum = (role: string) => paced.filter((q) => q.stepRole === role).reduce((sum, q) => {
     if (!Number.isSafeInteger(q.weight) || q.weight <= 0) throw new Error('Invalid frozen question weight');
     return sum + BigInt(q.weight);
   }, 0n).toString();
   const bundle = freeze({
     mode: input.mode, nodeIndex: input.nodeIndex, subjects, arcMeta, blueprint,
     plannedSeconds: policy.plannedSeconds, verificationWeightPercent: policy.verificationWeightPercent,
-    questions: chosen, clientQuestions: chosen.map(toClientQuestionView), steps,
+    questions: paced, clientQuestions: paced.map(toClientQuestionView), steps,
     frozenDenominators: { resourceCheckWeight: weightSum('resource_check'), verificationWeight: weightSum('verification') },
-    selectionEvidence: [...new Set(chosen.map((q) => q.familyId))].map((id) => evidence.get(id)!),
+    selectionEvidence: [...new Set(paced.map((q) => q.familyId))].map((id) => evidence.get(id)!),
   });
   return input.submissions === undefined ? bundle : activateLessonRemediation(bundle, input.submissions, input.assessmentComplete);
 }

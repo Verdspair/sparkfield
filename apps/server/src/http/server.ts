@@ -4,11 +4,12 @@ import cors from '@fastify/cors';
 import { z, ZodError } from 'zod';
 import { sql } from 'kysely';
 import { randomUUID } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { existsSync } from 'node:fs';
+import { readFile, stat } from 'node:fs/promises';
+import { extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ArenaThemeIdSchema, CommunicationClientSendSchema, CoursePackSchema, DurationModeSchema, MODE_BUDGETS,
-  QuestionIssueReportSchema, QueueTypeSchema, RedeemRequestSchema, SubjectIdSchema, TacticianIdSchema, UserProfileSchema } from '@pkg/contracts';
+  QuestionIssueReportSchema, QueueTypeSchema, RedeemRequestSchema, SPARKFIELD_APP_VERSION, SPARKFIELD_MIN_CLIENT_VERSION, SPARKFIELD_PROTOCOL_VERSION, SubjectIdSchema, TacticianIdSchema, UserProfileSchema } from '@pkg/contracts';
 import { toClientQuestionView } from '@pkg/learning-core';
 import { compileCoursePack, serializeCoursePackToAuthoring, type CompileCoursePackInput } from '@pkg/pack-compiler';
 import type { AppDatabase } from '../db/client.js';
@@ -35,6 +36,7 @@ export interface HttpServices {
 export interface HttpOptions {
   cookieSecure?: boolean;
   corsOrigins?: string[];
+  serveWebDir?: string;
 }
 const IdSchema = z.string().min(1).max(256);
 const SettingsSchema = z.object({ durationMode: DurationModeSchema.optional(), queueType: QueueTypeSchema.optional(), sharedSubject: SubjectIdSchema.optional() }).strict();
@@ -88,7 +90,9 @@ export async function registerHttpRoutes(app: FastifyInstance, services: HttpSer
   };
   const rewards = services.rewards ?? defaultRewards;
   const secureCookie = options.cookieSecure ?? process.env.NODE_ENV === 'production';
-  const origins = options.corsOrigins ?? ['http://localhost:5173', 'http://127.0.0.1:5173', 'http://localhost:4173', 'http://127.0.0.1:4173', 'tauri://localhost', 'http://tauri.localhost', 'https://tauri.localhost'];
+  const defaultOrigins = ['http://localhost:5173', 'http://127.0.0.1:5173', 'http://localhost:4173', 'http://127.0.0.1:4173', 'tauri://localhost', 'http://tauri.localhost', 'https://tauri.localhost'];
+  const envOrigins = (process.env.CORS_ORIGINS ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+  const origins = options.corsOrigins ?? [...new Set([...defaultOrigins, ...envOrigins])];
   const contentRoot = services.contentRoot ?? fileURLToPath(new URL('../../../../content/', import.meta.url));
   await app.register(cookie);
   await app.register(cors, { origin: origins, credentials: true, methods: ['GET', 'HEAD', 'POST', 'PATCH', 'OPTIONS'] });
@@ -132,8 +136,14 @@ export async function registerHttpRoutes(app: FastifyInstance, services: HttpSer
     if (attempts.size > 10_000) for (const [ip, old] of attempts) if (old.until <= now) attempts.delete(ip);
   };
 
-  app.get('/health', async () => ({ ok: true }));
-  app.get('/api/health', async () => { await sql`select 1`.execute(db); return { ok: true }; });
+  const healthPayload = () => ({
+    ok: true as const,
+    appVersion: SPARKFIELD_APP_VERSION,
+    protocolVersion: SPARKFIELD_PROTOCOL_VERSION,
+    minClientVersion: SPARKFIELD_MIN_CLIENT_VERSION,
+  });
+  app.get('/health', async () => healthPayload());
+  app.get('/api/health', async () => { await sql`select 1`.execute(db); return healthPayload(); });
   app.get('/api/config', async () => ({ modeBudgets: MODE_BUDGETS, communicationUiDeferred: true, audioDeferred: true }));
   app.post('/api/auth/register', async (request, reply) => {
     throttleAuth(request); const profile = await auth.register(request.body); return reply.code(201).send({ profile });
@@ -387,6 +397,64 @@ export async function registerHttpRoutes(app: FastifyInstance, services: HttpSer
     const file = category === 'lore' ? join(contentRoot, 'lore', 'season1-lore.json') : join(contentRoot, 'game', `${category}.json`);
     return JSON.parse(await readFile(file, 'utf8')) as unknown;
   });
+
+  const webDir = options.serveWebDir ?? (process.env.SPARKFIELD_SERVE_WEB === '1'
+    ? resolve(fileURLToPath(new URL('../../../client/dist', import.meta.url)))
+    : undefined);
+  if (webDir && existsSync(webDir)) {
+    const webRoot = resolve(webDir);
+    const mimeByExt: Readonly<Record<string, string>> = {
+      '.html': 'text/html; charset=utf-8',
+      '.js': 'application/javascript; charset=utf-8',
+      '.mjs': 'application/javascript; charset=utf-8',
+      '.css': 'text/css; charset=utf-8',
+      '.json': 'application/json; charset=utf-8',
+      '.svg': 'image/svg+xml',
+      '.png': 'image/png',
+      '.webp': 'image/webp',
+      '.jpg': 'image/jpeg',
+      '.jpeg': 'image/jpeg',
+      '.ico': 'image/x-icon',
+      '.mp3': 'audio/mpeg',
+      '.woff2': 'font/woff2',
+      '.woff': 'font/woff',
+      '.ttf': 'font/ttf',
+    };
+    const serveStatic = async (request: FastifyRequest, reply: FastifyReply) => {
+      const rawPath = (request.url ?? '/').split('?')[0]!;
+      if (rawPath.startsWith('/api/') || rawPath.startsWith('/matchmake/') || rawPath === '/health') {
+        return reply.code(404).send({ error: { code: 'NOT_FOUND', message: 'Not found' } });
+      }
+      const cleanRel = decodeURIComponent(rawPath).replace(/^\/+/, '');
+      const candidate = resolve(webRoot, cleanRel || 'index.html');
+      let target = candidate;
+      if (!candidate.startsWith(webRoot)) {
+        return reply.code(403).send({ error: { code: 'FORBIDDEN', message: 'Forbidden' } });
+      }
+      let isFile = false;
+      try {
+        isFile = (await stat(candidate)).isFile();
+      } catch {
+        isFile = false;
+      }
+      if (!isFile) {
+        if (extname(cleanRel)) {
+          return reply.code(404).send({ error: { code: 'NOT_FOUND', message: 'Asset not found' } });
+        }
+        target = join(webRoot, 'index.html');
+      }
+      const ext = extname(target).toLowerCase();
+      reply.type(mimeByExt[ext] ?? 'application/octet-stream');
+      if (ext === '.html') {
+        reply.header('Cache-Control', 'no-cache');
+      } else if (cleanRel.startsWith('assets/')) {
+        reply.header('Cache-Control', 'public, max-age=31536000, immutable');
+      }
+      return reply.send(await readFile(target));
+    };
+    app.get('/', serveStatic);
+    app.get('/*', serveStatic);
+  }
 }
 
 export async function createHttpServer(services: HttpServices, options: HttpOptions & { fastify?: FastifyServerOptions } = {}): Promise<FastifyInstance> {

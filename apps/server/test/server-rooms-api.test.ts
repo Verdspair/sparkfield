@@ -160,7 +160,7 @@ afterAll(async () => {
 
 describe('real random-port HTTP, PostgreSQL 17 and Colyseus SDK', () => {
   it('authenticates HTTP cookies and bearer tokens, blocks CSRF and fences superseded writes', async () => {
-    expect(await ok('/api/health')).toEqual({ ok: true });
+    expect(await ok('/api/health')).toMatchObject({ ok: true, appVersion: '2.3.0', protocolVersion: '2.3.0', minClientVersion: '2.3.0' });
     const unauthenticated = await http('/api/me'); expect(unauthenticated.status).toBe(401);
     const username = `http_${randomUUID().replaceAll('-', '').slice(0, 20)}`;
     const registered = await http<{ profile: UserProfile }>('/api/auth/register', undefined, { username, nickname: '真实HTTP注册', password, email: '  ' });

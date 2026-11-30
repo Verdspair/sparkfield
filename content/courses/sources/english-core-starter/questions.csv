@@ -47,3 +47,243 @@ ENG_Q68,FAM_ENG_N6_3,english,ENG_N6_PASSAGE_INFER,resource_check,single_choice,a
 ENG_Q69,FAM_ENG_N6_3,english,ENG_N6_PASSAGE_INFER,verification,single_choice,application,false,,A team plans to release a new app. The writer gives advice about the launch. The writer suggests testing the new app with a small group before wider use. This suggests a ____ approach.,cautious,reckless,hostile to all technology,guaranteed successful,A,,,先小范围测试再推广体现谨慎，并不保证成功。,4,10,55,CC0-1.0
 ENG_Q71,FAM_ENG_N6_4,english,ENG_N6_PASSAGE_INFER,resource_check,single_choice,application,true,推断与证据：优先选择能由原文支持的最小结论，避免绝对化。,Noah had an appointment in another town. He chose to travel by train. Noah left early to catch the first train. What can be inferred?,He missed every train.,He dislikes all travel.,He wanted to take an early train.,The train was cancelled.,C,,,提前出发赶首班车，说明想乘早班车；不能推断是否误车。,3,10,55,CC0-1.0
 ENG_Q72,FAM_ENG_N6_4,english,ENG_N6_PASSAGE_INFER,verification,single_choice,application,false,,"A school wanted to improve its playground. Volunteers planted trees there in spring. After several trees were planted, the playground had more shade at noon. Which conclusion is supported?",The trees caused all clouds to vanish.,The playground is now cool in every season.,No other factor could affect shade.,The new trees may have increased shade.,D,,,植树后阴影增多支持可能有关，但单凭描述不能排除其他因素。,4,10,55,CC0-1.0
+ENG_V3_Q01,FAM_ENG_N7_1,english,ENG_N7_EXAM_GRAMMAR_FILL,practice,short_fill,application,true,"### 考场精讲：语法填空黄金三步
+- **有提示词**：先判谓语（时态/语态/主谓一致）还是非谓语（doing/done/to do），再判词性转换。
+- **无提示词**：优先考虑冠词、介词、代词与三大从句连词。
+- **避坑**：句子只有一个主句谓语，已有谓语时另一个动词必用非谓语或加连词。",（语法填空）The bridge ______ (build) in 2018 has greatly shortened the commute between the two towns.,,,,,built,,,① 语境线索：主句谓语为 has shortened，空格需填非谓语作后置定语。② 拆解：bridge 与 build 构成被动完成关系，用过去分词 built。③ 避坑：切勿误填 was built 造成双谓语。,1,10,50,CC0-1.0
+ENG_V3_Q02,FAM_ENG_N7_1,english,ENG_N7_EXAM_GRAMMAR_FILL,resource_check,short_fill,application,true,"### 考场精讲：语法填空黄金三步
+- **有提示词**：先判谓语（时态/语态/主谓一致）还是非谓语（doing/done/to do），再判词性转换。
+- **无提示词**：优先考虑冠词、介词、代词与三大从句连词。
+- **避坑**：句子只有一个主句谓语，已有谓语时另一个动词必用非谓语或加连词。","（语法填空）By the time the rescue team arrived, the floodwater ______ (drop) significantly.",,,,,had dropped,,,① 语境线索：by the time + 过去时 arrived，主句表“过去的过去”。② 拆解：用过去完成时 had dropped。③ 避坑：drop 需双写 p 再加 ed。,2,10,60,CC0-1.0
+ENG_V3_Q03,FAM_ENG_N7_1,english,ENG_N7_EXAM_GRAMMAR_FILL,verification,short_fill,retrieval,false,"### 考场精讲：语法填空黄金三步
+- **有提示词**：先判谓语（时态/语态/主谓一致）还是非谓语（doing/done/to do），再判词性转换。
+- **无提示词**：优先考虑冠词、介词、代词与三大从句连词。
+- **避坑**：句子只有一个主句谓语，已有谓语时另一个动词必用非谓语或加连词。",（语法填空）Not only the students but also their advisor ______ (be) invited to attend the space summit yesterday.,,,,,was,,,① 语境线索：not only...but also... 遵循“就近原则”，时间状语 yesterday 表过去。② 拆解：靠近谓语的 advisor 为单数且表被动，填 was。③ 避坑：不要被 students 复数误导填 were。,3,10,65,CC0-1.0
+ENG_V3_Q04,FAM_ENG_N7_2,english,ENG_N7_EXAM_GRAMMAR_FILL,practice,short_fill,application,true,"### 考场精讲：语法填空黄金三步
+- **有提示词**：先判谓语（时态/语态/主谓一致）还是非谓语（doing/done/to do），再判词性转换。
+- **无提示词**：优先考虑冠词、介词、代词与三大从句连词。
+- **避坑**：句子只有一个主句谓语，已有谓语时另一个动词必用非谓语或加连词。","（语法填空）______ (see) from the orbit station, Earth appears like a fragile pale blue dot.",,,,,Seen|seen,,,① 语境线索：逻辑主语是主句主语 Earth。② 拆解：地球是“被看”，用过去分词 Seen 作状语。③ 避坑：若是 Seeing，逻辑主语必须是“看”的发出者（如 astronauts）。,1,10,50,CC0-1.0
+ENG_V3_Q05,FAM_ENG_N7_2,english,ENG_N7_EXAM_GRAMMAR_FILL,resource_check,short_fill,application,true,"### 考场精讲：语法填空黄金三步
+- **有提示词**：先判谓语（时态/语态/主谓一致）还是非谓语（doing/done/to do），再判词性转换。
+- **无提示词**：优先考虑冠词、介词、代词与三大从句连词。
+- **避坑**：句子只有一个主句谓语，已有谓语时另一个动词必用非谓语或加连词。","（语法填空）With so many urgent signals ______ (process), the engineers stayed awake all night.",,,,,to process,,,① 语境线索：with + 宾语 + 宾补结构，urgent 暗示任务“尚待处理”。② 拆解：表将来未完成动作，在 with 复合结构中用不定式主动形式 to process。③ 避坑：with 结构中不定式表将来常主动表被动。,2,10,65,CC0-1.0
+ENG_V3_Q06,FAM_ENG_N7_2,english,ENG_N7_EXAM_GRAMMAR_FILL,verification,short_fill,retrieval,false,"### 考场精讲：语法填空黄金三步
+- **有提示词**：先判谓语（时态/语态/主谓一致）还是非谓语（doing/done/to do），再判词性转换。
+- **无提示词**：优先考虑冠词、介词、代词与三大从句连词。
+- **避坑**：句子只有一个主句谓语，已有谓语时另一个动词必用非谓语或加连词。","（语法填空）The laboratory is equipped with advanced sensors, ______ (allow) researchers to track tiny orbital shifts.",,,,,allowing,,,① 语境线索：逗号隔开且无连词，表前文自然而然产生的结果。② 拆解：用现在分词 allowing 作结果状语。③ 避坑：only to do 才表出乎意料的消极结果。,3,10,65,CC0-1.0
+ENG_V3_Q07,FAM_ENG_N7_3,english,ENG_N7_EXAM_GRAMMAR_FILL,practice,short_fill,application,true,"### 考场精讲：语法填空黄金三步
+- **有提示词**：先判谓语（时态/语态/主谓一致）还是非谓语（doing/done/to do），再判词性转换。
+- **无提示词**：优先考虑冠词、介词、代词与三大从句连词。
+- **避坑**：句子只有一个主句谓语，已有谓语时另一个动词必用非谓语或加连词。",（语法填空）She finally reached the observatory ______ her grandfather had worked for thirty years.,,,,,where,,,① 语境线索：定语从句先行词 observatory，从句 had worked 为不及物动词，缺地点状语。② 拆解：用关系副词 where（= in which）。③ 避坑：从句完整不缺宾语时不可填 which/that。,1,10,50,CC0-1.0
+ENG_V3_Q08,FAM_ENG_N7_3,english,ENG_N7_EXAM_GRAMMAR_FILL,resource_check,short_fill,application,true,"### 考场精讲：语法填空黄金三步
+- **有提示词**：先判谓语（时态/语态/主谓一致）还是非谓语（doing/done/to do），再判词性转换。
+- **无提示词**：优先考虑冠词、介词、代词与三大从句连词。
+- **避坑**：句子只有一个主句谓语，已有谓语时另一个动词必用非谓语或加连词。",（语法填空）______ matters most in long-term study is steady daily rhythm rather than last-minute cramming.,,,,,What|what,,,① 语境线索：动词 is 之前是主语从句，从句动词 matters 缺少主语。② 拆解：指代“……的事情”，填 What。③ 避坑：that 在主语从句中不充当成分，此处不能用 That。,2,10,60,CC0-1.0
+ENG_V3_Q09,FAM_ENG_N7_3,english,ENG_N7_EXAM_GRAMMAR_FILL,verification,short_fill,retrieval,false,"### 考场精讲：语法填空黄金三步
+- **有提示词**：先判谓语（时态/语态/主谓一致）还是非谓语（doing/done/to do），再判词性转换。
+- **无提示词**：优先考虑冠词、介词、代词与三大从句连词。
+- **避坑**：句子只有一个主句谓语，已有谓语时另一个动词必用非谓语或加连词。","（语法填空）The probe sent back crystal-clear images, the quality of ______ exceeded every expectation.",,,,,which,,,① 语境线索：非限制性定语从句，“介词 of + 关系代词”指代前文的 images。② 拆解：指物置于介词后只能用 which。③ 避坑：介词后绝对不能用 that。,4,12,75,CC0-1.0
+ENG_V3_Q10,FAM_ENG_N7_4,english,ENG_N7_EXAM_GRAMMAR_FILL,practice,short_fill,application,true,"### 考场精讲：语法填空黄金三步
+- **有提示词**：先判谓语（时态/语态/主谓一致）还是非谓语（doing/done/to do），再判词性转换。
+- **无提示词**：优先考虑冠词、介词、代词与三大从句连词。
+- **避坑**：句子只有一个主句谓语，已有谓语时另一个动词必用非谓语或加连词。","（语法填空）To our great ______ (amaze), the solar sail deployed smoothly on the very first attempt.",,,,,amazement,,,① 语境线索：固定短语 to one's + 名词，“令某人非常惊讶的是”。② 拆解：amaze 转为名词 amazement。③ 避坑：不可填入形容词 amazing 或 amazed。,2,10,55,CC0-1.0
+ENG_V3_Q11,FAM_ENG_N7_4,english,ENG_N7_EXAM_GRAMMAR_FILL,resource_check,short_fill,application,true,"### 考场精讲：语法填空黄金三步
+- **有提示词**：先判谓语（时态/语态/主谓一致）还是非谓语（doing/done/to do），再判词性转换。
+- **无提示词**：优先考虑冠词、介词、代词与三大从句连词。
+- **避坑**：句子只有一个主句谓语，已有谓语时另一个动词必用非谓语或加连词。",（语法填空）Accurate navigation relies ______ (heavy) on synchronized atomic clocks.,,,,,heavily,,,① 语境线索：修饰动词短语 relies on，需用副词。② 拆解：heavy 变 y 为 i 加 ly → heavily。③ 避坑：牢记辅音字母+y 结尾变副词规则。,3,10,55,CC0-1.0
+ENG_V3_Q12,FAM_ENG_N7_4,english,ENG_N7_EXAM_GRAMMAR_FILL,verification,short_fill,retrieval,false,"### 考场精讲：语法填空黄金三步
+- **有提示词**：先判谓语（时态/语态/主谓一致）还是非谓语（doing/done/to do），再判词性转换。
+- **无提示词**：优先考虑冠词、介词、代词与三大从句连词。
+- **避坑**：句子只有一个主句谓语，已有谓语时另一个动词必用非谓语或加连词。",（语法填空）Regular sleep plays an ______ (replace) role in consolidating memory after intense study.,,,,,irreplaceable,,,① 语境线索：句意强调规律睡眠在巩固记忆中具有“不可替代的”作用，且前有冠词 an（提示元音开头！）。② 拆解：replace → 否定形容词 irreplaceable。③ 避坑：冠词 an 是极强提示信号，排除 replaceable。,4,12,75,CC0-1.0
+ENG_V3_Q13,FAM_ENG_N7_5,english,ENG_N7_EXAM_GRAMMAR_FILL,practice,single_choice,application,true,"### 考场精讲：语法填空黄金三步
+- **有提示词**：先判谓语（时态/语态/主谓一致）还是非谓语（doing/done/to do），再判词性转换。
+- **无提示词**：优先考虑冠词、介词、代词与三大从句连词。
+- **避坑**：句子只有一个主句谓语，已有谓语时另一个动词必用非谓语或加连词。",（语法填空精析）It was not until midnight ______ the telemetry signal finally stabilized.,that,when,which,before,A,,,① 语境线索：识别经典强调句型 It is/was not until...that...。② 拆解：去掉 It was...that 后句子完全成立，必填 that。③ 避坑：切忌受 midnight 影响误选 when。,3,10,65,CC0-1.0
+ENG_V3_Q14,FAM_ENG_N7_5,english,ENG_N7_EXAM_GRAMMAR_FILL,resource_check,single_choice,application,true,"### 考场精讲：语法填空黄金三步
+- **有提示词**：先判谓语（时态/语态/主谓一致）还是非谓语（doing/done/to do），再判词性转换。
+- **无提示词**：优先考虑冠词、介词、代词与三大从句连词。
+- **避坑**：句子只有一个主句谓语，已有谓语时另一个动词必用非谓语或加连词。",（语法填空精析）Hardly ______ the lab when the backup generator kicked in automatically.,had we entered,we had entered,did we enter,we entered,A,,,① 语境线索：否定副词 Hardly 置于句首，须部分倒装，且 Hardly...when... 主句固定用过去完成时。② 拆解：填 had we entered。③ 避坑：注意同时满足“过去完成时”和“部分倒装”两个考点。,4,12,75,CC0-1.0
+ENG_V3_Q15,FAM_ENG_N7_5,english,ENG_N7_EXAM_GRAMMAR_FILL,verification,short_fill,retrieval,false,"### 考场精讲：语法填空黄金三步
+- **有提示词**：先判谓语（时态/语态/主谓一致）还是非谓语（doing/done/to do），再判词性转换。
+- **无提示词**：优先考虑冠词、介词、代词与三大从句连词。
+- **避坑**：句子只有一个主句谓语，已有谓语时另一个动词必用非谓语或加连词。","（语法填空压轴）Much ______ I admire her ambition, I still believe we need one more safety check before launch.",,,,,as|though,,,① 语境线索：副词 Much 提前构成倒装让步状语从句“尽管我非常钦佩……”。② 拆解：表“尽管”且引导倒装让步从句，填 as 或 though。③ 避坑：although 不可用于这种倒装语序。,5,14,85,CC0-1.0
+ENG_V3_Q19,FAM_ENG_N8_1,english,ENG_N8_EXAM_CLOZE_LOGIC,practice,single_choice,application,true,"### 考场精讲：完形填空语境逻辑链
+- **逻辑锚点**：抓转折（however/yet）、因果（therefore/since）与递进（moreover）锁定语义方向。
+- **原词复现**：答案常在前后句以同义词、反义词或上下义词呼应。
+- **避坑**：切忌只看单句中译英硬套，必须通读上下两句情感色彩。","（完形逻辑）The initial prototype failed twice; ______, the team refined the sensor algorithm and succeeded on the third trial.",however,otherwise,meanwhile,therefore,A,,,① 语境线索：前句 failed twice（失败），后句 succeeded（成功），明显转折关系。② 拆解：选 however。③ 避坑：therefore 表因果，与前后语义相反。,1,10,50,CC0-1.0
+ENG_V3_Q20,FAM_ENG_N8_1,english,ENG_N8_EXAM_CLOZE_LOGIC,resource_check,single_choice,application,true,"### 考场精讲：完形填空语境逻辑链
+- **逻辑锚点**：抓转折（however/yet）、因果（therefore/since）与递进（moreover）锁定语义方向。
+- **原词复现**：答案常在前后句以同义词、反义词或上下义词呼应。
+- **避坑**：切忌只看单句中译英硬套，必须通读上下两句情感色彩。","（完形逻辑）Instead of panicking when the screen went dark, Lin stayed remarkably ______ and checked the backup circuit step by step.",composed,anxious,reluctant,sensitive,A,,,① 语境线索：Instead of panicking（没有惊慌）与 step by step（一步步排查）提示“沉着冷静”。② 拆解：composed 意为“镇定的、沉着的”。③ 避坑：reluctant 意为“勉强的”，不符合语境。,2,10,60,CC0-1.0
+ENG_V3_Q21,FAM_ENG_N8_1,english,ENG_N8_EXAM_CLOZE_LOGIC,verification,single_choice,retrieval,false,"### 考场精讲：完形填空语境逻辑链
+- **逻辑锚点**：抓转折（however/yet）、因果（therefore/since）与递进（moreover）锁定语义方向。
+- **原词复现**：答案常在前后句以同义词、反义词或上下义词呼应。
+- **避坑**：切忌只看单句中译英硬套，必须通读上下两句情感色彩。","（完形逻辑）The mentor rarely gave direct answers; rather, she asked guiding questions to ______ students to reason independently.",prompt,forbid,hesitate,preserve,A,,,① 语境线索：rarely gave direct answers 与 guiding questions 呼应“启发、促使学生独立思考”。② 拆解：prompt sb. to do 意为“促使、激励某人做某事”。③ 避坑：熟词生义，prompt 作动词不仅指“提示”，更常考“促使”。,3,10,70,CC0-1.0
+ENG_V3_Q22,FAM_ENG_N8_2,english,ENG_N8_EXAM_CLOZE_LOGIC,practice,single_choice,application,true,"### 考场精讲：完形填空语境逻辑链
+- **逻辑锚点**：抓转折（however/yet）、因果（therefore/since）与递进（moreover）锁定语义方向。
+- **原词复现**：答案常在前后句以同义词、反义词或上下义词呼应。
+- **避坑**：切忌只看单句中译英硬套，必须通读上下两句情感色彩。","（完形复现）At first the volunteers felt like strangers, but sharing meals after work soon turned them into a close-knit ______.",community,barrier,mystery,schedule,A,,,① 语境线索：strangers（陌生人）转折 but 后形成对比，close-knit（紧密团结的）修饰“群体、社区”。② 拆解：选 community。③ 避坑：牢记形容词搭配 close-knit community。,1,10,50,CC0-1.0
+ENG_V3_Q23,FAM_ENG_N8_2,english,ENG_N8_EXAM_CLOZE_LOGIC,resource_check,single_choice,application,true,"### 考场精讲：完形填空语境逻辑链
+- **逻辑锚点**：抓转折（however/yet）、因果（therefore/since）与递进（moreover）锁定语义方向。
+- **原词复现**：答案常在前后句以同义词、反义词或上下义词呼应。
+- **避坑**：切忌只看单句中译英硬套，必须通读上下两句情感色彩。","（完形复现）Every small habit counts: reading ten pages nightly may seem ______ today, yet over a year it builds an entire library in your mind.",trivial,massive,urgent,typical,A,,,① 语境线索：后文 yet 转折强调一年后成果巨大，故前文“每天十页”看似“微不足道的”。② 拆解：trivial 意为“琐碎的、微不足道的”。③ 避坑：反义对比线索是完形最稳的突破口。,2,10,60,CC0-1.0
+ENG_V3_Q24,FAM_ENG_N8_2,english,ENG_N8_EXAM_CLOZE_LOGIC,verification,single_choice,retrieval,false,"### 考场精讲：完形填空语境逻辑链
+- **逻辑锚点**：抓转折（however/yet）、因果（therefore/since）与递进（moreover）锁定语义方向。
+- **原词复现**：答案常在前后句以同义词、反义词或上下义词呼应。
+- **避坑**：切忌只看单句中译英硬套，必须通读上下两句情感色彩。","（完形复现）The old lighthouse was no longer needed for shipping, yet villagers raised funds to ______ it as a living reminder of their coastal heritage.",restore,abandon,postpone,inspect,A,,,① 语境线索：raised funds（筹款）且 as a living reminder（作为活的纪念），说明要“修复保护”。② 拆解：restore 意为“修复、恢复”。③ 避坑：inspect 仅表示“视察检查”，程度不足以支撑筹款留存。,3,10,65,CC0-1.0
+ENG_V3_Q25,FAM_ENG_N8_3,english,ENG_N8_EXAM_CLOZE_LOGIC,practice,single_choice,application,true,"### 考场精讲：完形填空语境逻辑链
+- **逻辑锚点**：抓转折（however/yet）、因果（therefore/since）与递进（moreover）锁定语义方向。
+- **原词复现**：答案常在前后句以同义词、反义词或上下义词呼应。
+- **避坑**：切忌只看单句中译英硬套，必须通读上下两句情感色彩。","（完形熟词生义）After ten years of careful fieldwork, her patient research finally ______ fruit when the rare species returned.",bore,grew,made,held,A,,,① 语境线索：固定搭配 bear fruit（过去式 bore fruit），比喻“结出硕果、取得成效”。② 拆解：bear 作动词有“结（果实）、承受”之意。③ 避坑：切忌按中文直译误选 grew。,2,10,60,CC0-1.0
+ENG_V3_Q26,FAM_ENG_N8_3,english,ENG_N8_EXAM_CLOZE_LOGIC,resource_check,single_choice,application,true,"### 考场精讲：完形填空语境逻辑链
+- **逻辑锚点**：抓转折（however/yet）、因果（therefore/since）与递进（moreover）锁定语义方向。
+- **原词复现**：答案常在前后句以同义词、反义词或上下义词呼应。
+- **避坑**：切忌只看单句中译英硬套，必须通读上下两句情感色彩。",（完形熟词生义）The committee had to ______ the proposal because its budget exceeded the annual grant by forty percent.,shelve,launch,endorse,mirror,A,,,① 语境线索：预算超支 40%，委员会不得不“搁置”该提案。② 拆解：shelve 由名词 shelf 转化而来，作动词意为“把……搁置一旁”。③ 避坑：endorse 意为“赞同支持”，与超支原因相反。,3,10,65,CC0-1.0
+ENG_V3_Q27,FAM_ENG_N8_3,english,ENG_N8_EXAM_CLOZE_LOGIC,verification,single_choice,retrieval,false,"### 考场精讲：完形填空语境逻辑链
+- **逻辑锚点**：抓转折（however/yet）、因果（therefore/since）与递进（moreover）锁定语义方向。
+- **原词复现**：答案常在前后句以同义词、反义词或上下义词呼应。
+- **避坑**：切忌只看单句中译英硬套，必须通读上下两句情感色彩。","（完形熟词生义）When the sudden storm cut off power, the backup battery ______ the hospital through the darkest four hours.",saw,kept,took,led,A,,,① 语境线索：高频习语 see sb. through... 意为“帮助某人渡过（难关）”。② 拆解：saw the hospital through 准确表达“支撑医院熬过最艰难的四小时”。③ 避坑：熟词 see 的词组引申义是高考完形常客。,4,12,75,CC0-1.0
+ENG_V3_Q28,FAM_ENG_N8_4,english,ENG_N8_EXAM_CLOZE_LOGIC,practice,single_choice,application,true,"### 考场精讲：完形填空语境逻辑链
+- **逻辑锚点**：抓转折（however/yet）、因果（therefore/since）与递进（moreover）锁定语义方向。
+- **原词复现**：答案常在前后句以同义词、反义词或上下义词呼应。
+- **避坑**：切忌只看单句中译英硬套，必须通读上下两句情感色彩。","（完形情感色彩）Hearing that her essay had won first prize, Maya could barely ______ her excitement and called her parents immediately.",contain,pretend,confuse,suspect,A,,,① 语境线索：won first prize 与 called immediately 展现极度喜悦，“几乎抑制不住激动”。② 拆解：contain 在情感语境中意为“克制、抑制”。③ 避坑：不要只记得 contain 的“包含”义。,1,10,50,CC0-1.0
+ENG_V3_Q29,FAM_ENG_N8_4,english,ENG_N8_EXAM_CLOZE_LOGIC,resource_check,single_choice,application,true,"### 考场精讲：完形填空语境逻辑链
+- **逻辑锚点**：抓转折（however/yet）、因果（therefore/since）与递进（moreover）锁定语义方向。
+- **原词复现**：答案常在前后句以同义词、反义词或上下义词呼应。
+- **避坑**：切忌只看单句中译英硬套，必须通读上下两句情感色彩。","（完形情感色彩）Though his criticism sounded ______ at first, I soon realized every point was aimed at helping me avoid a costly mistake.",harsh,vague,humble,mild,A,,,① 语境线索：Though 引导让步，后半句为正面帮助，故前半句批评听起来“刺耳、严厉”。② 拆解：harsh 意为“严厉的、刺耳的”。③ 避坑：mild（温和的）与 Though 让步逻辑矛盾。,3,10,65,CC0-1.0
+ENG_V3_Q30,FAM_ENG_N8_4,english,ENG_N8_EXAM_CLOZE_LOGIC,verification,single_choice,retrieval,false,"### 考场精讲：完形填空语境逻辑链
+- **逻辑锚点**：抓转折（however/yet）、因果（therefore/since）与递进（moreover）锁定语义方向。
+- **原词复现**：答案常在前后句以同义词、反义词或上下义词呼应。
+- **避坑**：切忌只看单句中译英硬套，必须通读上下两句情感色彩。","（完形情感色彩）Rather than blaming teammates for the setback, the captain quietly ______ responsibility and outlined a clearer recovery plan.",assumed,escaped,doubted,delayed,A,,,① 语境线索：Rather than blaming（没有责怪队友），正面对比应为“主动承担责任”。② 拆解：assume responsibility 为地道高频搭配“承担责任”。③ 避坑：assume 除“假定”外，考场极常考“承担”。,4,12,75,CC0-1.0
+ENG_V3_Q31,FAM_ENG_N8_5,english,ENG_N8_EXAM_CLOZE_LOGIC,practice,single_choice,application,true,"### 考场精讲：完形填空语境逻辑链
+- **逻辑锚点**：抓转折（however/yet）、因果（therefore/since）与递进（moreover）锁定语义方向。
+- **原词复现**：答案常在前后句以同义词、反义词或上下义词呼应。
+- **避坑**：切忌只看单句中译英硬套，必须通读上下两句情感色彩。",（完形微语篇）Good science rarely moves in a straight line. What looks like a dead end often ______ a hidden doorway to a better hypothesis.,reveals,blocks,cancels,repeats,A,,,① 语境线索：死胡同（dead end）与通向更好假设的隐藏之门形成转折升华，动词应为“揭示、显露出”。② 拆解：选 reveals。③ 避坑：结合第一句科研非直线上升理解主旨。,2,10,65,CC0-1.0
+ENG_V3_Q32,FAM_ENG_N8_5,english,ENG_N8_EXAM_CLOZE_LOGIC,resource_check,single_choice,application,true,"### 考场精讲：完形填空语境逻辑链
+- **逻辑锚点**：抓转折（however/yet）、因果（therefore/since）与递进（moreover）锁定语义方向。
+- **原词复现**：答案常在前后句以同义词、反义词或上下义词呼应。
+- **避坑**：切忌只看单句中译英硬套，必须通读上下两句情感色彩。","（完形微语篇）The violinist paused for a heartbeat before the final movement, letting silence ______ the tension across the entire hall.",heighten,scatter,ignore,replace,A,,,① 语境线索：终乐章前刻意停顿一拍，让寂静“推高、增强”全场张力。② 拆解：heighten tension 为经典高级搭配。③ 避坑：scatter 意为“驱散”，与艺术蓄势相反。,4,12,80,CC0-1.0
+ENG_V3_Q33,FAM_ENG_N8_5,english,ENG_N8_EXAM_CLOZE_LOGIC,verification,single_choice,retrieval,false,"### 考场精讲：完形填空语境逻辑链
+- **逻辑锚点**：抓转折（however/yet）、因果（therefore/since）与递进（moreover）锁定语义方向。
+- **原词复现**：答案常在前后句以同义词、反义词或上下义词呼应。
+- **避坑**：切忌只看单句中译英硬套，必须通读上下两句情感色彩。",（完形压轴）True resilience is not the absence of doubt; it is the quiet resolve to keep navigating ______ the fog has not yet lifted.,even while,as though,in case,now that,A,,,① 语境线索：“真正的韧性不是毫无怀疑，而是在迷雾尚未散去之时依然坚定航行。”② 拆解：even while（即使在……期间）精准连接让步与持续背景。③ 避坑：now that 表“既然（因果）”，不合让步语境。,5,14,85,CC0-1.0
+ENG_V3_Q37,FAM_ENG_N9_1,english,ENG_N9_EXAM_READING_DEPTH,practice,single_choice,application,true,"### 考场精讲：深度阅读与七选五
+- **阅读定位**：题干关键词回原文定位，正确项几乎必是原句的**同义改写**。
+- **七选五衔接**：紧盯代词指代（this/they/such）、段落主题句与过渡词。
+- **避坑**：警惕原词照搬却偷换主体或以偏概全的干扰项。","（阅读细节定位）""Unlike traditional solar panels that lose efficiency under dust storms, the new self-cleaning coating uses electrostatic pulses to shake off fine particles within seconds."" What is the key advantage of the new coating?",It removes dust rapidly to maintain efficiency.,It costs far less than traditional panels.,It stores electricity during nighttime storms.,It operates without any sunlight at all.,A,,,① 语境线索：回原文定位 self-cleaning coating 与 shake off fine particles within seconds。② 拆解：removes dust rapidly 是 shake off fine particles within seconds 的精准同义改写。③ 避坑：B/C/D 均属原文未提及的“无中生有”。,1,10,55,CC0-1.0
+ENG_V3_Q38,FAM_ENG_N9_1,english,ENG_N9_EXAM_READING_DEPTH,resource_check,single_choice,application,true,"### 考场精讲：深度阅读与七选五
+- **阅读定位**：题干关键词回原文定位，正确项几乎必是原句的**同义改写**。
+- **七选五衔接**：紧盯代词指代（this/they/such）、段落主题句与过渡词。
+- **避坑**：警惕原词照搬却偷换主体或以偏概全的干扰项。","（阅读词义猜测）""Many coastal cities once built rigid concrete walls, yet engineers now favor **resilient** wetlands that absorb storm surges and recover naturally."" What does ""resilient"" most likely mean?",Able to bounce back quickly after impact,Extremely expensive to construct,Completely unchanged by water,Too fragile to support wildlife,A,,,① 语境线索：定语从句 absorb storm surges and recover naturally 直接解释词义。② 拆解：recover naturally 同义对应 bounce back quickly。③ 避坑：词义题答案几乎必在前后解释性定语或并列结构中。,2,10,65,CC0-1.0
+ENG_V3_Q39,FAM_ENG_N9_1,english,ENG_N9_EXAM_READING_DEPTH,verification,single_choice,retrieval,false,"### 考场精讲：深度阅读与七选五
+- **阅读定位**：题干关键词回原文定位，正确项几乎必是原句的**同义改写**。
+- **七选五衔接**：紧盯代词指代（this/they/such）、段落主题句与过渡词。
+- **避坑**：警惕原词照搬却偷换主体或以偏概全的干扰项。","（阅读长难句主干）""What surprised astronomers analyzing decades of archived telescope plates was not the brightness of the star, but the rhythmic dimming that hinted at orbiting dust rings."" What actually surprised the astronomers?",The star's periodic fading pattern,The age of the archived telescope plates,The extreme brightness of the star,The failure of the telescope sensors,A,,,"① 语境线索：抓主干结构 not A, but B（不是亮度，而是有节律的变暗）。② 拆解：periodic fading pattern 精准改写 rhythmic dimming。③ 避坑：not...but... 句型重点永远在 but 之后。",3,10,75,CC0-1.0
+ENG_V3_Q40,FAM_ENG_N9_2,english,ENG_N9_EXAM_READING_DEPTH,practice,single_choice,application,true,"### 考场精讲：深度阅读与七选五
+- **阅读定位**：题干关键词回原文定位，正确项几乎必是原句的**同义改写**。
+- **七选五衔接**：紧盯代词指代（this/they/such）、段落主题句与过渡词。
+- **避坑**：警惕原词照搬却偷换主体或以偏概全的干扰项。","（阅读主旨归纳）""Short study breaks every forty minutes do not waste time; brain imaging shows that brief rest allows the hippocampus to replay and lock in newly learned patterns."" What is the main idea of this passage?",Brief breaks actually strengthen memory consolidation.,Students should study continuously without pausing.,Brain imaging is too complex for classroom use.,Forty minutes is the maximum human lifespan of focus.,A,,,① 语境线索：首句立论“短休不浪费时间”，后句用脑成像证据说明短休帮助海马体巩固记忆。② 拆解：A 精准概括全文中心。③ 避坑：警惕 D 项偷换概念与绝对化表述。,1,10,55,CC0-1.0
+ENG_V3_Q41,FAM_ENG_N9_2,english,ENG_N9_EXAM_READING_DEPTH,resource_check,single_choice,application,true,"### 考场精讲：深度阅读与七选五
+- **阅读定位**：题干关键词回原文定位，正确项几乎必是原句的**同义改写**。
+- **七选五衔接**：紧盯代词指代（this/they/such）、段落主题句与过渡词。
+- **避坑**：警惕原词照搬却偷换主体或以偏概全的干扰项。","（阅读作者态度）""While AI tutors can generate instant drills, they remain blind to a student's quiet hesitation or sudden spark of curiosity; the technology works best as an assistant rather than a replacement."" What is the author's attitude toward AI tutors?",Objective and balanced,Completely dismissive,Uncritically enthusiastic,Deeply indifferent,A,,,① 语境线索：While 既肯定优点（instant drills），又指出局限（blind to hesitation），结论定位为 assistant。② 拆解：客观理性平衡（objective and balanced）。③ 避坑：切忌被前半句或后半句单一情绪误导选极端态度词。,2,10,65,CC0-1.0
+ENG_V3_Q42,FAM_ENG_N9_2,english,ENG_N9_EXAM_READING_DEPTH,verification,single_choice,retrieval,false,"### 考场精讲：深度阅读与七选五
+- **阅读定位**：题干关键词回原文定位，正确项几乎必是原句的**同义改写**。
+- **七选五衔接**：紧盯代词指代（this/they/such）、段落主题句与过渡词。
+- **避坑**：警惕原词照搬却偷换主体或以偏概全的干扰项。","（阅读推理判断）""When the town replaced four-way traffic lights with a tree-lined roundabout, average wait times dropped by 35% and pedestrian injuries fell by half, prompting three neighboring towns to request the blueprint."" What can be inferred from the passage?",Neighboring towns are considering adopting a similar road design.,All traffic lights across the country will soon be banned.,Tree planting alone caused the drop in wait times.,Pedestrians were no longer allowed near the town center.,A,,,① 语境线索：末句 prompting three neighboring towns to request the blueprint（促使邻镇索要蓝图）。② 拆解：合理推断邻镇正考虑借鉴同类设计。③ 避坑：推断题严禁过度外推（如 B 项 all...banned）。,3,10,70,CC0-1.0
+ENG_V3_Q43,FAM_ENG_N9_3,english,ENG_N9_EXAM_READING_DEPTH,practice,single_choice,application,true,"### 考场精讲：深度阅读与七选五
+- **阅读定位**：题干关键词回原文定位，正确项几乎必是原句的**同义改写**。
+- **七选五衔接**：紧盯代词指代（this/they/such）、段落主题句与过渡词。
+- **避坑**：警惕原词照搬却偷换主体或以偏概全的干扰项。","（七选五 · 段首主题句）""______. First, set a fixed start ritual such as clearing your desk. Second, silence non-essential alerts for thirty minutes. Finally, review one concrete takeaway before standing up."" Which sentence best opens this paragraph?",Building a focus routine requires only three simple steps.,Many students complain that smartphones are too expensive.,History shows that great writers preferred working at dawn.,Desks made of oak usually last longer than plastic ones.,A,,,① 语境线索：后文清晰列出 First / Second / Finally 三步专注流程。② 拆解：段首主题句需总领“三步建立专注习惯”，选 A。③ 避坑：紧扣总分结构与数字线索 three。,1,10,55,CC0-1.0
+ENG_V3_Q44,FAM_ENG_N9_3,english,ENG_N9_EXAM_READING_DEPTH,resource_check,single_choice,application,true,"### 考场精讲：深度阅读与七选五
+- **阅读定位**：题干关键词回原文定位，正确项几乎必是原句的**同义改写**。
+- **七选五衔接**：紧盯代词指代（this/they/such）、段落主题句与过渡词。
+- **避坑**：警惕原词照搬却偷换主体或以偏概全的干扰项。","（七选五 · 段中过渡句）""Reading notes passively feels smooth and comforting. ______. By contrast, closing the book and recalling key steps forces the brain to rebuild pathways that last into exam day."" Which sentence best fills the blank?",Yet that smooth feeling often disguises shallow memory.,"Therefore, you should highlight every line in bright yellow.","In addition, libraries stay open until nine on weekends.","As a result, passive reading guarantees full marks.",A,,,① 语境线索：前句说被动读笔记“顺滑舒适”，后句 By contrast 转向“合书回忆”才持久，中间必有转折指出被动阅读的局限。② 拆解：that smooth feeling 精准回指前句 smooth，Yet 引出转折。③ 避坑：代词 that 与词组复现是七选五制胜锚点。,3,10,70,CC0-1.0
+ENG_V3_Q45,FAM_ENG_N9_3,english,ENG_N9_EXAM_READING_DEPTH,verification,single_choice,retrieval,false,"### 考场精讲：深度阅读与七选五
+- **阅读定位**：题干关键词回原文定位，正确项几乎必是原句的**同义改写**。
+- **七选五衔接**：紧盯代词指代（this/they/such）、段落主题句与过渡词。
+- **避坑**：警惕原词照搬却偷换主体或以偏概全的干扰项。","（七选五 · 段尾总结句）""Keep an error log that records why you missed each question—not just the right letter. Review those brief notes before every weekly quiz. ______."" Which sentence best concludes the paragraph?","Over time, this targeted loop turns old mistakes into reliable points.","For instance, some pencils break easily under heavy pressure.","However, weekly quizzes are rarely held in primary schools.","Meanwhile, neat handwriting takes years of calligraphy practice.",A,,,① 语境线索：前两句说明记录错因+每周复盘的方法，段尾需总结该方法带来的长期效果。② 拆解：this targeted loop 精准回指前两步闭环，选 A。③ 避坑：段尾句忌突然引入新例子或无关转折。,3,10,70,CC0-1.0
+ENG_V3_Q46,FAM_ENG_N9_4,english,ENG_N9_EXAM_READING_DEPTH,practice,single_choice,application,true,"### 考场精讲：深度阅读与七选五
+- **阅读定位**：题干关键词回原文定位，正确项几乎必是原句的**同义改写**。
+- **七选五衔接**：紧盯代词指代（this/they/such）、段落主题句与过渡词。
+- **避坑**：警惕原词照搬却偷换主体或以偏概全的干扰项。","（阅读段落作用）""Why did the author open an article about urban heat islands with a vivid story of a cyclist touching a shaded park bench versus sun-baked asphalt?""",To introduce the topic through an everyday sensory contrast,To argue that cycling should replace public buses,To criticize park designers for using dark metal,To prove that rural winters are getting colder,A,,,① 语境线索：首段用“树荫长椅 vs 暴晒沥青”的直观触感对比引出“城市热岛效应”科普主题。② 拆解：科普文首段小故事/对比典型作用是生动引入话题。③ 避坑：切勿把引例细节当成全文主旨。,2,10,65,CC0-1.0
+ENG_V3_Q47,FAM_ENG_N9_4,english,ENG_N9_EXAM_READING_DEPTH,resource_check,single_choice,application,true,"### 考场精讲：深度阅读与七选五
+- **阅读定位**：题干关键词回原文定位，正确项几乎必是原句的**同义改写**。
+- **七选五衔接**：紧盯代词指代（this/they/such）、段落主题句与过渡词。
+- **避坑**：警惕原词照搬却偷换主体或以偏概全的干扰项。","（阅读标题精选）""Deep-sea vents once seemed too hot and toxic for life. Yet expeditions discovered tubeworms thriving on chemical energy instead of sunlight, expanding where scientists search for life beyond Earth."" What is the best title?",Life Without Sunlight: Lessons from Deep-Sea Vents,How to Build a Submarine for Polar Exploration,Why Sunlight Is Essential for All Living Things,The Decline of Ocean Fishing in the Last Century,A,,,① 语境线索：全文核心为深海热液口生物不靠阳光靠化学能存活，并启发地外生命探索。② 拆解：A 兼具准确性与高度概括力。③ 避坑：C 项与原文事实正好相反。,4,12,75,CC0-1.0
+ENG_V3_Q48,FAM_ENG_N9_4,english,ENG_N9_EXAM_READING_DEPTH,verification,single_choice,retrieval,false,"### 考场精讲：深度阅读与七选五
+- **阅读定位**：题干关键词回原文定位，正确项几乎必是原句的**同义改写**。
+- **七选五衔接**：紧盯代词指代（this/they/such）、段落主题句与过渡词。
+- **避坑**：警惕原词照搬却偷换主体或以偏概全的干扰项。","（阅读隐含逻辑）""Although the museum eliminated entry fees last spring, total donations rose by 28%, suggesting that visitors who feel welcomed without a barrier are often more generous."" Why does the author cite the 28% rise?",To support the idea that removing barriers can encourage voluntary generosity,To warn that free entry will soon bankrupt local museums,To prove that ticket prices had previously been illegal,To show that fewer people visited the museum in spring,A,,,① 语境线索：后半句 suggesting that... 直接点明数据论点：免费取消门槛反而激发更大慷慨。② 拆解：例证题答案永远紧贴数据前后的观点句（suggesting / showing / proving）。③ 避坑：不要自己脑补“免费会破产”。,4,12,80,CC0-1.0
+ENG_V3_Q49,FAM_ENG_N9_5,english,ENG_N9_EXAM_READING_DEPTH,practice,single_choice,application,true,"### 考场精讲：深度阅读与七选五
+- **阅读定位**：题干关键词回原文定位，正确项几乎必是原句的**同义改写**。
+- **七选五衔接**：紧盯代词指代（this/they/such）、段落主题句与过渡词。
+- **避坑**：警惕原词照搬却偷换主体或以偏概全的干扰项。","（长难句精析）""Only when historians cross-checked ship logs against tree-ring data did they realize the 1816 frost was triggered by a volcanic eruption half a world away."" What helped historians uncover the cause?",Comparing historical records with natural climate evidence,Interviewing surviving sailors from the nineteenth century,Planting new forests around coastal harbors,Ignoring volcanic records from other continents,A,,,① 语境线索：cross-checked ship logs（历史航海日志）against tree-ring data（年轮自然气候证据）。② 拆解：A 为精准同义概括。③ 避坑：注意 cross-check A against B 意为“将 A 与 B 交叉比对”。,3,10,70,CC0-1.0
+ENG_V3_Q50,FAM_ENG_N9_5,english,ENG_N9_EXAM_READING_DEPTH,resource_check,single_choice,application,true,"### 考场精讲：深度阅读与七选五
+- **阅读定位**：题干关键词回原文定位，正确项几乎必是原句的**同义改写**。
+- **七选五衔接**：紧盯代词指代（this/they/such）、段落主题句与过渡词。
+- **避坑**：警惕原词照搬却偷换主体或以偏概全的干扰项。","（阅读批判推理）""The study tracked 200 college volunteers for two weeks and found higher mood scores after morning walks; however, the authors note that self-selected participants may already favor outdoor exercise."" What limitation is pointed out?",Sample bias may have inflated the observed benefit.,Two weeks is too long for any human study.,Morning walks were proven harmful to college students.,The volunteers refused to report their mood scores.,A,,,① 语境线索：self-selected participants may already favor outdoor exercise（自愿报名者原本就偏好户外运动）。② 拆解：这就是科研阅读常考的“样本偏差（sample bias）”。③ 避坑：科研类阅读题极其高频考查研究局限（limitation）。,4,12,80,CC0-1.0
+ENG_V3_Q51,FAM_ENG_N9_5,english,ENG_N9_EXAM_READING_DEPTH,verification,single_choice,retrieval,false,"### 考场精讲：深度阅读与七选五
+- **阅读定位**：题干关键词回原文定位，正确项几乎必是原句的**同义改写**。
+- **七选五衔接**：紧盯代词指代（this/they/such）、段落主题句与过渡词。
+- **避坑**：警惕原词照搬却偷换主体或以偏概全的干扰项。","（阅读压轴推断）""In an era of algorithmic feeds that reward outrage, slow journalism faces an uphill climb—not because readers reject depth, but because attention is routinely auctioned to the loudest headline."" What does the author imply about readers?",Readers still value depth when not distracted by clickbait feeds.,Readers have permanently lost the ability to read long texts.,Journalists should abandon accuracy for louder headlines.,Algorithms have solved every problem of modern media.,A,,,"① 语境线索：not because readers reject depth, but because attention is routinely auctioned...（不是读者排斥深度，而是注意力被哗众取宠的标题瓜分）。② 拆解：隐含意即读者依然看重深度内容。③ 避坑：精准拆解 not because...but because... 的否定范围。",5,14,90,CC0-1.0
+ENG_V3_Q55,FAM_ENG_N10_1,english,ENG_N10_EXAM_WRITING_EXPR,practice,single_choice,application,true,"### 考场精讲：应用文与读后续写提分
+- **应用文**：开头直明目的，主体用清晰衔接词，结尾得体礼貌。
+- **读后续写**：用具体动作与神态替代空洞形容词（如 *hands trembling* 替代 *very nervous*）。
+- **避坑**：中式直译常见病句（如 *although...but* 连用、*there have* 误用）务必规避。",（应用文开头）写一封给外教的邀请信，邀请对方担任校园英语演讲比赛评委，最得体地道的开头表达是（ ）。,I am writing to cordially invite you to serve as a judge for our upcoming English Speech Contest.,You must come to be our judge next Friday.,I tell you we have a contest and need you.,Please judge our speech because we have no one else.,A,,,① 语境线索：正式邀请信须礼貌得体，点明写信目的与受邀身份。② 拆解：I am writing to cordially invite you to serve as... 为高考高分模板级地道表达。③ 避坑：切忌用 must 或生硬命令语气。,1,10,50,CC0-1.0
+ENG_V3_Q56,FAM_ENG_N10_1,english,ENG_N10_EXAM_WRITING_EXPR,resource_check,single_choice,application,true,"### 考场精讲：应用文与读后续写提分
+- **应用文**：开头直明目的，主体用清晰衔接词，结尾得体礼貌。
+- **读后续写**：用具体动作与神态替代空洞形容词（如 *hands trembling* 替代 *very nervous*）。
+- **避坑**：中式直译常见病句（如 *although...but* 连用、*there have* 误用）务必规避。",（应用文建议句式）在建议信中，想委婉建议对方“每天抽 15 分钟大声朗读”，最自然高级的表达是（ ）。,It would be highly beneficial if you could spare fifteen minutes daily to read aloud.,You had better read loud every day without excuse.,Reading aloud is only thing you can do.,I order you to spend fifteen minutes reading.,A,,,① 语境线索：建议信讲究委婉礼貌与客观说服力。② 拆解：It would be highly beneficial if you could... 既礼貌又展示虚拟/高级句型。③ 避坑：avoid 命令式语气。,2,10,60,CC0-1.0
+ENG_V3_Q57,FAM_ENG_N10_1,english,ENG_N10_EXAM_WRITING_EXPR,verification,single_choice,retrieval,false,"### 考场精讲：应用文与读后续写提分
+- **应用文**：开头直明目的，主体用清晰衔接词，结尾得体礼貌。
+- **读后续写**：用具体动作与神态替代空洞形容词（如 *hands trembling* 替代 *very nervous*）。
+- **避坑**：中式直译常见病句（如 *although...but* 连用、*there have* 误用）务必规避。",（应用文结尾）在求助信/咨询信末尾表达“期待早日回复并致谢”，最规范得体的句子是（ ）。,I would deeply appreciate your timely reply at your earliest convenience.,"Reply me fast, thank you very much.",I am waiting your answer right now.,Thank you for already helping me before you reply.,A,,,① 语境线索：正式书信结尾经典礼貌套语。② 拆解：appreciate your timely reply at your earliest convenience 无语法瑕疵且地道得体。③ 避坑：reply 为不及物动词，不可说 reply me，须说 reply to me；wait 后需加 for。,3,10,65,CC0-1.0
+ENG_V3_Q58,FAM_ENG_N10_2,english,ENG_N10_EXAM_WRITING_EXPR,practice,single_choice,application,true,"### 考场精讲：应用文与读后续写提分
+- **应用文**：开头直明目的，主体用清晰衔接词，结尾得体礼貌。
+- **读后续写**：用具体动作与神态替代空洞形容词（如 *hands trembling* 替代 *very nervous*）。
+- **避坑**：中式直译常见病句（如 *although...but* 连用、*there have* 误用）务必规避。","（读后续写 · 情绪细节）想把平淡的 ""He was very nervous before going on stage"" 升级为更有画面感的高分描写，最佳选项是（ ）。","With his palms sweating and heart pounding, he took a shaky breath before stepping onto the stage.","He was very, very nervous and afraid before the stage.",Nervousness was very big in his body.,He felt nervous because he had to go on stage.,A,,,"① 语境线索：读后续写提分法宝“Show, don't tell（用身体动作和生理细节展现情绪）”。② 拆解：with 复合结构 + palms sweating / heart pounding 极富电影画面感。③ 避坑：避免重复堆砌 very nervous。",1,10,55,CC0-1.0
+ENG_V3_Q59,FAM_ENG_N10_2,english,ENG_N10_EXAM_WRITING_EXPR,resource_check,single_choice,application,true,"### 考场精讲：应用文与读后续写提分
+- **应用文**：开头直明目的，主体用清晰衔接词，结尾得体礼貌。
+- **读后续写**：用具体动作与神态替代空洞形容词（如 *hands trembling* 替代 *very nervous*）。
+- **避坑**：中式直译常见病句（如 *although...but* 连用、*there have* 误用）务必规避。",（读后续写 · 感动升华）描写“听到掌声后，她眼眶湿润，嘴角绽放温暖笑容”，最地道生动的句子是（ ）。,"Hearing the applause, tears welled up in her eyes as a warm smile spread across her face.",Her eyes had much water and her mouth became big.,She cried water and smiled very happily.,Tears dropped on her face and she laughed loudly.,A,,,① 语境线索：经典无灵主语+情感细节句型。② 拆解：tears welled up in her eyes（泪水盈眶）与 a warm smile spread across her face（暖笑绽放）是读后续写满分高频表达。③ 避坑：avoid 中式直译 had much water。,2,10,65,CC0-1.0
+ENG_V3_Q60,FAM_ENG_N10_2,english,ENG_N10_EXAM_WRITING_EXPR,verification,single_choice,retrieval,false,"### 考场精讲：应用文与读后续写提分
+- **应用文**：开头直明目的，主体用清晰衔接词，结尾得体礼貌。
+- **读后续写**：用具体动作与神态替代空洞形容词（如 *hands trembling* 替代 *very nervous*）。
+- **避坑**：中式直译常见病句（如 *although...but* 连用、*there have* 误用）务必规避。",（读后续写 · 动作链）用“三连动作链”刻画孩子冲向终点线并紧紧拥抱教练，最流畅紧凑的是（ ）。,"She sprinted across the finish line, dropped to her knees in relief, and threw her arms around her coach.","She ran, then she kneeled, then she hugged her coach very hard.","Running to the line, she was kneeling and hugging her coach at the same time.","Across the line she went, and the coach was hugged by her.",A,,,"① 语境线索：读后续写高分结构“动作 A, 动作 B, and 动作 C”连贯流畅且动词精准。② 拆解：sprinted / dropped to her knees / threw her arms around 极具冲击力。③ 避坑：少用流水账 then...then...。",3,10,70,CC0-1.0
+ENG_V3_Q61,FAM_ENG_N10_3,english,ENG_N10_EXAM_WRITING_EXPR,practice,single_choice,application,true,"### 考场精讲：应用文与读后续写提分
+- **应用文**：开头直明目的，主体用清晰衔接词，结尾得体礼貌。
+- **读后续写**：用具体动作与神态替代空洞形容词（如 *hands trembling* 替代 *very nervous*）。
+- **避坑**：中式直译常见病句（如 *although...but* 连用、*there have* 误用）务必规避。",（考场病句诊断）下列哪一句**没有**中式英语常见语法错误？,"Although the task was demanding, everyone completed it ahead of schedule.","Although the task was demanding, but everyone completed it ahead of schedule.",There have many students participating in the science fair.,"Because it rained heavily, so the outdoor match was postponed.",A,,,① 语境线索：逐句排查高考作文三大高频红线错误。② 拆解：英文中 although 与 but、because 与 so 不可连用；“有”应用 There are 而非 There have。③ 避坑：考场写完作文务必专门自查这三类病句。,1,10,50,CC0-1.0
+ENG_V3_Q62,FAM_ENG_N10_3,english,ENG_N10_EXAM_WRITING_EXPR,resource_check,short_fill,application,true,"### 考场精讲：应用文与读后续写提分
+- **应用文**：开头直明目的，主体用清晰衔接词，结尾得体礼貌。
+- **读后续写**：用具体动作与神态替代空洞形容词（如 *hands trembling* 替代 *very nervous*）。
+- **避坑**：中式直译常见病句（如 *although...but* 连用、*there have* 误用）务必规避。","（高分句型改写）用倒装句改写 ""We can achieve lasting progress only in this way""：Only in this way ______ we achieve lasting progress.",,,,,can,,,① 语境线索：Only + 状语置于句首，主句必须部分倒装。② 拆解：情态动词 can 提到主语 we 之前。③ 避坑：Only 修饰主语（如 Only he knows）时不需要倒装。,2,10,60,CC0-1.0
+ENG_V3_Q63,FAM_ENG_N10_3,english,ENG_N10_EXAM_WRITING_EXPR,verification,short_fill,retrieval,false,"### 考场精讲：应用文与读后续写提分
+- **应用文**：开头直明目的，主体用清晰衔接词，结尾得体礼貌。
+- **读后续写**：用具体动作与神态替代空洞形容词（如 *hands trembling* 替代 *very nervous*）。
+- **避坑**：中式直译常见病句（如 *although...but* 连用、*there have* 误用）务必规避。","（高分句型改写）用非限制性定语从句合并两句 ""The workshop lasted three hours. This gave everyone ample time to practice.""：The workshop lasted three hours, ______ gave everyone ample time to practice.",,,,,which,,,① 语境线索：逗号后引导非限制性定语从句指代前面整个句子的内容。② 拆解：填 which。③ 避坑：非限制性定语从句绝不能用 that。,3,10,65,CC0-1.0
+ENG_V3_Q64,FAM_ENG_N10_4,english,ENG_N10_EXAM_WRITING_EXPR,practice,single_choice,application,true,"### 考场精讲：应用文与读后续写提分
+- **应用文**：开头直明目的，主体用清晰衔接词，结尾得体礼貌。
+- **读后续写**：用具体动作与神态替代空洞形容词（如 *hands trembling* 替代 *very nervous*）。
+- **避坑**：中式直译常见病句（如 *although...but* 连用、*there have* 误用）务必规避。","（高分衔接升级）在议论文或倡议书中，想把平淡的 ""Also, we should save water"" 升级为更正式有力的过渡表达，最佳选择是（ ）。","Furthermore, it is essential that we conserve water in our daily routines.","And too, water should be saved by us.","Beside, we must save water every day.","What is more than, saving water is good.",A,,,① 语境线索：识别正式书面递进衔接词 Furthermore / Moreover / Additionally。② 拆解：Furthermore + it is essential that 句型正式流畅；注意“此外”是 Besides（带 s），Beside 意为“在旁边”。③ 避坑：切勿漏写 Besides 末尾的 s。,2,10,60,CC0-1.0
+ENG_V3_Q65,FAM_ENG_N10_4,english,ENG_N10_EXAM_WRITING_EXPR,resource_check,single_choice,application,true,"### 考场精讲：应用文与读后续写提分
+- **应用文**：开头直明目的，主体用清晰衔接词，结尾得体礼貌。
+- **读后续写**：用具体动作与神态替代空洞形容词（如 *hands trembling* 替代 *very nervous*）。
+- **避坑**：中式直译常见病句（如 *although...but* 连用、*there have* 误用）务必规避。","（高级词块替换）在活动报道中，想把 ""The lecture was very interesting and helpful"" 升级为更凝练出彩的考场高分句，最佳选项是（ ）。","The lecture proved both engaging and illuminating, leaving the audience thoroughly inspired.",The lecture was very nice and gave us many helps.,Everyone thought the lecture is good and interesting.,This lecture helped us very much and made us happy.,A,,,① 语境线索：用精准形容词 engaging / illuminating 替代万金油 interesting / helpful，配合分词作结果状语。② 拆解：B 项 help 为不可数名词不可用 many helps；C 项时态不一致。③ 避坑：写作提分关键在精准词块+语法零失误。,4,12,75,CC0-1.0
+ENG_V3_Q66,FAM_ENG_N10_4,english,ENG_N10_EXAM_WRITING_EXPR,verification,single_choice,retrieval,false,"### 考场精讲：应用文与读后续写提分
+- **应用文**：开头直明目的，主体用清晰衔接词，结尾得体礼貌。
+- **读后续写**：用具体动作与神态替代空洞形容词（如 *hands trembling* 替代 *very nervous*）。
+- **避坑**：中式直译常见病句（如 *although...but* 连用、*there have* 误用）务必规避。",（无灵主语高级句）表达“一想到重逢，他就充满希望”，最具地道英语韵味的无灵主语句是（ ）。,The mere thought of their reunion filled him with renewed hope.,He thought of reunion and his heart had full hope.,Thinking reunion made him very hopeful inside.,His hope was very full because he thought reunion.,A,,,① 语境线索：以抽象名词 The mere thought of... 作主语配动词 filled him with...。② 拆解：无灵主语是高考读后续写冲击 22+ 分的标志性句式。③ 避坑：think of 不可省略介词 of。,4,12,80,CC0-1.0
+ENG_V3_Q67,FAM_ENG_N10_5,english,ENG_N10_EXAM_WRITING_EXPR,practice,single_choice,application,true,"### 考场精讲：应用文与读后续写提分
+- **应用文**：开头直明目的，主体用清晰衔接词，结尾得体礼貌。
+- **读后续写**：用具体动作与神态替代空洞形容词（如 *hands trembling* 替代 *very nervous*）。
+- **避坑**：中式直译常见病句（如 *although...but* 连用、*there have* 误用）务必规避。",（通知文体）校园科创节通知需要客观简明告知时间与地点，最符合通知语域的句子是（ ）。,The Science & Innovation Fair is scheduled to take place in the main auditorium from 2:00 p.m. to 5:00 p.m. this Friday.,"Hey guys, come to our cool fair this Friday afternoon!",I hope you maybe want to visit our science fair at 2 o'clock.,There will have a big fair in our school hall on Friday.,A,,,① 语境线索：通知（Notice）须正式、简洁、要素完整（活动+时间+地点）。② 拆解：be scheduled to take place... 是标准高分表达；D 项 There will have 为典型病句。③ 避坑：通知勿用口语化 Hey guys。,3,10,65,CC0-1.0
+ENG_V3_Q68,FAM_ENG_N10_5,english,ENG_N10_EXAM_WRITING_EXPR,resource_check,single_choice,application,true,"### 考场精讲：应用文与读后续写提分
+- **应用文**：开头直明目的，主体用清晰衔接词，结尾得体礼貌。
+- **读后续写**：用具体动作与神态替代空洞形容词（如 *hands trembling* 替代 *very nervous*）。
+- **避坑**：中式直译常见病句（如 *although...but* 连用、*there have* 误用）务必规避。",（读后续写 · 主题升华结尾）在一篇关于“陌生人雪夜互助”的续写结尾，最自然凝练且不空洞的点题升华句是（ ）。,That winter night taught me that even the smallest act of kindness can light the darkest road home.,"In conclusion, we should all be good people and help each other forever.",This story tells us kindness is very important in our society today.,So I will never forget that day and I became a better student.,A,,,① 语境线索：续写结尾宜回扣故事意象（winter night / darkest road home），以小见大升华主题。② 拆解：A 项具象与哲理交融，高级感拉满。③ 避坑：避免生硬套用议论文腔 In conclusion。,4,12,80,CC0-1.0
+ENG_V3_Q69,FAM_ENG_N10_5,english,ENG_N10_EXAM_WRITING_EXPR,verification,short_fill,retrieval,false,"### 考场精讲：应用文与读后续写提分
+- **应用文**：开头直明目的，主体用清晰衔接词，结尾得体礼貌。
+- **读后续写**：用具体动作与神态替代空洞形容词（如 *hands trembling* 替代 *very nervous*）。
+- **避坑**：中式直译常见病句（如 *although...but* 连用、*there have* 误用）务必规避。","（高分句型压轴）用“not until 倒装”升级句子 ""She did not realize the value of teamwork until the project succeeded""：Not until the project succeeded ______ she realize the value of teamwork.",,,,,did,,,① 语境线索：Not until 引导的时间状语从句置于句首，**主句**必须部分倒装（从句不倒装！）。② 拆解：原句为过去时 realize，借用助动词 did 置于主语 she 之前。③ 避坑：记住口诀“前不倒，后倒装”。,5,14,85,CC0-1.0

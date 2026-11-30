@@ -1,4 +1,4 @@
-import { LearningArcMetaSchema, MatchStudyBlueprintSchema, MODE_BUDGETS, type CoursePack } from '@pkg/contracts';
+import { LearningArcMetaSchema, MatchStudyBlueprintSchema, MODE_BUDGETS, type CoursePack, type QuestionItem, type StudyDifficultyTier } from '@pkg/contracts';
 import { describe, expect, it } from 'vitest';
 import { activateLessonRemediation, buildMatchStudyBlueprint, buildPersonalizedLessonBundle, evaluateLearningBonusDrops, learningNodePolicy, locateMatchStudySlot, settleLearningNodeGold, type ArcAttempt } from '../src/index.js';
 import { activeStudyCatalog } from '../src/study-blueprint.js';
@@ -305,5 +305,123 @@ describe('adaptive match study arcs', () => {
     p.items = [p.items[0]!];
     const build = arcLessons(p);
     for (let slot = 0; slot < 4; slot++) expect(build(slot, [p.items[0]!.questionId]).questions).toHaveLength(1);
+  });
+});
+
+function curveBank() {
+  const p = pack();
+  p.items = ['alpha', 'beta', 'gamma'].flatMap(familyId => ([1, 2, 3, 4, 5] as const).map(difficulty => question({
+    questionId: `${familyId}_${difficulty}`, familyId, difficulty, estSeconds: 10,
+    materialMd: difficulty <= 2 ? '' : `Worked rule for ${familyId}`,
+    allowMaterialReview: false,
+  })));
+  return p;
+}
+
+function curveLessons(course: CoursePack, difficultyTier: StudyDifficultyTier) {
+  const options = { packs: [course], mode: 'quick', subject: 'math', now: NOW } as const;
+  const studyBlueprint = { ...buildMatchStudyBlueprint(options), difficultyTier };
+  return (nodeIndex: number, priorArcAttempts: readonly ArcAttempt[] = []) => buildPersonalizedLessonBundle({
+    ...options, nodeIndex, queueType: 'solo', selectedSubjects: ['math'], studyBlueprint, priorArcAttempts,
+    usedQuestionIds: priorArcAttempts.map(a => a.questionId),
+  });
+}
+
+const answered = (familyId: string, difficulty: number, isCorrect: boolean, slotInArc?: number): ArcAttempt => ({
+  familyId, questionId: `${familyId}_${difficulty}`, isCorrect, ...(slotInArc === undefined ? {} : { slotInArc }),
+});
+
+function expectPaced(lesson: ReturnType<ReturnType<typeof curveLessons>>) {
+  const difficulties = lesson.questions.map(q => q.difficulty);
+  expect(difficulties).toEqual([...difficulties].sort((a, b) => a - b));
+  expect(lesson.clientQuestions.map(q => q.questionId)).toEqual(lesson.questions.map(q => q.questionId));
+  expect(lesson.steps.filter(step => step.kind !== 'remediation').flatMap(step => step.questionIds))
+    .toEqual(lesson.questions.map(q => q.questionId));
+}
+
+describe('human-paced learning rounds', () => {
+  it('puts a feasible basic warm-up first even for advanced players, then gives same-stage families distinct turns', () => {
+    const p = curveBank();
+    const learn = curveLessons(p, 'advanced');
+    const intro = learn(0);
+    expect(intro.questions.map(q => q.difficulty)).toEqual([2, 2]);
+    expect(new Set(intro.questions.map(q => q.familyId)).size).toBe(2);
+    expect(intro.clientQuestions.every(q => q.allowMaterialReview && q.materialMd.includes(`Worked rule for ${q.familyId}`))).toBe(true);
+    expectPaced(intro);
+
+    const units = [
+      question({ questionId: 'a_medium', familyId: 'alpha', difficulty: 3, estSeconds: 10 }),
+      question({ questionId: 'b_easy', familyId: 'beta', difficulty: 2, stepRole: 'practice', estSeconds: 10 }),
+      question({ questionId: 'a_easy', familyId: 'alpha', difficulty: 2, stepRole: 'verification', estSeconds: 10 }),
+    ];
+    p.items = [...units, ...Array.from({ length: 10 }, (_, i) => question({ questionId: `extra_${i}`, difficulty: 5, estSeconds: 10 }))];
+    const deepen = curveLessons(p, 'standard')(1);
+    expect(deepen.questions.map(q => q.questionId)).toEqual(['a_easy', 'b_easy', 'a_medium']);
+    expect(deepen.questions.every(q => q.stepRole === 'resource_check')).toBe(true);
+    expectPaced(deepen);
+  });
+
+  it('keeps the phase boundary and frozen weights aligned when the original role suggestions form a downhill ramp', () => {
+    const p = pack();
+    p.items = [
+      question({ questionId: 'authored_check', familyId: 'hard', difficulty: 4, weight: 11 }),
+      question({ questionId: 'authored_verification', familyId: 'easy', difficulty: 2, stepRole: 'verification', weight: 7 }),
+    ];
+    const lesson = curveLessons(p, 'advanced')(2);
+    expect(lesson.questions.map(q => [q.difficulty, q.stepRole])).toEqual([[2, 'resource_check'], [4, 'verification']]);
+    expect(lesson.frozenDenominators).toEqual({ resourceCheckWeight: '7', verificationWeight: '11' });
+    expect(p.items.map(q => q.stepRole)).toEqual(['resource_check', 'verification']);
+    expectPaced(lesson);
+  });
+
+  it('lowers deepen one band after two trailing misses and provides same-family worked support without leaking answers', () => {
+    const learn = curveLessons(curveBank(), 'advanced');
+    const misses = [answered('alpha', 4, false, 0), answered('beta', 4, false, 0)];
+    const base = learn(1, misses.slice(0, 1));
+    const supported = learn(1, misses);
+    expect(base.questions.every(q => q.difficulty === 3 && !q.allowMaterialReview)).toBe(true);
+    expect(supported.questions.every(q => q.difficulty === 2)).toBe(true);
+    expect(supported.questions.map(q => q.familyId)).toEqual(expect.arrayContaining(['alpha', 'beta']));
+    expect(supported.clientQuestions.every(q => q.allowMaterialReview && q.assessmentKind === 'application'
+      && q.materialMd.includes(`Worked rule for ${q.familyId}`) && !q.materialMd.includes('HIDDEN_KEY_EXPLANATION'))).toBe(true);
+    expectPaced(supported);
+    const interrupted = learn(1, [...misses, answered('gamma', 4, true, 0)]);
+    expect(interrupted.questions.every(q => q.difficulty === 3 && !q.allowMaterialReview)).toBe(true);
+
+    const unnumberedMisses = [answered('alpha', 4, false), answered('beta', 4, false)];
+    const intro = curveLessons(curveBank(), 'foundational')(0, unnumberedMisses);
+    expect(intro.questions.map(q => q.difficulty)).toEqual([1, 1]);
+    expect(new Set(intro.questions.map(q => q.familyId))).toEqual(new Set(['alpha', 'beta']));
+    expect(intro.clientQuestions.every(q => q.allowMaterialReview && q.materialMd.trim())).toBe(true);
+  });
+
+  it('orders numbered attempts by slot, keeps same-slot order, and ignores current and future answers for recovery', () => {
+    const learn = curveLessons(curveBank(), 'advanced');
+    const first = answered('gamma', 1, true, 0);
+    const misses = [answered('alpha', 4, false, 1), answered('beta', 4, false, 1)];
+    const current = answered('gamma', 4, true, 2);
+    const ordered = learn(2, [first, ...misses]);
+    const shuffled = learn(2, [current, ...misses, first]);
+    expect(shuffled.arcMeta).toMatchObject({ stageKind: 'remediate', adaptiveBranch: 'remediation_inserted' });
+    expect(shuffled.questions.map(q => q.questionId)).toEqual(ordered.questions.map(q => q.questionId));
+    expect(shuffled.questions.map(q => q.difficulty)).toEqual([2, 2]);
+    expect(new Set(shuffled.questions.map(q => q.familyId))).toEqual(new Set(['alpha', 'beta']));
+    expect(shuffled.clientQuestions.every(q => q.allowMaterialReview && q.materialMd.trim())).toBe(true);
+    const mastery = learn(3, misses);
+    expect(mastery.questions.every(q => q.difficulty <= 3 && !q.allowMaterialReview && !q.materialMd)).toBe(true);
+  });
+
+  it('raises successful learners into standard or advanced practice only after three hits with no arc miss', () => {
+    const hits = [answered('alpha', 1, true, 0), answered('beta', 1, true, 0), answered('gamma', 1, true, 0)];
+    const learn = curveLessons(curveBank(), 'foundational');
+    expect(learn(1, hits.slice(0, 2)).questions.map(q => q.difficulty)).toEqual([2, 2, 2]);
+    expect(learn(1, hits).questions.map(q => q.difficulty)).toEqual([3, 3, 3]);
+    expect(learn(1, [...hits.slice(0, 2), { ...hits[2]!, slotInArc: 1 }]).questions.map(q => q.difficulty)).toEqual([2, 2, 2]);
+    expect(learn(1, [answered('gamma', 4, false, 0), ...hits]).questions.map(q => q.difficulty)).toEqual([2, 2, 2]);
+    const stretch = curveLessons(curveBank(), 'standard')(2, hits);
+    expect(stretch.arcMeta.stageKind).toBe('stretch');
+    expect(stretch.questions.map(q => q.difficulty)).toEqual([4, 4]);
+    expect(stretch.clientQuestions.every(q => !q.allowMaterialReview && !q.materialMd)).toBe(true);
+    expectPaced(stretch);
   });
 });

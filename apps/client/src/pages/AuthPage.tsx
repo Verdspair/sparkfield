@@ -1,5 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
+import {
+  checkServerCompatibility,
+  resolveApiOrigin,
+  resolveDefaultNativeServerOrigin,
+  writeStoredServerOrigin,
+  type ServerCompatibilityProbe,
+} from '../api/httpClient.js';
 import { TacticianPortrait } from '../components/UnitPortrait.js';
+import { isTauriHost } from '../platform/hostBridge.js';
 import { useAppStore } from '../store/appStore.js';
 import './lobbyPrep.css';
 
@@ -60,6 +68,12 @@ export function AuthPage(): React.JSX.Element {
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [loggingOut, setLoggingOut] = useState<boolean>(false);
   const [errorText, setErrorText] = useState<string | null>(null);
+  const nativeClient = isTauriHost();
+  const [serverProbe, setServerProbe] = useState<ServerCompatibilityProbe | null>(null);
+  const [showServerConfig, setShowServerConfig] = useState<boolean>(false);
+  const [serverOriginDraft, setServerOriginDraft] = useState<string>(() =>
+    nativeClient ? resolveApiOrigin() : '',
+  );
   const isModalOpen = !isPreLoginGate && (stage === 'login' || stage === 'register');
   const prevModalOpenRef = useRef<boolean>(isModalOpen);
 
@@ -68,6 +82,29 @@ export function AuthPage(): React.JSX.Element {
     prevModalOpenRef.current = isModalOpen;
     audioBus.emit('onUiFeedback', { kind: isModalOpen ? 'open' : 'close' });
   }, [audioBus, isModalOpen]);
+
+  useEffect(() => {
+    if (!nativeClient || !isModalOpen) return;
+    let active = true;
+    void checkServerCompatibility().then((probe) => {
+      if (active) setServerProbe(probe);
+    });
+    return () => {
+      active = false;
+    };
+  }, [isModalOpen, nativeClient]);
+
+  const handleSaveServerOrigin = async () => {
+    audioBus.emit('onUiFeedback', { kind: 'click' });
+    writeStoredServerOrigin(serverOriginDraft);
+    const nextOrigin = resolveApiOrigin();
+    setServerOriginDraft(nextOrigin);
+    const probe = await checkServerCompatibility(nextOrigin);
+    setServerProbe(probe);
+    if (probe.reachable && probe.compatibility?.compatible) {
+      setShowServerConfig(false);
+    }
+  };
 
   useEffect(() => {
     if (isPreLoginGate) {
@@ -125,6 +162,16 @@ export function AuthPage(): React.JSX.Element {
     setErrorText(null);
     setSubmitting(true);
     try {
+      if (nativeClient) {
+        const probe = await checkServerCompatibility();
+        setServerProbe(probe);
+        if (probe.reachable && probe.compatibility && !probe.compatibility.compatible) {
+          setErrorText(
+            `客户端版本 (${probe.clientVersion}) 与服务器协议版本 (${probe.compatibility.serverProtocolVersion ?? '未知'}) 不一致，请更新客户端或核对服务器地址。`,
+          );
+          return;
+        }
+      }
       if (stage === 'login') {
         await login(username.trim(), password);
       } else {
@@ -294,6 +341,43 @@ export function AuthPage(): React.JSX.Element {
                   }}
                 >
                   关闭
+                </button>
+              </div>
+            ) : null}
+
+            {nativeClient && serverProbe && (!serverProbe.reachable || !serverProbe.compatibility?.compatible) ? (
+              <div className="blc-alert blc-alert--warning sf-auth-alert" data-testid="native-server-version-banner">
+                <AlertIconSvg />
+                <span className="sf-auth-alert__text">
+                  {!serverProbe.reachable
+                    ? `${serverProbe.errorMessage ?? '无法连接默认服务器'}（${serverProbe.origin}）`
+                    : `客户端 v${serverProbe.clientVersion} 与服务器协议 v${serverProbe.compatibility?.serverProtocolVersion ?? '?'} 不一致，请更新客户端。`}
+                </span>
+                <button
+                  type="button"
+                  className="blc-btn blc-btn--ghost blc-btn--xs"
+                  onClick={() => setShowServerConfig((v) => !v)}
+                >
+                  {showServerConfig ? '收起' : '服务器'}
+                </button>
+              </div>
+            ) : null}
+
+            {nativeClient && showServerConfig ? (
+              <div className="blc-alert sf-auth-alert" data-testid="native-server-config-panel">
+                <input
+                  type="text"
+                  className="blc-input"
+                  value={serverOriginDraft}
+                  onChange={(e) => setServerOriginDraft(e.target.value)}
+                  placeholder={resolveDefaultNativeServerOrigin()}
+                />
+                <button
+                  type="button"
+                  className="blc-btn blc-btn--primary blc-btn--xs"
+                  onClick={() => void handleSaveServerOrigin()}
+                >
+                  测试并直连
                 </button>
               </div>
             ) : null}

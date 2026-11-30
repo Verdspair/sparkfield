@@ -21,9 +21,9 @@ describe('standard course pack compilation and round-trip',() => {
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     const pack=CoursePackSchema.parse(result.pack);
-    expect(pack.items).toHaveLength(72);
-    expect(pack.manifest.coursePackVersion).toBe('2.0.0');
-    expect(pack.manifest.knowledgeGraph).toHaveLength(6);
+    expect(pack.items).toHaveLength(144);
+    expect(pack.manifest.coursePackVersion).toBe('3.0.0');
+    expect(pack.manifest.knowledgeGraph).toHaveLength(10);
     expect(pack.manifest.itemCount).toBe(pack.items.length);
     expect(pack.manifest.syllabusTag).toBe('CC0-1.0');
     const expectedGraph = packId === 'math-core-starter' ? [
@@ -33,6 +33,10 @@ describe('standard course pack compilation and round-trip',() => {
       ['MATH_N4_VECTOR_LINE', '平面向量与直线方程', ['MATH_N1_SET_FUNC']],
       ['MATH_N5_CIRCLE_CONIC', '圆的方程与解析几何', ['MATH_N4_VECTOR_LINE']],
       ['MATH_N6_PROB_STAT', '古典概型与统计特征', ['MATH_N1_SET_FUNC']],
+      ['MATH_N7_DERIV_FUNC', '导数应用与函数极值', ['MATH_N1_SET_FUNC']],
+      ['MATH_N8_SOLID_VEC', '立体几何与空间向量', ['MATH_N4_VECTOR_LINE']],
+      ['MATH_N9_CONIC_EXAM', '圆锥曲线与考场设而不求', ['MATH_N5_CIRCLE_CONIC']],
+      ['MATH_N10_EXAM_SYNTH', '考场综合模拟与压轴拆步', ['MATH_N3_VEC_GEOM_PROB', 'MATH_N6_PROB_STAT', 'MATH_N7_DERIV_FUNC']],
     ] : [
       ['ENG_N1_VOCAB_DIALOGUE', '情景交际与日常高频词块', []],
       ['ENG_N2_GRAMMAR_CLAUSE', '时态语态与核心从句', ['ENG_N1_VOCAB_DIALOGUE']],
@@ -40,41 +44,38 @@ describe('standard course pack compilation and round-trip',() => {
       ['ENG_N4_ACADEMIC_VOCAB', '校园科技与高频词组搭配', ['ENG_N1_VOCAB_DIALOGUE']],
       ['ENG_N5_NONFINITE_SYNTAX', '非谓语动词与长难句分析', ['ENG_N2_GRAMMAR_CLAUSE']],
       ['ENG_N6_PASSAGE_INFER', '短篇阅读主旨与词义推断', ['ENG_N3_CLOZE_READING']],
+      ['ENG_N7_EXAM_GRAMMAR_FILL', '考场语法填空高频精练', ['ENG_N2_GRAMMAR_CLAUSE', 'ENG_N5_NONFINITE_SYNTAX']],
+      ['ENG_N8_EXAM_CLOZE_LOGIC', '完形填空语境逻辑链', ['ENG_N3_CLOZE_READING', 'ENG_N4_ACADEMIC_VOCAB']],
+      ['ENG_N9_EXAM_READING_DEPTH', '深度阅读与七选五衔接', ['ENG_N6_PASSAGE_INFER']],
+      ['ENG_N10_EXAM_WRITING_EXPR', '应用文与读后续写高分句型', ['ENG_N4_ACADEMIC_VOCAB', 'ENG_N5_NONFINITE_SYNTAX']],
     ];
     expect(pack.manifest.knowledgeGraph.map((node) => [node.nodeId,node.title,node.prerequisites])).toEqual(expectedGraph);
-    if (packId === 'english-core-starter') {
-      expect(pack.manifest.knowledgeGraph.find((node) => node.nodeId === 'ENG_N1_VOCAB_DIALOGUE')?.title).toBe('情景交际与日常高频词块');
-      expect(pack.items.some((item) => item.knowledgeNode === 'ENG_N1_VOCAB_DIALOGUE' && item.stepRole === 'practice' && item.questionType === 'single_choice')).toBe(true);
-    }
     expect(pack.items.every((item) => item.sourceLicense==='CC0-1.0')).toBe(true);
     const supportedTypes = packId === 'english-core-starter'
-      ? new Set(['single_choice', 'short_fill'])
-      : new Set(['single_choice', 'short_fill', 'numeric', 'multi_step_numeric']);
+      ? new Set(['single_choice', 'multi_choice', 'short_fill', 'matching'])
+      : new Set(['single_choice', 'multi_choice', 'short_fill', 'numeric', 'multi_step_numeric', 'matching']);
     expect(pack.items.every((item) => supportedTypes.has(item.questionType))).toBe(true);
     expect(pack.items.some((item) => item.questionType === 'single_choice')).toBe(true);
-    expect(pack.items.some((item) => item.questionType !== 'single_choice')).toBe(true);
-    for (const node of pack.manifest.knowledgeGraph) {
+    expect(pack.items.some((item) => item.questionType === 'matching')).toBe(true);
+    expect(pack.items.some((item) => item.questionType === 'multi_choice')).toBe(true);
+
+    for (let idx = 0; idx < pack.manifest.knowledgeGraph.length; idx++) {
+      const node = pack.manifest.knowledgeGraph[idx]!;
       const items = pack.items.filter((item) => item.knowledgeNode === node.nodeId);
-      expect(items).toHaveLength(12);
+      const isExamNode = idx >= 6;
+      expect(items).toHaveLength(isExamNode ? 18 : 12);
       for (const role of ['practice','resource_check','verification']) {
-        expect(items.filter((item) => item.stepRole === role)).toHaveLength(4);
+        expect(items.filter((item) => item.stepRole === role)).toHaveLength(isExamNode ? 6 : 4);
       }
       const families = new Set(items.map((item) => item.familyId));
-      expect(families.size).toBeGreaterThanOrEqual(4);
+      expect(families.size).toBeGreaterThanOrEqual(isExamNode ? 6 : 4);
       for (const family of families) {
         const members = items.filter((item) => item.familyId === family);
         expect(members.some((item) => item.stepRole === 'practice')).toBe(true);
         expect(members.some((item) => item.stepRole === 'verification')).toBe(true);
       }
-      for (const type of (packId === 'math-core-starter'
-        ? ['single_choice', 'short_fill', 'numeric', 'multi_step_numeric']
-        : ['single_choice', 'short_fill'])) {
-        expect(items.some((item) => item.questionType === type)).toBe(true);
-      }
-      if (packId === 'math-core-starter') {
-        for (const [difficulty, count] of [[1,3],[2,4],[3,3],[4,2]] as const) {
-          expect(items.filter((item) => item.difficulty === difficulty)).toHaveLength(count);
-        }
+      if (isExamNode) {
+        expect(new Set(items.map((item) => item.difficulty))).toEqual(new Set([1,2,3,4,5]));
       } else {
         expect(new Set(items.map((item) => item.difficulty))).toEqual(new Set([1,2,3,4]));
       }

@@ -1,5 +1,10 @@
-import type {
-  ArenaThemeId,
+import {
+  checkClientVersionCompatibility,
+  ServerHealthResponseSchema,
+  SPARKFIELD_APP_VERSION,
+  SPARKFIELD_PROTOCOL_VERSION,
+  type ArenaThemeId,
+  type VersionCompatibilityResult,
   ClientQuestionView,
   CommunicationClientSend,
   CommunicationEnvelope,
@@ -286,17 +291,69 @@ export function registerSessionInvalidHandler(handler: SessionAuthInvalidHandler
   authInvalidHandler = handler;
 }
 
+export const SERVER_ORIGIN_STORAGE_KEY = 'sparkfield_server_url_v1';
+
+function normalizeOrigin(raw: string): string {
+  const trimmed = raw.trim().replace(/\/+$/, '');
+  if (!trimmed) return '';
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  return `http://${trimmed}`;
+}
+
+export function resolveDefaultNativeServerOrigin(): string {
+  const envOrigin = (
+    import.meta.env.VITE_DEFAULT_SERVER_URL ??
+    import.meta.env.VITE_API_ORIGIN ??
+    import.meta.env.VITE_SERVER_ORIGIN ??
+    ''
+  ).trim();
+  if (envOrigin) return normalizeOrigin(envOrigin);
+  return 'http://127.0.0.1:3001';
+}
+
+export function readStoredServerOrigin(): string {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return '';
+    return normalizeOrigin(window.localStorage.getItem(SERVER_ORIGIN_STORAGE_KEY) ?? '');
+  } catch {
+    return '';
+  }
+}
+
+export function writeStoredServerOrigin(origin: string): void {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return;
+    const normalized = normalizeOrigin(origin);
+    if (!normalized) {
+      window.localStorage.removeItem(SERVER_ORIGIN_STORAGE_KEY);
+    } else {
+      window.localStorage.setItem(SERVER_ORIGIN_STORAGE_KEY, normalized);
+    }
+  } catch {
+  }
+}
+
 export function resolveApiOrigin(): string {
+  if (isTauriHost()) {
+    const stored = readStoredServerOrigin();
+    if (stored) return stored;
+    return resolveDefaultNativeServerOrigin();
+  }
   const envOrigin = (import.meta.env.VITE_API_ORIGIN ?? import.meta.env.VITE_SERVER_ORIGIN ?? '').trim();
-  if (envOrigin) return envOrigin.replace(/\/+$/, '');
-  if (isTauriHost()) return 'http://127.0.0.1:3001';
+  if (envOrigin) return normalizeOrigin(envOrigin);
   return '';
 }
 
 export function resolveRealtimeServerOrigin(): string {
+  if (isTauriHost()) {
+    const stored = readStoredServerOrigin();
+    if (stored) return stored;
+    const envWs = (import.meta.env.VITE_WS_ORIGIN ?? '').trim();
+    if (envWs) return normalizeOrigin(envWs);
+    return resolveDefaultNativeServerOrigin();
+  }
   const envOrigin = (import.meta.env.VITE_WS_ORIGIN ?? import.meta.env.VITE_SERVER_ORIGIN ?? '').trim();
-  if (envOrigin) return envOrigin.replace(/\/+$/, '');
-  if (isTauriHost()) return 'http://127.0.0.1:3001';
+  if (envOrigin) return normalizeOrigin(envOrigin);
   if (typeof window !== 'undefined') {
     const { protocol, hostname, port } = window.location;
     if (port === '5173' || port === '4173') {
@@ -305,6 +362,68 @@ export function resolveRealtimeServerOrigin(): string {
     return window.location.origin;
   }
   return 'http://127.0.0.1:3001';
+}
+
+export interface ServerCompatibilityProbe {
+  readonly reachable: boolean;
+  readonly origin: string;
+  readonly clientVersion: string;
+  readonly compatibility: VersionCompatibilityResult | null;
+  readonly errorMessage?: string;
+}
+
+export async function checkServerCompatibility(originOverride?: string): Promise<ServerCompatibilityProbe> {
+  const origin = originOverride !== undefined ? normalizeOrigin(originOverride) : resolveApiOrigin();
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 5000);
+  try {
+    const response = await fetch(`${origin}/api/health`, {
+      method: 'GET',
+      credentials: isTauriHost() ? 'omit' : 'include',
+      signal: controller.signal,
+    });
+    clearTimeout(timer);
+    if (!response.ok) {
+      return {
+        reachable: false,
+        origin,
+        clientVersion: SPARKFIELD_APP_VERSION,
+        compatibility: null,
+        errorMessage: `服务器响应异常 (${response.status})`,
+      };
+    }
+    const raw = (await response.json()) as unknown;
+    const parsed = ServerHealthResponseSchema.safeParse(raw);
+    if (!parsed.success) {
+      return {
+        reachable: false,
+        origin,
+        clientVersion: SPARKFIELD_APP_VERSION,
+        compatibility: null,
+        errorMessage: '服务器健康检查响应格式不兼容',
+      };
+    }
+    const compatibility = checkClientVersionCompatibility(
+      parsed.data,
+      SPARKFIELD_APP_VERSION,
+      SPARKFIELD_PROTOCOL_VERSION,
+    );
+    return {
+      reachable: true,
+      origin,
+      clientVersion: SPARKFIELD_APP_VERSION,
+      compatibility,
+    };
+  } catch {
+    clearTimeout(timer);
+    return {
+      reachable: false,
+      origin,
+      clientVersion: SPARKFIELD_APP_VERSION,
+      compatibility: null,
+      errorMessage: '暂未连接到默认服务器，请确认地址或切换离线练习',
+    };
+  }
 }
 
 interface RequestConfig {

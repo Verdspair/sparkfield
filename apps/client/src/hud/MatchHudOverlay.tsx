@@ -806,6 +806,7 @@ export function MatchHudOverlay(): React.JSX.Element | null {
     if (!matchSnapshot || !modeSpecTop) return;
     audioBus.emit('onBgmContext', {
       scene: 'match',
+      durationMode: matchSnapshot.mode,
       roundIndex: matchSnapshot.round,
       totalRounds: modeSpecTop.rounds,
       phase: matchSnapshot.phase,

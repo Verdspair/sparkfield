@@ -1,8 +1,8 @@
 {
   "packId": "math-core-starter",
-  "coursePackVersion": "2.0.0",
+  "coursePackVersion": "3.0.0",
   "subject": "math",
-  "title": "核心数学：集合函数、三角数列与解析几何",
+  "title": "核心数学：基础体系、导数几何与考场综合",
   "syllabusTag": "CC0-1.0",
   "knowledgeGraph": [
     {
@@ -43,6 +43,36 @@
       "title": "古典概型与统计特征",
       "prerequisites": [
         "MATH_N1_SET_FUNC"
+      ]
+    },
+    {
+      "nodeId": "MATH_N7_DERIV_FUNC",
+      "title": "导数应用与函数极值",
+      "prerequisites": [
+        "MATH_N1_SET_FUNC"
+      ]
+    },
+    {
+      "nodeId": "MATH_N8_SOLID_VEC",
+      "title": "立体几何与空间向量",
+      "prerequisites": [
+        "MATH_N4_VECTOR_LINE"
+      ]
+    },
+    {
+      "nodeId": "MATH_N9_CONIC_EXAM",
+      "title": "圆锥曲线与考场设而不求",
+      "prerequisites": [
+        "MATH_N5_CIRCLE_CONIC"
+      ]
+    },
+    {
+      "nodeId": "MATH_N10_EXAM_SYNTH",
+      "title": "考场综合模拟与压轴拆步",
+      "prerequisites": [
+        "MATH_N3_VEC_GEOM_PROB",
+        "MATH_N6_PROB_STAT",
+        "MATH_N7_DERIV_FUNC"
       ]
     }
   ]

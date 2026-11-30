@@ -493,3 +493,313 @@ options:
   D: open all night
 ---
 Maya arrived at a shop late in the evening. She wanted to buy bread. The lights are off and the door is locked. The shop is probably ____.
+
+---
+question_id: ENG_V3_Q16
+family_id: FAM_ENG_N7_6
+subject: english
+knowledge_node: ENG_N7_EXAM_GRAMMAR_FILL
+step_role: practice
+question_type: matching
+assessment_kind: application
+allow_material_review: true
+material_md: "### 考场精讲：语法填空黄金三步\n- **有提示词**：先判谓语（时态/语态/主谓一致）还是非谓语（doing/done/to do），再判词性转换。\n- **无提示词**：优先考虑冠词、介词、代词与三大从句连词。\n- **避坑**：句子只有一个主句谓语，已有谓语时另一个动词必用非谓语或加连词。"
+answer_spec: "表目的/未发生=to do;表主动/进行=doing;表被动/完成=done"
+partial_rubric: per_pair
+hint_md: ''
+explanation_md: "① 语境线索：非谓语动词三大核心语义分工。② 拆解：to do 表目的或将来，doing 表主动或进行，done 表被动或完成。③ 避坑：先找清逻辑主语再判主被动。"
+difficulty: 2
+weight: 10
+est_seconds: 55
+source_license: CC0-1.0
+pairs:
+- left: "表目的/未发生"
+  right: "to do"
+- left: "表主动/进行"
+  right: "doing"
+- left: "表被动/完成"
+  right: "done"
+---
+将左侧非谓语功能与右侧对应的动词形式配对。
+
+---
+question_id: ENG_V3_Q17
+family_id: FAM_ENG_N7_6
+subject: english
+knowledge_node: ENG_N7_EXAM_GRAMMAR_FILL
+step_role: resource_check
+question_type: multi_choice
+assessment_kind: application
+allow_material_review: true
+material_md: "### 考场精讲：语法填空黄金三步\n- **有提示词**：先判谓语（时态/语态/主谓一致）还是非谓语（doing/done/to do），再判词性转换。\n- **无提示词**：优先考虑冠词、介词、代词与三大从句连词。\n- **避坑**：句子只有一个主句谓语，已有谓语时另一个动词必用非谓语或加连词。"
+answer_spec: A|B|D
+partial_rubric: partial_all_no_wrong:0.5
+hint_md: ''
+explanation_md: "① 语境线索：考查定语从句不能使用 that 的核心情形。② 拆解：非限制性定语从句（逗号后）、介词后、先行词为 those 指人时均不用 that；先行词被最高级修饰时恰恰偏好 that。③ 避坑：C 项正好是优先用 that 的情况。"
+difficulty: 4
+weight: 12
+est_seconds: 75
+source_license: CC0-1.0
+options:
+  A: 非限制性定语从句（逗号之后）
+  B: 直接跟在介词之后（如 in ___）
+  C: 先行词被形容词最高级修饰时
+  D: 先行词为指人的 those 时
+---
+（多选）在高考语法填空中，下列哪些定语从句情形**不能**填 `that`？
+
+---
+question_id: ENG_V3_Q18
+family_id: FAM_ENG_N7_6
+subject: english
+knowledge_node: ENG_N7_EXAM_GRAMMAR_FILL
+step_role: verification
+question_type: short_fill
+assessment_kind: retrieval
+allow_material_review: false
+material_md: "### 考场精讲：语法填空黄金三步\n- **有提示词**：先判谓语（时态/语态/主谓一致）还是非谓语（doing/done/to do），再判词性转换。\n- **无提示词**：优先考虑冠词、介词、代词与三大从句连词。\n- **避坑**：句子只有一个主句谓语，已有谓语时另一个动词必用非谓语或加连词。"
+answer_spec: where
+partial_rubric: ''
+hint_md: ''
+explanation_md: "① 语境线索：先行词为抽象地点名词 point（地步、阶段），定语从句主谓宾完整，缺抽象地点状语“在这个阶段”。② 拆解：填 where（= at which）。③ 避坑：case / situation / stage / point 后若从句完整常考 where。"
+difficulty: 5
+weight: 14
+est_seconds: 80
+source_license: CC0-1.0
+---
+（语法填空压轴）The mission reached a critical point ______ every single calculation had to be verified twice.
+
+---
+question_id: ENG_V3_Q34
+family_id: FAM_ENG_N8_6
+subject: english
+knowledge_node: ENG_N8_EXAM_CLOZE_LOGIC
+step_role: practice
+question_type: matching
+assessment_kind: application
+allow_material_review: true
+material_md: "### 考场精讲：完形填空语境逻辑链\n- **逻辑锚点**：抓转折（however/yet）、因果（therefore/since）与递进（moreover）锁定语义方向。\n- **原词复现**：答案常在前后句以同义词、反义词或上下义词呼应。\n- **避坑**：切忌只看单句中译英硬套，必须通读上下两句情感色彩。"
+answer_spec: "however=转折对比;therefore=因果推导;meanwhile=同时推进"
+partial_rubric: per_pair
+hint_md: ''
+explanation_md: "① 语境线索：完形高频逻辑信号词定位。② 拆解：however 表转折、therefore 表结果、meanwhile 表同步发生。③ 避坑：做完形先圈出全篇所有逻辑副词。"
+difficulty: 2
+weight: 10
+est_seconds: 50
+source_license: CC0-1.0
+pairs:
+- left: "however"
+  right: "转折对比"
+- left: "therefore"
+  right: "因果推导"
+- left: "meanwhile"
+  right: "同时推进"
+---
+将左侧完形逻辑连接词与右侧对应的语篇逻辑功能配对。
+
+---
+question_id: ENG_V3_Q35
+family_id: FAM_ENG_N8_6
+subject: english
+knowledge_node: ENG_N8_EXAM_CLOZE_LOGIC
+step_role: resource_check
+question_type: multi_choice
+assessment_kind: application
+allow_material_review: true
+material_md: "### 考场精讲：完形填空语境逻辑链\n- **逻辑锚点**：抓转折（however/yet）、因果（therefore/since）与递进（moreover）锁定语义方向。\n- **原词复现**：答案常在前后句以同义词、反义词或上下义词呼应。\n- **避坑**：切忌只看单句中译英硬套，必须通读上下两句情感色彩。"
+answer_spec: A|B|C
+partial_rubric: partial_all_no_wrong:0.5
+hint_md: ''
+explanation_md: "① 语境线索：熟词生义高频考场词库核查。② 拆解：address 意为“处理解决”、digest 意为“领会吸收”、polish 意为“润色打磨”；abandon 仅表“放弃”，并非“丰富”。③ 避坑：注意拼写相近词 abandon（放弃）与 abundant（丰富的）。"
+difficulty: 4
+weight: 12
+est_seconds: 75
+source_license: CC0-1.0
+options:
+  A: address a problem（着手解决一个问题）
+  B: digest complex ideas（消化理解复杂观点）
+  C: polish a draft（润色修改草稿）
+  D: abandon a plan（大幅丰富一项计划）
+---
+（多选）下列高考完形高频“熟词生义”搭配解释正确的有（ ）。
+
+---
+question_id: ENG_V3_Q36
+family_id: FAM_ENG_N8_6
+subject: english
+knowledge_node: ENG_N8_EXAM_CLOZE_LOGIC
+step_role: verification
+question_type: single_choice
+assessment_kind: retrieval
+allow_material_review: false
+material_md: "### 考场精讲：完形填空语境逻辑链\n- **逻辑锚点**：抓转折（however/yet）、因果（therefore/since）与递进（moreover）锁定语义方向。\n- **原词复现**：答案常在前后句以同义词、反义词或上下义词呼应。\n- **避坑**：切忌只看单句中译英硬套，必须通读上下两句情感色彩。"
+answer_spec: A
+partial_rubric: ''
+hint_md: ''
+explanation_md: "① 语境线索：前句强调“面对海量数据，真正稀缺的不是信息本身”，后句点出“而是分辨噪音与信号的洞察力”。② 拆解：discernment 意为“敏锐洞察力、辨别力”，与 distinguish noise from signal 完美复现。③ 避坑：hesitation（犹豫）、obedience（服从）均偏离主线。"
+difficulty: 5
+weight: 14
+est_seconds: 85
+source_license: CC0-1.0
+options:
+  A: discernment
+  B: hesitation
+  C: obedience
+  D: convenience
+---
+（完形压轴）In an ocean of instant data, what is truly scarce is not information itself, but the ______ to distinguish noise from meaningful signal.
+
+---
+question_id: ENG_V3_Q52
+family_id: FAM_ENG_N9_6
+subject: english
+knowledge_node: ENG_N9_EXAM_READING_DEPTH
+step_role: practice
+question_type: matching
+assessment_kind: application
+allow_material_review: true
+material_md: "### 考场精讲：深度阅读与七选五\n- **阅读定位**：题干关键词回原文定位，正确项几乎必是原句的**同义改写**。\n- **七选五衔接**：紧盯代词指代（this/they/such）、段落主题句与过渡词。\n- **避坑**：警惕原词照搬却偷换主体或以偏概全的干扰项。"
+answer_spec: "细节理解题=原文定位+同义改写;词义猜测题=看前后解释或反义对比;态度推断题=抓形容词与转折后立场"
+partial_rubric: per_pair
+hint_md: ''
+explanation_md: "① 语境线索：阅读理解三大高频题型对应解法。② 拆解：细节靠定位改写、词义靠语境解释、态度靠褒贬词与转折后观点。③ 避坑：切忌凭常识脱离原文臆断。"
+difficulty: 2
+weight: 10
+est_seconds: 55
+source_license: CC0-1.0
+pairs:
+- left: "细节理解题"
+  right: "原文定位+同义改写"
+- left: "词义猜测题"
+  right: "看前后解释或反义对比"
+- left: "态度推断题"
+  right: "抓形容词与转折后立场"
+---
+将左侧阅读理解题型与右侧最有效的考场解题策略配对。
+
+---
+question_id: ENG_V3_Q53
+family_id: FAM_ENG_N9_6
+subject: english
+knowledge_node: ENG_N9_EXAM_READING_DEPTH
+step_role: resource_check
+question_type: multi_choice
+assessment_kind: application
+allow_material_review: true
+material_md: "### 考场精讲：深度阅读与七选五\n- **阅读定位**：题干关键词回原文定位，正确项几乎必是原句的**同义改写**。\n- **七选五衔接**：紧盯代词指代（this/they/such）、段落主题句与过渡词。\n- **避坑**：警惕原词照搬却偷换主体或以偏概全的干扰项。"
+answer_spec: A|B|D
+partial_rubric: partial_all_no_wrong:0.5
+hint_md: ''
+explanation_md: "① 语境线索：识别阅读干扰项三大典型特征。② 拆解：绝对化词（all/never/only）、偷换主体/因果倒置、无中生有均属高危干扰；同义替换恰恰是正确答案最常见特征。③ 避坑：遇到原词照搬却加了 only/never 的选项必回头核原文。"
+difficulty: 4
+weight: 12
+est_seconds: 75
+source_license: CC0-1.0
+options:
+  A: 使用原文未出现的绝对化词（all / never / solely）
+  B: 保留原文关键词却偷换主语或颠倒因果
+  C: 用不同词句准确同义转述原文核心事实
+  D: 强行加入原文完全未提及的常识外推
+---
+（多选）在高考阅读理解中，下列哪些属于高频**干扰项陷阱**？
+
+---
+question_id: ENG_V3_Q54
+family_id: FAM_ENG_N9_6
+subject: english
+knowledge_node: ENG_N9_EXAM_READING_DEPTH
+step_role: verification
+question_type: single_choice
+assessment_kind: retrieval
+allow_material_review: false
+material_md: "### 考场精讲：深度阅读与七选五\n- **阅读定位**：题干关键词回原文定位，正确项几乎必是原句的**同义改写**。\n- **七选五衔接**：紧盯代词指代（this/they/such）、段落主题句与过渡词。\n- **避坑**：警惕原词照搬却偷换主体或以偏概全的干扰项。"
+answer_spec: A
+partial_rubric: ''
+hint_md: ''
+explanation_md: "① 语境线索：前句讲“错把繁忙当成长的陷阱”，后句用具体数据例子支撑“刻意留出复盘时间反而更快进步”，空格需要衔接“为何单纯堆积时长无效，而反思才是关键”。② 拆解：Without reflection 紧扣后文复盘数据，选 A。③ 避坑：七选五压轴看逻辑闭环与核心概念复现。"
+difficulty: 5
+weight: 14
+est_seconds: 90
+source_license: CC0-1.0
+options:
+  A: Without deliberate reflection, extra hours merely repeat the same blind spots.
+  B: Most students prefer buying colorful notebooks before final exams.
+  C: Therefore, sleep should be reduced to maximize practice volume.
+  D: By contrast, speed alone defines mastery in every academic field.
+---
+（七选五压轴）"Many learners equate sheer hours with real mastery. ______. In fact, controlled studies show that students who spend ten minutes diagnosing errors outperform peers who simply solve twice as many drills." Choose the best sentence to fill the blank.
+
+---
+question_id: ENG_V3_Q70
+family_id: FAM_ENG_N10_6
+subject: english
+knowledge_node: ENG_N10_EXAM_WRITING_EXPR
+step_role: practice
+question_type: matching
+assessment_kind: application
+allow_material_review: true
+material_md: "### 考场精讲：应用文与读后续写提分\n- **应用文**：开头直明目的，主体用清晰衔接词，结尾得体礼貌。\n- **读后续写**：用具体动作与神态替代空洞形容词（如 *hands trembling* 替代 *very nervous*）。\n- **避坑**：中式直译常见病句（如 *although...but* 连用、*there have* 误用）务必规避。"
+answer_spec: "表递进=Furthermore;表转折=Nevertheless;表结果=Consequently"
+partial_rubric: per_pair
+hint_md: ''
+explanation_md: "① 语境线索：书面高分衔接副词三剑客。② 拆解：Furthermore（此外）、Nevertheless（然而）、Consequently（因此）。③ 避坑：用高分衔接词替代全篇 and / but / so。"
+difficulty: 2
+weight: 10
+est_seconds: 50
+source_license: CC0-1.0
+pairs:
+- left: "表递进"
+  right: "Furthermore"
+- left: "表转折"
+  right: "Nevertheless"
+- left: "表结果"
+  right: "Consequently"
+---
+将左侧逻辑功能与右侧考场高分书面衔接词配对。
+
+---
+question_id: ENG_V3_Q71
+family_id: FAM_ENG_N10_6
+subject: english
+knowledge_node: ENG_N10_EXAM_WRITING_EXPR
+step_role: resource_check
+question_type: multi_choice
+assessment_kind: application
+allow_material_review: true
+material_md: "### 考场精讲：应用文与读后续写提分\n- **应用文**：开头直明目的，主体用清晰衔接词，结尾得体礼貌。\n- **读后续写**：用具体动作与神态替代空洞形容词（如 *hands trembling* 替代 *very nervous*）。\n- **避坑**：中式直译常见病句（如 *although...but* 连用、*there have* 误用）务必规避。"
+answer_spec: A|B|C
+partial_rubric: partial_all_no_wrong:0.5
+hint_md: ''
+explanation_md: "① 语境线索：甄别读后续写地道高分句式。② 拆解：A（无灵主语）、B（with 复合结构描神态）、C（形容词短语作状语）均精准优雅；D 项把动词 delighted 误作名词且结构残缺。③ 避坑：高分句式先保语法 100% 准确。"
+difficulty: 4
+weight: 12
+est_seconds: 75
+source_license: CC0-1.0
+options:
+  A: A wave of relief washed over him as the alarm fell silent.
+  B: With tears glistening in her eyes, she whispered a heartfelt thank-you.
+  C: Exhausted yet proud, the crew watched the dawn break over the horizon.
+  D: Very delighted made him jumped high on the floor.
+---
+（多选）下列读后续写句子中，语法正确且极具画面表现力的有（ ）。
+
+---
+question_id: ENG_V3_Q72
+family_id: FAM_ENG_N10_6
+subject: english
+knowledge_node: ENG_N10_EXAM_WRITING_EXPR
+step_role: verification
+question_type: short_fill
+assessment_kind: retrieval
+allow_material_review: false
+material_md: "### 考场精讲：应用文与读后续写提分\n- **应用文**：开头直明目的，主体用清晰衔接词，结尾得体礼貌。\n- **读后续写**：用具体动作与神态替代空洞形容词（如 *hands trembling* 替代 *very nervous*）。\n- **避坑**：中式直译常见病句（如 *although...but* 连用、*there have* 误用）务必规避。"
+answer_spec: should
+partial_rubric: ''
+hint_md: ''
+explanation_md: "① 语境线索：建议信/倡议书高频虚拟语气 It is imperative/essential/suggested that sb. (should) do sth.，且此处横线需填单情态词体现虚拟语态。② 拆解：填 should。③ 避坑：在 insist/suggest/advise/essential 后的 that 从句中，谓语固定为 (should)+动词原形。"
+difficulty: 5
+weight: 14
+est_seconds: 80
+source_license: CC0-1.0
+---
+（写作压轴句型）在倡议书中使用虚拟语气强调“每个人都应当承担起守护校园环境的责任”，请补全情态动词：It is imperative that every student ______ take responsibility for protecting our campus environment.

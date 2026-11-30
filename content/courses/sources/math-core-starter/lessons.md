@@ -645,3 +645,371 @@ steps_rubric:
   weight_share: 0.5
 ---
 四个数据 $1,3,x,y$ 的平均数为 $4$，方差为 $5$，且 $x>y$。求 $x$ 和 $y$。
+
+---
+question_id: MATH_V3_Q16
+family_id: FAM_MATH_N7_6
+subject: math
+knowledge_node: MATH_N7_DERIV_FUNC
+step_role: practice
+question_type: matching
+assessment_kind: application
+allow_material_review: true
+material_md: "### 考场精讲：导数与极值\n- **切线**：在点 $(x_0,f(x_0))$ 处斜率 $k=f'(x_0)$。\n- **单调与极值**：先定定义域，再解 $f'(x)=0$ 列表判号。\n- **避坑**：$f'(x_0)=0$ 只是可导函数取极值的必要条件，必须两侧变号。"
+answer_spec: "(x^3)'=3x^2;(ln x)'=1/x;(sin x)'=cos x"
+partial_rubric: per_pair
+hint_md: ''
+explanation_md: "① 切入点：熟记基本初等函数求导表。② 推导：幂函数降次、对数倒数、正弦变余弦。③ 避坑：注意 $(\\cos x)'=-\\sin x$ 带负号。"
+difficulty: 2
+weight: 10
+est_seconds: 60
+source_license: CC0-1.0
+pairs:
+- left: "(x^3)'"
+  right: "3x^2"
+- left: "(ln x)'"
+  right: "1/x"
+- left: "(sin x)'"
+  right: "cos x"
+---
+将左侧基本导数式与右侧正确的导函数结果一一配对。
+
+---
+question_id: MATH_V3_Q17
+family_id: FAM_MATH_N7_6
+subject: math
+knowledge_node: MATH_N7_DERIV_FUNC
+step_role: resource_check
+question_type: multi_step_numeric
+assessment_kind: application
+allow_material_review: true
+material_md: "### 考场精讲：导数与极值\n- **切线**：在点 $(x_0,f(x_0))$ 处斜率 $k=f'(x_0)$。\n- **单调与极值**：先定定义域，再解 $f'(x)=0$ 列表判号。\n- **避坑**：$f'(x_0)=0$ 只是可导函数取极值的必要条件，必须两侧变号。"
+answer_spec: crit=2;minval=-1
+partial_rubric: step_shares
+hint_md: ''
+explanation_md: "① 切入点：先求导找驻点。② 推导：$f'(x)=2x-4=0\\Rightarrow x=2$，最小值 $f(2)=4-8+3=-1$。③ 避坑：第二问要代回原函数而非导函数。"
+difficulty: 4
+weight: 12
+est_seconds: 90
+source_license: CC0-1.0
+steps_rubric:
+- step_id: crit
+  prompt: 导数为零的驻点横坐标
+  expected: 2
+  tolerance: 0
+  weight_share: 0.4
+- step_id: minval
+  prompt: 函数最小值
+  expected: -1
+  tolerance: 0
+  weight_share: 0.6
+---
+已知 $f(x)=x^2-4x+3$，分步求其驻点横坐标与最小值。
+
+---
+question_id: MATH_V3_Q18
+family_id: FAM_MATH_N7_6
+subject: math
+knowledge_node: MATH_N7_DERIV_FUNC
+step_role: verification
+question_type: multi_step_numeric
+assessment_kind: retrieval
+allow_material_review: false
+material_md: "### 考场精讲：导数与极值\n- **切线**：在点 $(x_0,f(x_0))$ 处斜率 $k=f'(x_0)$。\n- **单调与极值**：先定定义域，再解 $f'(x)=0$ 列表判号。\n- **避坑**：$f'(x_0)=0$ 只是可导函数取极值的必要条件，必须两侧变号。"
+answer_spec: x_max=-1;val_max=4
+partial_rubric: step_shares
+hint_md: ''
+explanation_md: "① 切入点：$f'(x)=3x^2-3=3(x-1)(x+1)$。② 推导：$x=-1$ 处左正右负为极大值点，极大值 $f(-1)=-1+3+2=4$。③ 避坑：分清极大值点横坐标与极大值。"
+difficulty: 5
+weight: 14
+est_seconds: 95
+source_license: CC0-1.0
+steps_rubric:
+- step_id: x_max
+  prompt: 极大值点横坐标
+  expected: -1
+  tolerance: 0
+  weight_share: 0.4
+- step_id: val_max
+  prompt: 极大值
+  expected: 4
+  tolerance: 0
+  weight_share: 0.6
+---
+已知 $f(x)=x^3-3x+2$，分步求其极大值点横坐标与极大值。
+
+---
+question_id: MATH_V3_Q34
+family_id: FAM_MATH_N8_6
+subject: math
+knowledge_node: MATH_N8_SOLID_VEC
+step_role: practice
+question_type: matching
+assessment_kind: application
+allow_material_review: true
+material_md: "### 考场精讲：立体几何与空间向量\n- **线面角**：$\\sin\\theta=|\\cos\\langle\\vec{l},\\vec{n}\\rangle|$；**点面距**：$d=\\frac{|\\overrightarrow{PA}\\cdot\\vec{n}|}{|\\vec{n}|}$。\n- **建系优先**：找三条两两垂直棱作为坐标轴。\n- **避坑**：二面角余弦值需结合图形判断锐角还是钝角。"
+answer_spec: "线面角公式=sin theta=|cos<l,n>|;面面垂直条件=n1·n2=0;点面距公式=|PA·n|/|n|"
+partial_rubric: per_pair
+hint_md: ''
+explanation_md: "① 切入点：空间向量三大核心公式对应。② 推导：线面角取正弦、面面垂直法向量点积为零、点面距为投影绝对值。③ 避坑：切忌把线面角误记为余弦。"
+difficulty: 2
+weight: 10
+est_seconds: 60
+source_license: CC0-1.0
+pairs:
+- left: "线面角公式"
+  right: "sin theta=|cos<l,n>|"
+- left: "面面垂直条件"
+  right: "n1·n2=0"
+- left: "点面距公式"
+  right: "|PA·n|/|n|"
+---
+将左侧立体几何向量任务与右侧对应核心公式配对。
+
+---
+question_id: MATH_V3_Q35
+family_id: FAM_MATH_N8_6
+subject: math
+knowledge_node: MATH_N8_SOLID_VEC
+step_role: resource_check
+question_type: multi_step_numeric
+assessment_kind: application
+allow_material_review: true
+material_md: "### 考场精讲：立体几何与空间向量\n- **线面角**：$\\sin\\theta=|\\cos\\langle\\vec{l},\\vec{n}\\rangle|$；**点面距**：$d=\\frac{|\\overrightarrow{PA}\\cdot\\vec{n}|}{|\\vec{n}|}$。\n- **建系优先**：找三条两两垂直棱作为坐标轴。\n- **避坑**：二面角余弦值需结合图形判断锐角还是钝角。"
+answer_spec: dot=6;len_sq=14
+partial_rubric: step_shares
+hint_md: ''
+explanation_md: "① 切入点：坐标法求点积与模平方。② 推导：$\\vec{a}\\cdot\\vec{b}=1\\cdot2+2\\cdot2+3\\cdot0=6$，$|\\vec{a}|^2=1^2+2^2+3^2=14$。③ 避坑：注意第三分量乘 $0$ 为 $0$。"
+difficulty: 4
+weight: 12
+est_seconds: 85
+source_license: CC0-1.0
+steps_rubric:
+- step_id: dot
+  prompt: 数量积 a·b
+  expected: 6
+  tolerance: 0
+  weight_share: 0.5
+- step_id: len_sq
+  prompt: 模长的平方 |a|^2
+  expected: 14
+  tolerance: 0
+  weight_share: 0.5
+---
+已知空间向量 $\vec{a}=(1,2,3)$，$\vec{b}=(2,2,0)$，分步求 $\vec{a}\cdot\vec{b}$ 与 $|\vec{a}|^2$。
+
+---
+question_id: MATH_V3_Q36
+family_id: FAM_MATH_N8_6
+subject: math
+knowledge_node: MATH_N8_SOLID_VEC
+step_role: verification
+question_type: multi_step_numeric
+assessment_kind: retrieval
+allow_material_review: false
+material_md: "### 考场精讲：立体几何与空间向量\n- **线面角**：$\\sin\\theta=|\\cos\\langle\\vec{l},\\vec{n}\\rangle|$；**点面距**：$d=\\frac{|\\overrightarrow{PA}\\cdot\\vec{n}|}{|\\vec{n}|}$。\n- **建系优先**：找三条两两垂直棱作为坐标轴。\n- **避坑**：二面角余弦值需结合图形判断锐角还是钝角。"
+answer_spec: vol=18;dist_sq=6
+partial_rubric: step_shares
+hint_md: ''
+explanation_md: "① 切入点：两两垂直三棱锥体积 $V=\\frac{1}{6}abc$，高满足 $\\frac{1}{d^2}=\\frac{1}{a^2}+\\frac{1}{b^2}+\\frac{1}{c^2}$。② 推导：$V=\\frac{1}{6}\\times3\\times6\\times6=18$；$\\frac{1}{d^2}=\\frac{1}{9}+\\frac{1}{36}+\\frac{1}{36}=\\frac{1}{6}\\Rightarrow d^2=6$。③ 避坑：三棱锥体积系数是 $\\frac{1}{6}$ 而非 $\\frac{1}{3}$。"
+difficulty: 5
+weight: 14
+est_seconds: 95
+source_license: CC0-1.0
+steps_rubric:
+- step_id: vol
+  prompt: 三棱锥体积
+  expected: 18
+  tolerance: 0
+  weight_share: 0.5
+- step_id: dist_sq
+  prompt: 顶点 P 到平面 ABC 距离的平方
+  expected: 6
+  tolerance: 0
+  weight_share: 0.5
+---
+已知三棱锥 $P-ABC$ 中 $PA,PB,PC$ 两两垂直，且 $PA=3,PB=6,PC=6$，分步求其体积与顶点 $P$ 到平面 $ABC$ 距离的平方。
+
+---
+question_id: MATH_V3_Q52
+family_id: FAM_MATH_N9_6
+subject: math
+knowledge_node: MATH_N9_CONIC_EXAM
+step_role: practice
+question_type: matching
+assessment_kind: application
+allow_material_review: true
+material_md: "### 考场精讲：圆锥曲线与设而不求\n- **离心率**：椭圆 $e=\\frac{c}{a}\\in(0,1)$，双曲线 $e=\\frac{c}{a}>1$，抛物线 $e=1$。\n- **中点弦**：点差法直接得 $k_{AB}\\cdot k_{OM}$ 关系，免联立。\n- **避坑**：直线联立必先验判别式 $\\Delta>0$，并留意斜率不存在情形。"
+answer_spec: "椭圆离心率范围=0<e<1;抛物线离心率=e=1;双曲线离心率范围=e>1"
+partial_rubric: per_pair
+hint_md: ''
+explanation_md: "① 切入点：三种圆锥曲线离心率决定形状。② 推导：椭圆 $0<e<1$，抛物线 $e=1$，双曲线 $e>1$。③ 避坑：离心率始终为正数。"
+difficulty: 2
+weight: 10
+est_seconds: 55
+source_license: CC0-1.0
+pairs:
+- left: "椭圆离心率范围"
+  right: "0<e<1"
+- left: "抛物线离心率"
+  right: "e=1"
+- left: "双曲线离心率范围"
+  right: "e>1"
+---
+将左侧圆锥曲线类型与右侧离心率特征配对。
+
+---
+question_id: MATH_V3_Q53
+family_id: FAM_MATH_N9_6
+subject: math
+knowledge_node: MATH_N9_CONIC_EXAM
+step_role: resource_check
+question_type: multi_step_numeric
+assessment_kind: application
+allow_material_review: true
+material_md: "### 考场精讲：圆锥曲线与设而不求\n- **离心率**：椭圆 $e=\\frac{c}{a}\\in(0,1)$，双曲线 $e=\\frac{c}{a}>1$，抛物线 $e=1$。\n- **中点弦**：点差法直接得 $k_{AB}\\cdot k_{OM}$ 关系，免联立。\n- **避坑**：直线联立必先验判别式 $\\Delta>0$，并留意斜率不存在情形。"
+answer_spec: semi_c=4;latus=3.6
+partial_rubric: step_shares
+hint_md: ''
+explanation_md: "① 切入点：由方程读出 $a=5,b=3$。② 推导：$c=\\sqrt{25-9}=4$；通径长 $\\frac{2b^2}{a}=\\frac{18}{5}=3.6$。③ 避坑：通径公式别漏分子上的 $2$。"
+difficulty: 4
+weight: 12
+est_seconds: 85
+source_license: CC0-1.0
+steps_rubric:
+- step_id: semi_c
+  prompt: 半焦距 c
+  expected: 4
+  tolerance: 0
+  weight_share: 0.5
+- step_id: latus
+  prompt: 通径长度（填小数）
+  expected: 3.6
+  tolerance: 0.01
+  weight_share: 0.5
+---
+已知椭圆 $\frac{x^2}{25}+\frac{y^2}{9}=1$，分步求其半焦距 $c$ 与过焦点垂直于长轴的通径长度。
+
+---
+question_id: MATH_V3_Q54
+family_id: FAM_MATH_N9_6
+subject: math
+knowledge_node: MATH_N9_CONIC_EXAM
+step_role: verification
+question_type: multi_step_numeric
+assessment_kind: retrieval
+allow_material_review: false
+material_md: "### 考场精讲：圆锥曲线与设而不求\n- **离心率**：椭圆 $e=\\frac{c}{a}\\in(0,1)$，双曲线 $e=\\frac{c}{a}>1$，抛物线 $e=1$。\n- **中点弦**：点差法直接得 $k_{AB}\\cdot k_{OM}$ 关系，免联立。\n- **避坑**：直线联立必先验判别式 $\\Delta>0$，并留意斜率不存在情形。"
+answer_spec: x_sum=10;chord=12
+partial_rubric: step_shares
+hint_md: ''
+explanation_md: "① 切入点：联立 $y^2=4x$ 与 $y=\\frac{\\sqrt{2}}{2}(x-1)$ 得 $x^2-10x+1=0$。② 推导：韦达定理 $x_1+x_2=10$，焦点弦长 $|AB|=x_1+x_2+p=10+2=12$。③ 避坑：焦点弦公式加 $p$ 而非 $2p$。"
+difficulty: 5
+weight: 14
+est_seconds: 95
+source_license: CC0-1.0
+steps_rubric:
+- step_id: x_sum
+  prompt: 两交点横坐标之和 x1+x2
+  expected: 10
+  tolerance: 0
+  weight_share: 0.5
+- step_id: chord
+  prompt: 焦点弦长 |AB|
+  expected: 12
+  tolerance: 0
+  weight_share: 0.5
+---
+过抛物线 $y^2=4x$ 焦点 $(1,0)$ 的直线 $y=\frac{\sqrt{2}}{2}(x-1)$ 与抛物线交于 $A(x_1,y_1),B(x_2,y_2)$ 两点，分步求 $x_1+x_2$ 与弦长 $|AB|$。
+
+---
+question_id: MATH_V3_Q70
+family_id: FAM_MATH_N10_6
+subject: math
+knowledge_node: MATH_N10_EXAM_SYNTH
+step_role: practice
+question_type: matching
+assessment_kind: application
+allow_material_review: true
+material_md: "### 考场精讲：考场综合与压轴拆步\n- **概率建模**：先辨独立事件、条件概率与二项分布 $E(X)=np$。\n- **多选策略**：先用特值排除明显错项，再严谨证明保留项。\n- **避坑**：压轴大题第一问常为第二问铺路，优先稳拿前两步基础分。"
+answer_spec: "二项分布期望=np;二项分布方差=np(1-p);独立事件积概率=P(A)P(B)"
+partial_rubric: per_pair
+hint_md: ''
+explanation_md: "① 切入点：概率统计三大高频建模公式。② 推导：期望 $np$、方差 $np(1-p)$、独立乘法 $P(A)P(B)$。③ 避坑：互斥事件才用加法 $P(A)+P(B)$。"
+difficulty: 2
+weight: 10
+est_seconds: 55
+source_license: CC0-1.0
+pairs:
+- left: "二项分布期望"
+  right: "np"
+- left: "二项分布方差"
+  right: "np(1-p)"
+- left: "独立事件积概率"
+  right: "P(A)P(B)"
+---
+将左侧概率统计模型名称与右侧对应公式配对。
+
+---
+question_id: MATH_V3_Q71
+family_id: FAM_MATH_N10_6
+subject: math
+knowledge_node: MATH_N10_EXAM_SYNTH
+step_role: resource_check
+question_type: multi_step_numeric
+assessment_kind: application
+allow_material_review: true
+material_md: "### 考场精讲：考场综合与压轴拆步\n- **概率建模**：先辨独立事件、条件概率与二项分布 $E(X)=np$。\n- **多选策略**：先用特值排除明显错项，再严谨证明保留项。\n- **避坑**：压轴大题第一问常为第二问铺路，优先稳拿前两步基础分。"
+answer_spec: exp_val=6;var_val=2.4
+partial_rubric: step_shares
+hint_md: ''
+explanation_md: "① 切入点：直接代入二项分布公式 $X\\sim B(10,0.6)$。② 推导：$E(X)=10\\times0.6=6$，$D(X)=10\\times0.6\\times0.4=2.4$。③ 避坑：方差别漏乘 $(1-p)=0.4$。"
+difficulty: 4
+weight: 12
+est_seconds: 80
+source_license: CC0-1.0
+steps_rubric:
+- step_id: exp_val
+  prompt: 期望 E(X)
+  expected: 6
+  tolerance: 0
+  weight_share: 0.5
+- step_id: var_val
+  prompt: 方差 D(X)
+  expected: 2.4
+  tolerance: 0.01
+  weight_share: 0.5
+---
+随机变量 $X\sim B(10,0.6)$，分步求其数学期望 $E(X)$ 与方差 $D(X)$。
+
+---
+question_id: MATH_V3_Q72
+family_id: FAM_MATH_N10_6
+subject: math
+knowledge_node: MATH_N10_EXAM_SYNTH
+step_role: verification
+question_type: multi_step_numeric
+assessment_kind: retrieval
+allow_material_review: false
+material_md: "### 考场精讲：考场综合与压轴拆步\n- **概率建模**：先辨独立事件、条件概率与二项分布 $E(X)=np$。\n- **多选策略**：先用特值排除明显错项，再严谨证明保留项。\n- **避坑**：压轴大题第一问常为第二问铺路，优先稳拿前两步基础分。"
+answer_spec: a3=7;s5=35
+partial_rubric: step_shares
+hint_md: ''
+explanation_md: "① 切入点：由前 $n$ 项和求通项 $a_n=S_n-S_{n-1}$。② 推导：$a_3=S_3-S_2=15-8=7$；直接代入得 $S_5=5^2+2\\times5=35$。③ 避坑：求一般通项时务必单独检验 $n=1$ 是否符合。"
+difficulty: 5
+weight: 14
+est_seconds: 90
+source_license: CC0-1.0
+steps_rubric:
+- step_id: a3
+  prompt: 第三项 a3
+  expected: 7
+  tolerance: 0
+  weight_share: 0.5
+- step_id: s5
+  prompt: 前五项和 S5
+  expected: 35
+  tolerance: 0
+  weight_share: 0.5
+---
+已知数列前 $n$ 项和 $S_n=n^2+2n$，分步求第三项 $a_3$ 与前五项和 $S_5$。

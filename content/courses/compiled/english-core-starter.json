@@ -1,12 +1,12 @@
 {
   "manifest": {
     "packId": "english-core-starter",
-    "coursePackVersion": "2.0.0",
+    "coursePackVersion": "3.0.0",
     "subject": "english",
-    "title": "核心英语：情景交际、语法填空与语篇理解",
+    "title": "核心英语：基础语法、语篇逻辑与考场实战",
     "syllabusTag": "CC0-1.0",
-    "contentSha256": "5b970ef4acdcb56fe742d214966c940ce281bdd5d4a7e1382c9ff585f5f7394b",
-    "itemCount": 72,
+    "contentSha256": "b14d65a1c6ec4ecea9cdf4a294822ae9093936c03806bd25c87b5394ceac5d59",
+    "itemCount": 144,
     "knowledgeGraph": [
       {
         "nodeId": "ENG_N1_VOCAB_DIALOGUE",
@@ -47,6 +47,37 @@
         "title": "短篇阅读主旨与词义推断",
         "prerequisites": [
           "ENG_N3_CLOZE_READING"
+        ]
+      },
+      {
+        "nodeId": "ENG_N7_EXAM_GRAMMAR_FILL",
+        "title": "考场语法填空高频精练",
+        "prerequisites": [
+          "ENG_N2_GRAMMAR_CLAUSE",
+          "ENG_N5_NONFINITE_SYNTAX"
+        ]
+      },
+      {
+        "nodeId": "ENG_N8_EXAM_CLOZE_LOGIC",
+        "title": "完形填空语境逻辑链",
+        "prerequisites": [
+          "ENG_N3_CLOZE_READING",
+          "ENG_N4_ACADEMIC_VOCAB"
+        ]
+      },
+      {
+        "nodeId": "ENG_N9_EXAM_READING_DEPTH",
+        "title": "深度阅读与七选五衔接",
+        "prerequisites": [
+          "ENG_N6_PASSAGE_INFER"
+        ]
+      },
+      {
+        "nodeId": "ENG_N10_EXAM_WRITING_EXPR",
+        "title": "应用文与读后续写高分句型",
+        "prerequisites": [
+          "ENG_N4_ACADEMIC_VOCAB",
+          "ENG_N5_NONFINITE_SYNTAX"
         ]
       }
     ],
@@ -2458,6 +2489,2636 @@
       "difficulty": 4,
       "weight": 10,
       "estSeconds": 55,
+      "sourceLicense": "CC0-1.0",
+      "audioRefOptional": null
+    },
+    {
+      "questionId": "ENG_V3_Q01",
+      "familyId": "FAM_ENG_N7_1",
+      "subject": "english",
+      "knowledgeNode": "ENG_N7_EXAM_GRAMMAR_FILL",
+      "stepRole": "practice",
+      "questionType": "short_fill",
+      "assessmentKind": "application",
+      "allowMaterialReview": true,
+      "materialMd": "### 考场精讲：语法填空黄金三步\n- **有提示词**：先判谓语（时态/语态/主谓一致）还是非谓语（doing/done/to do），再判词性转换。\n- **无提示词**：优先考虑冠词、介词、代词与三大从句连词。\n- **避坑**：句子只有一个主句谓语，已有谓语时另一个动词必用非谓语或加连词。",
+      "stemMd": "（语法填空）The bridge ______ (build) in 2018 has greatly shortened the commute between the two towns.",
+      "options": [],
+      "matchingPairs": [],
+      "stepsRubric": [],
+      "answerSpec": "built",
+      "partialRubric": "",
+      "hintMd": "",
+      "explanationMd": "① 语境线索：主句谓语为 has shortened，空格需填非谓语作后置定语。② 拆解：bridge 与 build 构成被动完成关系，用过去分词 built。③ 避坑：切勿误填 was built 造成双谓语。",
+      "difficulty": 1,
+      "weight": 10,
+      "estSeconds": 50,
+      "sourceLicense": "CC0-1.0",
+      "audioRefOptional": null
+    },
+    {
+      "questionId": "ENG_V3_Q02",
+      "familyId": "FAM_ENG_N7_1",
+      "subject": "english",
+      "knowledgeNode": "ENG_N7_EXAM_GRAMMAR_FILL",
+      "stepRole": "resource_check",
+      "questionType": "short_fill",
+      "assessmentKind": "application",
+      "allowMaterialReview": true,
+      "materialMd": "### 考场精讲：语法填空黄金三步\n- **有提示词**：先判谓语（时态/语态/主谓一致）还是非谓语（doing/done/to do），再判词性转换。\n- **无提示词**：优先考虑冠词、介词、代词与三大从句连词。\n- **避坑**：句子只有一个主句谓语，已有谓语时另一个动词必用非谓语或加连词。",
+      "stemMd": "（语法填空）By the time the rescue team arrived, the floodwater ______ (drop) significantly.",
+      "options": [],
+      "matchingPairs": [],
+      "stepsRubric": [],
+      "answerSpec": "had dropped",
+      "partialRubric": "",
+      "hintMd": "",
+      "explanationMd": "① 语境线索：by the time + 过去时 arrived，主句表“过去的过去”。② 拆解：用过去完成时 had dropped。③ 避坑：drop 需双写 p 再加 ed。",
+      "difficulty": 2,
+      "weight": 10,
+      "estSeconds": 60,
+      "sourceLicense": "CC0-1.0",
+      "audioRefOptional": null
+    },
+    {
+      "questionId": "ENG_V3_Q03",
+      "familyId": "FAM_ENG_N7_1",
+      "subject": "english",
+      "knowledgeNode": "ENG_N7_EXAM_GRAMMAR_FILL",
+      "stepRole": "verification",
+      "questionType": "short_fill",
+      "assessmentKind": "retrieval",
+      "allowMaterialReview": false,
+      "materialMd": "### 考场精讲：语法填空黄金三步\n- **有提示词**：先判谓语（时态/语态/主谓一致）还是非谓语（doing/done/to do），再判词性转换。\n- **无提示词**：优先考虑冠词、介词、代词与三大从句连词。\n- **避坑**：句子只有一个主句谓语，已有谓语时另一个动词必用非谓语或加连词。",
+      "stemMd": "（语法填空）Not only the students but also their advisor ______ (be) invited to attend the space summit yesterday.",
+      "options": [],
+      "matchingPairs": [],
+      "stepsRubric": [],
+      "answerSpec": "was",
+      "partialRubric": "",
+      "hintMd": "",
+      "explanationMd": "① 语境线索：not only...but also... 遵循“就近原则”，时间状语 yesterday 表过去。② 拆解：靠近谓语的 advisor 为单数且表被动，填 was。③ 避坑：不要被 students 复数误导填 were。",
+      "difficulty": 3,
+      "weight": 10,
+      "estSeconds": 65,
+      "sourceLicense": "CC0-1.0",
+      "audioRefOptional": null
+    },
+    {
+      "questionId": "ENG_V3_Q04",
+      "familyId": "FAM_ENG_N7_2",
+      "subject": "english",
+      "knowledgeNode": "ENG_N7_EXAM_GRAMMAR_FILL",
+      "stepRole": "practice",
+      "questionType": "short_fill",
+      "assessmentKind": "application",
+      "allowMaterialReview": true,
+      "materialMd": "### 考场精讲：语法填空黄金三步\n- **有提示词**：先判谓语（时态/语态/主谓一致）还是非谓语（doing/done/to do），再判词性转换。\n- **无提示词**：优先考虑冠词、介词、代词与三大从句连词。\n- **避坑**：句子只有一个主句谓语，已有谓语时另一个动词必用非谓语或加连词。",
+      "stemMd": "（语法填空）______ (see) from the orbit station, Earth appears like a fragile pale blue dot.",
+      "options": [],
+      "matchingPairs": [],
+      "stepsRubric": [],
+      "answerSpec": "Seen|seen",
+      "partialRubric": "",
+      "hintMd": "",
+      "explanationMd": "① 语境线索：逻辑主语是主句主语 Earth。② 拆解：地球是“被看”，用过去分词 Seen 作状语。③ 避坑：若是 Seeing，逻辑主语必须是“看”的发出者（如 astronauts）。",
+      "difficulty": 1,
+      "weight": 10,
+      "estSeconds": 50,
+      "sourceLicense": "CC0-1.0",
+      "audioRefOptional": null
+    },
+    {
+      "questionId": "ENG_V3_Q05",
+      "familyId": "FAM_ENG_N7_2",
+      "subject": "english",
+      "knowledgeNode": "ENG_N7_EXAM_GRAMMAR_FILL",
+      "stepRole": "resource_check",
+      "questionType": "short_fill",
+      "assessmentKind": "application",
+      "allowMaterialReview": true,
+      "materialMd": "### 考场精讲：语法填空黄金三步\n- **有提示词**：先判谓语（时态/语态/主谓一致）还是非谓语（doing/done/to do），再判词性转换。\n- **无提示词**：优先考虑冠词、介词、代词与三大从句连词。\n- **避坑**：句子只有一个主句谓语，已有谓语时另一个动词必用非谓语或加连词。",
+      "stemMd": "（语法填空）With so many urgent signals ______ (process), the engineers stayed awake all night.",
+      "options": [],
+      "matchingPairs": [],
+      "stepsRubric": [],
+      "answerSpec": "to process",
+      "partialRubric": "",
+      "hintMd": "",
+      "explanationMd": "① 语境线索：with + 宾语 + 宾补结构，urgent 暗示任务“尚待处理”。② 拆解：表将来未完成动作，在 with 复合结构中用不定式主动形式 to process。③ 避坑：with 结构中不定式表将来常主动表被动。",
+      "difficulty": 2,
+      "weight": 10,
+      "estSeconds": 65,
+      "sourceLicense": "CC0-1.0",
+      "audioRefOptional": null
+    },
+    {
+      "questionId": "ENG_V3_Q06",
+      "familyId": "FAM_ENG_N7_2",
+      "subject": "english",
+      "knowledgeNode": "ENG_N7_EXAM_GRAMMAR_FILL",
+      "stepRole": "verification",
+      "questionType": "short_fill",
+      "assessmentKind": "retrieval",
+      "allowMaterialReview": false,
+      "materialMd": "### 考场精讲：语法填空黄金三步\n- **有提示词**：先判谓语（时态/语态/主谓一致）还是非谓语（doing/done/to do），再判词性转换。\n- **无提示词**：优先考虑冠词、介词、代词与三大从句连词。\n- **避坑**：句子只有一个主句谓语，已有谓语时另一个动词必用非谓语或加连词。",
+      "stemMd": "（语法填空）The laboratory is equipped with advanced sensors, ______ (allow) researchers to track tiny orbital shifts.",
+      "options": [],
+      "matchingPairs": [],
+      "stepsRubric": [],
+      "answerSpec": "allowing",
+      "partialRubric": "",
+      "hintMd": "",
+      "explanationMd": "① 语境线索：逗号隔开且无连词，表前文自然而然产生的结果。② 拆解：用现在分词 allowing 作结果状语。③ 避坑：only to do 才表出乎意料的消极结果。",
+      "difficulty": 3,
+      "weight": 10,
+      "estSeconds": 65,
+      "sourceLicense": "CC0-1.0",
+      "audioRefOptional": null
+    },
+    {
+      "questionId": "ENG_V3_Q07",
+      "familyId": "FAM_ENG_N7_3",
+      "subject": "english",
+      "knowledgeNode": "ENG_N7_EXAM_GRAMMAR_FILL",
+      "stepRole": "practice",
+      "questionType": "short_fill",
+      "assessmentKind": "application",
+      "allowMaterialReview": true,
+      "materialMd": "### 考场精讲：语法填空黄金三步\n- **有提示词**：先判谓语（时态/语态/主谓一致）还是非谓语（doing/done/to do），再判词性转换。\n- **无提示词**：优先考虑冠词、介词、代词与三大从句连词。\n- **避坑**：句子只有一个主句谓语，已有谓语时另一个动词必用非谓语或加连词。",
+      "stemMd": "（语法填空）She finally reached the observatory ______ her grandfather had worked for thirty years.",
+      "options": [],
+      "matchingPairs": [],
+      "stepsRubric": [],
+      "answerSpec": "where",
+      "partialRubric": "",
+      "hintMd": "",
+      "explanationMd": "① 语境线索：定语从句先行词 observatory，从句 had worked 为不及物动词，缺地点状语。② 拆解：用关系副词 where（= in which）。③ 避坑：从句完整不缺宾语时不可填 which/that。",
+      "difficulty": 1,
+      "weight": 10,
+      "estSeconds": 50,
+      "sourceLicense": "CC0-1.0",
+      "audioRefOptional": null
+    },
+    {
+      "questionId": "ENG_V3_Q08",
+      "familyId": "FAM_ENG_N7_3",
+      "subject": "english",
+      "knowledgeNode": "ENG_N7_EXAM_GRAMMAR_FILL",
+      "stepRole": "resource_check",
+      "questionType": "short_fill",
+      "assessmentKind": "application",
+      "allowMaterialReview": true,
+      "materialMd": "### 考场精讲：语法填空黄金三步\n- **有提示词**：先判谓语（时态/语态/主谓一致）还是非谓语（doing/done/to do），再判词性转换。\n- **无提示词**：优先考虑冠词、介词、代词与三大从句连词。\n- **避坑**：句子只有一个主句谓语，已有谓语时另一个动词必用非谓语或加连词。",
+      "stemMd": "（语法填空）______ matters most in long-term study is steady daily rhythm rather than last-minute cramming.",
+      "options": [],
+      "matchingPairs": [],
+      "stepsRubric": [],
+      "answerSpec": "What|what",
+      "partialRubric": "",
+      "hintMd": "",
+      "explanationMd": "① 语境线索：动词 is 之前是主语从句，从句动词 matters 缺少主语。② 拆解：指代“……的事情”，填 What。③ 避坑：that 在主语从句中不充当成分，此处不能用 That。",
+      "difficulty": 2,
+      "weight": 10,
+      "estSeconds": 60,
+      "sourceLicense": "CC0-1.0",
+      "audioRefOptional": null
+    },
+    {
+      "questionId": "ENG_V3_Q09",
+      "familyId": "FAM_ENG_N7_3",
+      "subject": "english",
+      "knowledgeNode": "ENG_N7_EXAM_GRAMMAR_FILL",
+      "stepRole": "verification",
+      "questionType": "short_fill",
+      "assessmentKind": "retrieval",
+      "allowMaterialReview": false,
+      "materialMd": "### 考场精讲：语法填空黄金三步\n- **有提示词**：先判谓语（时态/语态/主谓一致）还是非谓语（doing/done/to do），再判词性转换。\n- **无提示词**：优先考虑冠词、介词、代词与三大从句连词。\n- **避坑**：句子只有一个主句谓语，已有谓语时另一个动词必用非谓语或加连词。",
+      "stemMd": "（语法填空）The probe sent back crystal-clear images, the quality of ______ exceeded every expectation.",
+      "options": [],
+      "matchingPairs": [],
+      "stepsRubric": [],
+      "answerSpec": "which",
+      "partialRubric": "",
+      "hintMd": "",
+      "explanationMd": "① 语境线索：非限制性定语从句，“介词 of + 关系代词”指代前文的 images。② 拆解：指物置于介词后只能用 which。③ 避坑：介词后绝对不能用 that。",
+      "difficulty": 4,
+      "weight": 12,
+      "estSeconds": 75,
+      "sourceLicense": "CC0-1.0",
+      "audioRefOptional": null
+    },
+    {
+      "questionId": "ENG_V3_Q10",
+      "familyId": "FAM_ENG_N7_4",
+      "subject": "english",
+      "knowledgeNode": "ENG_N7_EXAM_GRAMMAR_FILL",
+      "stepRole": "practice",
+      "questionType": "short_fill",
+      "assessmentKind": "application",
+      "allowMaterialReview": true,
+      "materialMd": "### 考场精讲：语法填空黄金三步\n- **有提示词**：先判谓语（时态/语态/主谓一致）还是非谓语（doing/done/to do），再判词性转换。\n- **无提示词**：优先考虑冠词、介词、代词与三大从句连词。\n- **避坑**：句子只有一个主句谓语，已有谓语时另一个动词必用非谓语或加连词。",
+      "stemMd": "（语法填空）To our great ______ (amaze), the solar sail deployed smoothly on the very first attempt.",
+      "options": [],
+      "matchingPairs": [],
+      "stepsRubric": [],
+      "answerSpec": "amazement",
+      "partialRubric": "",
+      "hintMd": "",
+      "explanationMd": "① 语境线索：固定短语 to one's + 名词，“令某人非常惊讶的是”。② 拆解：amaze 转为名词 amazement。③ 避坑：不可填入形容词 amazing 或 amazed。",
+      "difficulty": 2,
+      "weight": 10,
+      "estSeconds": 55,
+      "sourceLicense": "CC0-1.0",
+      "audioRefOptional": null
+    },
+    {
+      "questionId": "ENG_V3_Q11",
+      "familyId": "FAM_ENG_N7_4",
+      "subject": "english",
+      "knowledgeNode": "ENG_N7_EXAM_GRAMMAR_FILL",
+      "stepRole": "resource_check",
+      "questionType": "short_fill",
+      "assessmentKind": "application",
+      "allowMaterialReview": true,
+      "materialMd": "### 考场精讲：语法填空黄金三步\n- **有提示词**：先判谓语（时态/语态/主谓一致）还是非谓语（doing/done/to do），再判词性转换。\n- **无提示词**：优先考虑冠词、介词、代词与三大从句连词。\n- **避坑**：句子只有一个主句谓语，已有谓语时另一个动词必用非谓语或加连词。",
+      "stemMd": "（语法填空）Accurate navigation relies ______ (heavy) on synchronized atomic clocks.",
+      "options": [],
+      "matchingPairs": [],
+      "stepsRubric": [],
+      "answerSpec": "heavily",
+      "partialRubric": "",
+      "hintMd": "",
+      "explanationMd": "① 语境线索：修饰动词短语 relies on，需用副词。② 拆解：heavy 变 y 为 i 加 ly → heavily。③ 避坑：牢记辅音字母+y 结尾变副词规则。",
+      "difficulty": 3,
+      "weight": 10,
+      "estSeconds": 55,
+      "sourceLicense": "CC0-1.0",
+      "audioRefOptional": null
+    },
+    {
+      "questionId": "ENG_V3_Q12",
+      "familyId": "FAM_ENG_N7_4",
+      "subject": "english",
+      "knowledgeNode": "ENG_N7_EXAM_GRAMMAR_FILL",
+      "stepRole": "verification",
+      "questionType": "short_fill",
+      "assessmentKind": "retrieval",
+      "allowMaterialReview": false,
+      "materialMd": "### 考场精讲：语法填空黄金三步\n- **有提示词**：先判谓语（时态/语态/主谓一致）还是非谓语（doing/done/to do），再判词性转换。\n- **无提示词**：优先考虑冠词、介词、代词与三大从句连词。\n- **避坑**：句子只有一个主句谓语，已有谓语时另一个动词必用非谓语或加连词。",
+      "stemMd": "（语法填空）Regular sleep plays an ______ (replace) role in consolidating memory after intense study.",
+      "options": [],
+      "matchingPairs": [],
+      "stepsRubric": [],
+      "answerSpec": "irreplaceable",
+      "partialRubric": "",
+      "hintMd": "",
+      "explanationMd": "① 语境线索：句意强调规律睡眠在巩固记忆中具有“不可替代的”作用，且前有冠词 an（提示元音开头！）。② 拆解：replace → 否定形容词 irreplaceable。③ 避坑：冠词 an 是极强提示信号，排除 replaceable。",
+      "difficulty": 4,
+      "weight": 12,
+      "estSeconds": 75,
+      "sourceLicense": "CC0-1.0",
+      "audioRefOptional": null
+    },
+    {
+      "questionId": "ENG_V3_Q13",
+      "familyId": "FAM_ENG_N7_5",
+      "subject": "english",
+      "knowledgeNode": "ENG_N7_EXAM_GRAMMAR_FILL",
+      "stepRole": "practice",
+      "questionType": "single_choice",
+      "assessmentKind": "application",
+      "allowMaterialReview": true,
+      "materialMd": "### 考场精讲：语法填空黄金三步\n- **有提示词**：先判谓语（时态/语态/主谓一致）还是非谓语（doing/done/to do），再判词性转换。\n- **无提示词**：优先考虑冠词、介词、代词与三大从句连词。\n- **避坑**：句子只有一个主句谓语，已有谓语时另一个动词必用非谓语或加连词。",
+      "stemMd": "（语法填空精析）It was not until midnight ______ the telemetry signal finally stabilized.",
+      "options": [
+        {
+          "key": "A",
+          "text": "that"
+        },
+        {
+          "key": "B",
+          "text": "when"
+        },
+        {
+          "key": "C",
+          "text": "which"
+        },
+        {
+          "key": "D",
+          "text": "before"
+        }
+      ],
+      "matchingPairs": [],
+      "stepsRubric": [],
+      "answerSpec": "A",
+      "partialRubric": "",
+      "hintMd": "",
+      "explanationMd": "① 语境线索：识别经典强调句型 It is/was not until...that...。② 拆解：去掉 It was...that 后句子完全成立，必填 that。③ 避坑：切忌受 midnight 影响误选 when。",
+      "difficulty": 3,
+      "weight": 10,
+      "estSeconds": 65,
+      "sourceLicense": "CC0-1.0",
+      "audioRefOptional": null
+    },
+    {
+      "questionId": "ENG_V3_Q14",
+      "familyId": "FAM_ENG_N7_5",
+      "subject": "english",
+      "knowledgeNode": "ENG_N7_EXAM_GRAMMAR_FILL",
+      "stepRole": "resource_check",
+      "questionType": "single_choice",
+      "assessmentKind": "application",
+      "allowMaterialReview": true,
+      "materialMd": "### 考场精讲：语法填空黄金三步\n- **有提示词**：先判谓语（时态/语态/主谓一致）还是非谓语（doing/done/to do），再判词性转换。\n- **无提示词**：优先考虑冠词、介词、代词与三大从句连词。\n- **避坑**：句子只有一个主句谓语，已有谓语时另一个动词必用非谓语或加连词。",
+      "stemMd": "（语法填空精析）Hardly ______ the lab when the backup generator kicked in automatically.",
+      "options": [
+        {
+          "key": "A",
+          "text": "had we entered"
+        },
+        {
+          "key": "B",
+          "text": "we had entered"
+        },
+        {
+          "key": "C",
+          "text": "did we enter"
+        },
+        {
+          "key": "D",
+          "text": "we entered"
+        }
+      ],
+      "matchingPairs": [],
+      "stepsRubric": [],
+      "answerSpec": "A",
+      "partialRubric": "",
+      "hintMd": "",
+      "explanationMd": "① 语境线索：否定副词 Hardly 置于句首，须部分倒装，且 Hardly...when... 主句固定用过去完成时。② 拆解：填 had we entered。③ 避坑：注意同时满足“过去完成时”和“部分倒装”两个考点。",
+      "difficulty": 4,
+      "weight": 12,
+      "estSeconds": 75,
+      "sourceLicense": "CC0-1.0",
+      "audioRefOptional": null
+    },
+    {
+      "questionId": "ENG_V3_Q15",
+      "familyId": "FAM_ENG_N7_5",
+      "subject": "english",
+      "knowledgeNode": "ENG_N7_EXAM_GRAMMAR_FILL",
+      "stepRole": "verification",
+      "questionType": "short_fill",
+      "assessmentKind": "retrieval",
+      "allowMaterialReview": false,
+      "materialMd": "### 考场精讲：语法填空黄金三步\n- **有提示词**：先判谓语（时态/语态/主谓一致）还是非谓语（doing/done/to do），再判词性转换。\n- **无提示词**：优先考虑冠词、介词、代词与三大从句连词。\n- **避坑**：句子只有一个主句谓语，已有谓语时另一个动词必用非谓语或加连词。",
+      "stemMd": "（语法填空压轴）Much ______ I admire her ambition, I still believe we need one more safety check before launch.",
+      "options": [],
+      "matchingPairs": [],
+      "stepsRubric": [],
+      "answerSpec": "as|though",
+      "partialRubric": "",
+      "hintMd": "",
+      "explanationMd": "① 语境线索：副词 Much 提前构成倒装让步状语从句“尽管我非常钦佩……”。② 拆解：表“尽管”且引导倒装让步从句，填 as 或 though。③ 避坑：although 不可用于这种倒装语序。",
+      "difficulty": 5,
+      "weight": 14,
+      "estSeconds": 85,
+      "sourceLicense": "CC0-1.0",
+      "audioRefOptional": null
+    },
+    {
+      "questionId": "ENG_V3_Q16",
+      "familyId": "FAM_ENG_N7_6",
+      "subject": "english",
+      "knowledgeNode": "ENG_N7_EXAM_GRAMMAR_FILL",
+      "stepRole": "practice",
+      "questionType": "matching",
+      "assessmentKind": "application",
+      "allowMaterialReview": true,
+      "materialMd": "### 考场精讲：语法填空黄金三步\n- **有提示词**：先判谓语（时态/语态/主谓一致）还是非谓语（doing/done/to do），再判词性转换。\n- **无提示词**：优先考虑冠词、介词、代词与三大从句连词。\n- **避坑**：句子只有一个主句谓语，已有谓语时另一个动词必用非谓语或加连词。",
+      "stemMd": "将左侧非谓语功能与右侧对应的动词形式配对。",
+      "options": [],
+      "matchingPairs": [
+        {
+          "left": "表目的/未发生",
+          "right": "to do"
+        },
+        {
+          "left": "表主动/进行",
+          "right": "doing"
+        },
+        {
+          "left": "表被动/完成",
+          "right": "done"
+        }
+      ],
+      "stepsRubric": [],
+      "answerSpec": "表目的/未发生=to do;表主动/进行=doing;表被动/完成=done",
+      "partialRubric": "per_pair",
+      "hintMd": "",
+      "explanationMd": "① 语境线索：非谓语动词三大核心语义分工。② 拆解：to do 表目的或将来，doing 表主动或进行，done 表被动或完成。③ 避坑：先找清逻辑主语再判主被动。",
+      "difficulty": 2,
+      "weight": 10,
+      "estSeconds": 55,
+      "sourceLicense": "CC0-1.0",
+      "audioRefOptional": null
+    },
+    {
+      "questionId": "ENG_V3_Q17",
+      "familyId": "FAM_ENG_N7_6",
+      "subject": "english",
+      "knowledgeNode": "ENG_N7_EXAM_GRAMMAR_FILL",
+      "stepRole": "resource_check",
+      "questionType": "multi_choice",
+      "assessmentKind": "application",
+      "allowMaterialReview": true,
+      "materialMd": "### 考场精讲：语法填空黄金三步\n- **有提示词**：先判谓语（时态/语态/主谓一致）还是非谓语（doing/done/to do），再判词性转换。\n- **无提示词**：优先考虑冠词、介词、代词与三大从句连词。\n- **避坑**：句子只有一个主句谓语，已有谓语时另一个动词必用非谓语或加连词。",
+      "stemMd": "（多选）在高考语法填空中，下列哪些定语从句情形**不能**填 `that`？",
+      "options": [
+        {
+          "key": "A",
+          "text": "非限制性定语从句（逗号之后）"
+        },
+        {
+          "key": "B",
+          "text": "直接跟在介词之后（如 in ___）"
+        },
+        {
+          "key": "C",
+          "text": "先行词被形容词最高级修饰时"
+        },
+        {
+          "key": "D",
+          "text": "先行词为指人的 those 时"
+        }
+      ],
+      "matchingPairs": [],
+      "stepsRubric": [],
+      "answerSpec": "A|B|D",
+      "partialRubric": "partial_all_no_wrong:0.5",
+      "hintMd": "",
+      "explanationMd": "① 语境线索：考查定语从句不能使用 that 的核心情形。② 拆解：非限制性定语从句（逗号后）、介词后、先行词为 those 指人时均不用 that；先行词被最高级修饰时恰恰偏好 that。③ 避坑：C 项正好是优先用 that 的情况。",
+      "difficulty": 4,
+      "weight": 12,
+      "estSeconds": 75,
+      "sourceLicense": "CC0-1.0",
+      "audioRefOptional": null
+    },
+    {
+      "questionId": "ENG_V3_Q18",
+      "familyId": "FAM_ENG_N7_6",
+      "subject": "english",
+      "knowledgeNode": "ENG_N7_EXAM_GRAMMAR_FILL",
+      "stepRole": "verification",
+      "questionType": "short_fill",
+      "assessmentKind": "retrieval",
+      "allowMaterialReview": false,
+      "materialMd": "### 考场精讲：语法填空黄金三步\n- **有提示词**：先判谓语（时态/语态/主谓一致）还是非谓语（doing/done/to do），再判词性转换。\n- **无提示词**：优先考虑冠词、介词、代词与三大从句连词。\n- **避坑**：句子只有一个主句谓语，已有谓语时另一个动词必用非谓语或加连词。",
+      "stemMd": "（语法填空压轴）The mission reached a critical point ______ every single calculation had to be verified twice.",
+      "options": [],
+      "matchingPairs": [],
+      "stepsRubric": [],
+      "answerSpec": "where",
+      "partialRubric": "",
+      "hintMd": "",
+      "explanationMd": "① 语境线索：先行词为抽象地点名词 point（地步、阶段），定语从句主谓宾完整，缺抽象地点状语“在这个阶段”。② 拆解：填 where（= at which）。③ 避坑：case / situation / stage / point 后若从句完整常考 where。",
+      "difficulty": 5,
+      "weight": 14,
+      "estSeconds": 80,
+      "sourceLicense": "CC0-1.0",
+      "audioRefOptional": null
+    },
+    {
+      "questionId": "ENG_V3_Q19",
+      "familyId": "FAM_ENG_N8_1",
+      "subject": "english",
+      "knowledgeNode": "ENG_N8_EXAM_CLOZE_LOGIC",
+      "stepRole": "practice",
+      "questionType": "single_choice",
+      "assessmentKind": "application",
+      "allowMaterialReview": true,
+      "materialMd": "### 考场精讲：完形填空语境逻辑链\n- **逻辑锚点**：抓转折（however/yet）、因果（therefore/since）与递进（moreover）锁定语义方向。\n- **原词复现**：答案常在前后句以同义词、反义词或上下义词呼应。\n- **避坑**：切忌只看单句中译英硬套，必须通读上下两句情感色彩。",
+      "stemMd": "（完形逻辑）The initial prototype failed twice; ______, the team refined the sensor algorithm and succeeded on the third trial.",
+      "options": [
+        {
+          "key": "A",
+          "text": "however"
+        },
+        {
+          "key": "B",
+          "text": "otherwise"
+        },
+        {
+          "key": "C",
+          "text": "meanwhile"
+        },
+        {
+          "key": "D",
+          "text": "therefore"
+        }
+      ],
+      "matchingPairs": [],
+      "stepsRubric": [],
+      "answerSpec": "A",
+      "partialRubric": "",
+      "hintMd": "",
+      "explanationMd": "① 语境线索：前句 failed twice（失败），后句 succeeded（成功），明显转折关系。② 拆解：选 however。③ 避坑：therefore 表因果，与前后语义相反。",
+      "difficulty": 1,
+      "weight": 10,
+      "estSeconds": 50,
+      "sourceLicense": "CC0-1.0",
+      "audioRefOptional": null
+    },
+    {
+      "questionId": "ENG_V3_Q20",
+      "familyId": "FAM_ENG_N8_1",
+      "subject": "english",
+      "knowledgeNode": "ENG_N8_EXAM_CLOZE_LOGIC",
+      "stepRole": "resource_check",
+      "questionType": "single_choice",
+      "assessmentKind": "application",
+      "allowMaterialReview": true,
+      "materialMd": "### 考场精讲：完形填空语境逻辑链\n- **逻辑锚点**：抓转折（however/yet）、因果（therefore/since）与递进（moreover）锁定语义方向。\n- **原词复现**：答案常在前后句以同义词、反义词或上下义词呼应。\n- **避坑**：切忌只看单句中译英硬套，必须通读上下两句情感色彩。",
+      "stemMd": "（完形逻辑）Instead of panicking when the screen went dark, Lin stayed remarkably ______ and checked the backup circuit step by step.",
+      "options": [
+        {
+          "key": "A",
+          "text": "composed"
+        },
+        {
+          "key": "B",
+          "text": "anxious"
+        },
+        {
+          "key": "C",
+          "text": "reluctant"
+        },
+        {
+          "key": "D",
+          "text": "sensitive"
+        }
+      ],
+      "matchingPairs": [],
+      "stepsRubric": [],
+      "answerSpec": "A",
+      "partialRubric": "",
+      "hintMd": "",
+      "explanationMd": "① 语境线索：Instead of panicking（没有惊慌）与 step by step（一步步排查）提示“沉着冷静”。② 拆解：composed 意为“镇定的、沉着的”。③ 避坑：reluctant 意为“勉强的”，不符合语境。",
+      "difficulty": 2,
+      "weight": 10,
+      "estSeconds": 60,
+      "sourceLicense": "CC0-1.0",
+      "audioRefOptional": null
+    },
+    {
+      "questionId": "ENG_V3_Q21",
+      "familyId": "FAM_ENG_N8_1",
+      "subject": "english",
+      "knowledgeNode": "ENG_N8_EXAM_CLOZE_LOGIC",
+      "stepRole": "verification",
+      "questionType": "single_choice",
+      "assessmentKind": "retrieval",
+      "allowMaterialReview": false,
+      "materialMd": "### 考场精讲：完形填空语境逻辑链\n- **逻辑锚点**：抓转折（however/yet）、因果（therefore/since）与递进（moreover）锁定语义方向。\n- **原词复现**：答案常在前后句以同义词、反义词或上下义词呼应。\n- **避坑**：切忌只看单句中译英硬套，必须通读上下两句情感色彩。",
+      "stemMd": "（完形逻辑）The mentor rarely gave direct answers; rather, she asked guiding questions to ______ students to reason independently.",
+      "options": [
+        {
+          "key": "A",
+          "text": "prompt"
+        },
+        {
+          "key": "B",
+          "text": "forbid"
+        },
+        {
+          "key": "C",
+          "text": "hesitate"
+        },
+        {
+          "key": "D",
+          "text": "preserve"
+        }
+      ],
+      "matchingPairs": [],
+      "stepsRubric": [],
+      "answerSpec": "A",
+      "partialRubric": "",
+      "hintMd": "",
+      "explanationMd": "① 语境线索：rarely gave direct answers 与 guiding questions 呼应“启发、促使学生独立思考”。② 拆解：prompt sb. to do 意为“促使、激励某人做某事”。③ 避坑：熟词生义，prompt 作动词不仅指“提示”，更常考“促使”。",
+      "difficulty": 3,
+      "weight": 10,
+      "estSeconds": 70,
+      "sourceLicense": "CC0-1.0",
+      "audioRefOptional": null
+    },
+    {
+      "questionId": "ENG_V3_Q22",
+      "familyId": "FAM_ENG_N8_2",
+      "subject": "english",
+      "knowledgeNode": "ENG_N8_EXAM_CLOZE_LOGIC",
+      "stepRole": "practice",
+      "questionType": "single_choice",
+      "assessmentKind": "application",
+      "allowMaterialReview": true,
+      "materialMd": "### 考场精讲：完形填空语境逻辑链\n- **逻辑锚点**：抓转折（however/yet）、因果（therefore/since）与递进（moreover）锁定语义方向。\n- **原词复现**：答案常在前后句以同义词、反义词或上下义词呼应。\n- **避坑**：切忌只看单句中译英硬套，必须通读上下两句情感色彩。",
+      "stemMd": "（完形复现）At first the volunteers felt like strangers, but sharing meals after work soon turned them into a close-knit ______.",
+      "options": [
+        {
+          "key": "A",
+          "text": "community"
+        },
+        {
+          "key": "B",
+          "text": "barrier"
+        },
+        {
+          "key": "C",
+          "text": "mystery"
+        },
+        {
+          "key": "D",
+          "text": "schedule"
+        }
+      ],
+      "matchingPairs": [],
+      "stepsRubric": [],
+      "answerSpec": "A",
+      "partialRubric": "",
+      "hintMd": "",
+      "explanationMd": "① 语境线索：strangers（陌生人）转折 but 后形成对比，close-knit（紧密团结的）修饰“群体、社区”。② 拆解：选 community。③ 避坑：牢记形容词搭配 close-knit community。",
+      "difficulty": 1,
+      "weight": 10,
+      "estSeconds": 50,
+      "sourceLicense": "CC0-1.0",
+      "audioRefOptional": null
+    },
+    {
+      "questionId": "ENG_V3_Q23",
+      "familyId": "FAM_ENG_N8_2",
+      "subject": "english",
+      "knowledgeNode": "ENG_N8_EXAM_CLOZE_LOGIC",
+      "stepRole": "resource_check",
+      "questionType": "single_choice",
+      "assessmentKind": "application",
+      "allowMaterialReview": true,
+      "materialMd": "### 考场精讲：完形填空语境逻辑链\n- **逻辑锚点**：抓转折（however/yet）、因果（therefore/since）与递进（moreover）锁定语义方向。\n- **原词复现**：答案常在前后句以同义词、反义词或上下义词呼应。\n- **避坑**：切忌只看单句中译英硬套，必须通读上下两句情感色彩。",
+      "stemMd": "（完形复现）Every small habit counts: reading ten pages nightly may seem ______ today, yet over a year it builds an entire library in your mind.",
+      "options": [
+        {
+          "key": "A",
+          "text": "trivial"
+        },
+        {
+          "key": "B",
+          "text": "massive"
+        },
+        {
+          "key": "C",
+          "text": "urgent"
+        },
+        {
+          "key": "D",
+          "text": "typical"
+        }
+      ],
+      "matchingPairs": [],
+      "stepsRubric": [],
+      "answerSpec": "A",
+      "partialRubric": "",
+      "hintMd": "",
+      "explanationMd": "① 语境线索：后文 yet 转折强调一年后成果巨大，故前文“每天十页”看似“微不足道的”。② 拆解：trivial 意为“琐碎的、微不足道的”。③ 避坑：反义对比线索是完形最稳的突破口。",
+      "difficulty": 2,
+      "weight": 10,
+      "estSeconds": 60,
+      "sourceLicense": "CC0-1.0",
+      "audioRefOptional": null
+    },
+    {
+      "questionId": "ENG_V3_Q24",
+      "familyId": "FAM_ENG_N8_2",
+      "subject": "english",
+      "knowledgeNode": "ENG_N8_EXAM_CLOZE_LOGIC",
+      "stepRole": "verification",
+      "questionType": "single_choice",
+      "assessmentKind": "retrieval",
+      "allowMaterialReview": false,
+      "materialMd": "### 考场精讲：完形填空语境逻辑链\n- **逻辑锚点**：抓转折（however/yet）、因果（therefore/since）与递进（moreover）锁定语义方向。\n- **原词复现**：答案常在前后句以同义词、反义词或上下义词呼应。\n- **避坑**：切忌只看单句中译英硬套，必须通读上下两句情感色彩。",
+      "stemMd": "（完形复现）The old lighthouse was no longer needed for shipping, yet villagers raised funds to ______ it as a living reminder of their coastal heritage.",
+      "options": [
+        {
+          "key": "A",
+          "text": "restore"
+        },
+        {
+          "key": "B",
+          "text": "abandon"
+        },
+        {
+          "key": "C",
+          "text": "postpone"
+        },
+        {
+          "key": "D",
+          "text": "inspect"
+        }
+      ],
+      "matchingPairs": [],
+      "stepsRubric": [],
+      "answerSpec": "A",
+      "partialRubric": "",
+      "hintMd": "",
+      "explanationMd": "① 语境线索：raised funds（筹款）且 as a living reminder（作为活的纪念），说明要“修复保护”。② 拆解：restore 意为“修复、恢复”。③ 避坑：inspect 仅表示“视察检查”，程度不足以支撑筹款留存。",
+      "difficulty": 3,
+      "weight": 10,
+      "estSeconds": 65,
+      "sourceLicense": "CC0-1.0",
+      "audioRefOptional": null
+    },
+    {
+      "questionId": "ENG_V3_Q25",
+      "familyId": "FAM_ENG_N8_3",
+      "subject": "english",
+      "knowledgeNode": "ENG_N8_EXAM_CLOZE_LOGIC",
+      "stepRole": "practice",
+      "questionType": "single_choice",
+      "assessmentKind": "application",
+      "allowMaterialReview": true,
+      "materialMd": "### 考场精讲：完形填空语境逻辑链\n- **逻辑锚点**：抓转折（however/yet）、因果（therefore/since）与递进（moreover）锁定语义方向。\n- **原词复现**：答案常在前后句以同义词、反义词或上下义词呼应。\n- **避坑**：切忌只看单句中译英硬套，必须通读上下两句情感色彩。",
+      "stemMd": "（完形熟词生义）After ten years of careful fieldwork, her patient research finally ______ fruit when the rare species returned.",
+      "options": [
+        {
+          "key": "A",
+          "text": "bore"
+        },
+        {
+          "key": "B",
+          "text": "grew"
+        },
+        {
+          "key": "C",
+          "text": "made"
+        },
+        {
+          "key": "D",
+          "text": "held"
+        }
+      ],
+      "matchingPairs": [],
+      "stepsRubric": [],
+      "answerSpec": "A",
+      "partialRubric": "",
+      "hintMd": "",
+      "explanationMd": "① 语境线索：固定搭配 bear fruit（过去式 bore fruit），比喻“结出硕果、取得成效”。② 拆解：bear 作动词有“结（果实）、承受”之意。③ 避坑：切忌按中文直译误选 grew。",
+      "difficulty": 2,
+      "weight": 10,
+      "estSeconds": 60,
+      "sourceLicense": "CC0-1.0",
+      "audioRefOptional": null
+    },
+    {
+      "questionId": "ENG_V3_Q26",
+      "familyId": "FAM_ENG_N8_3",
+      "subject": "english",
+      "knowledgeNode": "ENG_N8_EXAM_CLOZE_LOGIC",
+      "stepRole": "resource_check",
+      "questionType": "single_choice",
+      "assessmentKind": "application",
+      "allowMaterialReview": true,
+      "materialMd": "### 考场精讲：完形填空语境逻辑链\n- **逻辑锚点**：抓转折（however/yet）、因果（therefore/since）与递进（moreover）锁定语义方向。\n- **原词复现**：答案常在前后句以同义词、反义词或上下义词呼应。\n- **避坑**：切忌只看单句中译英硬套，必须通读上下两句情感色彩。",
+      "stemMd": "（完形熟词生义）The committee had to ______ the proposal because its budget exceeded the annual grant by forty percent.",
+      "options": [
+        {
+          "key": "A",
+          "text": "shelve"
+        },
+        {
+          "key": "B",
+          "text": "launch"
+        },
+        {
+          "key": "C",
+          "text": "endorse"
+        },
+        {
+          "key": "D",
+          "text": "mirror"
+        }
+      ],
+      "matchingPairs": [],
+      "stepsRubric": [],
+      "answerSpec": "A",
+      "partialRubric": "",
+      "hintMd": "",
+      "explanationMd": "① 语境线索：预算超支 40%，委员会不得不“搁置”该提案。② 拆解：shelve 由名词 shelf 转化而来，作动词意为“把……搁置一旁”。③ 避坑：endorse 意为“赞同支持”，与超支原因相反。",
+      "difficulty": 3,
+      "weight": 10,
+      "estSeconds": 65,
+      "sourceLicense": "CC0-1.0",
+      "audioRefOptional": null
+    },
+    {
+      "questionId": "ENG_V3_Q27",
+      "familyId": "FAM_ENG_N8_3",
+      "subject": "english",
+      "knowledgeNode": "ENG_N8_EXAM_CLOZE_LOGIC",
+      "stepRole": "verification",
+      "questionType": "single_choice",
+      "assessmentKind": "retrieval",
+      "allowMaterialReview": false,
+      "materialMd": "### 考场精讲：完形填空语境逻辑链\n- **逻辑锚点**：抓转折（however/yet）、因果（therefore/since）与递进（moreover）锁定语义方向。\n- **原词复现**：答案常在前后句以同义词、反义词或上下义词呼应。\n- **避坑**：切忌只看单句中译英硬套，必须通读上下两句情感色彩。",
+      "stemMd": "（完形熟词生义）When the sudden storm cut off power, the backup battery ______ the hospital through the darkest four hours.",
+      "options": [
+        {
+          "key": "A",
+          "text": "saw"
+        },
+        {
+          "key": "B",
+          "text": "kept"
+        },
+        {
+          "key": "C",
+          "text": "took"
+        },
+        {
+          "key": "D",
+          "text": "led"
+        }
+      ],
+      "matchingPairs": [],
+      "stepsRubric": [],
+      "answerSpec": "A",
+      "partialRubric": "",
+      "hintMd": "",
+      "explanationMd": "① 语境线索：高频习语 see sb. through... 意为“帮助某人渡过（难关）”。② 拆解：saw the hospital through 准确表达“支撑医院熬过最艰难的四小时”。③ 避坑：熟词 see 的词组引申义是高考完形常客。",
+      "difficulty": 4,
+      "weight": 12,
+      "estSeconds": 75,
+      "sourceLicense": "CC0-1.0",
+      "audioRefOptional": null
+    },
+    {
+      "questionId": "ENG_V3_Q28",
+      "familyId": "FAM_ENG_N8_4",
+      "subject": "english",
+      "knowledgeNode": "ENG_N8_EXAM_CLOZE_LOGIC",
+      "stepRole": "practice",
+      "questionType": "single_choice",
+      "assessmentKind": "application",
+      "allowMaterialReview": true,
+      "materialMd": "### 考场精讲：完形填空语境逻辑链\n- **逻辑锚点**：抓转折（however/yet）、因果（therefore/since）与递进（moreover）锁定语义方向。\n- **原词复现**：答案常在前后句以同义词、反义词或上下义词呼应。\n- **避坑**：切忌只看单句中译英硬套，必须通读上下两句情感色彩。",
+      "stemMd": "（完形情感色彩）Hearing that her essay had won first prize, Maya could barely ______ her excitement and called her parents immediately.",
+      "options": [
+        {
+          "key": "A",
+          "text": "contain"
+        },
+        {
+          "key": "B",
+          "text": "pretend"
+        },
+        {
+          "key": "C",
+          "text": "confuse"
+        },
+        {
+          "key": "D",
+          "text": "suspect"
+        }
+      ],
+      "matchingPairs": [],
+      "stepsRubric": [],
+      "answerSpec": "A",
+      "partialRubric": "",
+      "hintMd": "",
+      "explanationMd": "① 语境线索：won first prize 与 called immediately 展现极度喜悦，“几乎抑制不住激动”。② 拆解：contain 在情感语境中意为“克制、抑制”。③ 避坑：不要只记得 contain 的“包含”义。",
+      "difficulty": 1,
+      "weight": 10,
+      "estSeconds": 50,
+      "sourceLicense": "CC0-1.0",
+      "audioRefOptional": null
+    },
+    {
+      "questionId": "ENG_V3_Q29",
+      "familyId": "FAM_ENG_N8_4",
+      "subject": "english",
+      "knowledgeNode": "ENG_N8_EXAM_CLOZE_LOGIC",
+      "stepRole": "resource_check",
+      "questionType": "single_choice",
+      "assessmentKind": "application",
+      "allowMaterialReview": true,
+      "materialMd": "### 考场精讲：完形填空语境逻辑链\n- **逻辑锚点**：抓转折（however/yet）、因果（therefore/since）与递进（moreover）锁定语义方向。\n- **原词复现**：答案常在前后句以同义词、反义词或上下义词呼应。\n- **避坑**：切忌只看单句中译英硬套，必须通读上下两句情感色彩。",
+      "stemMd": "（完形情感色彩）Though his criticism sounded ______ at first, I soon realized every point was aimed at helping me avoid a costly mistake.",
+      "options": [
+        {
+          "key": "A",
+          "text": "harsh"
+        },
+        {
+          "key": "B",
+          "text": "vague"
+        },
+        {
+          "key": "C",
+          "text": "humble"
+        },
+        {
+          "key": "D",
+          "text": "mild"
+        }
+      ],
+      "matchingPairs": [],
+      "stepsRubric": [],
+      "answerSpec": "A",
+      "partialRubric": "",
+      "hintMd": "",
+      "explanationMd": "① 语境线索：Though 引导让步，后半句为正面帮助，故前半句批评听起来“刺耳、严厉”。② 拆解：harsh 意为“严厉的、刺耳的”。③ 避坑：mild（温和的）与 Though 让步逻辑矛盾。",
+      "difficulty": 3,
+      "weight": 10,
+      "estSeconds": 65,
+      "sourceLicense": "CC0-1.0",
+      "audioRefOptional": null
+    },
+    {
+      "questionId": "ENG_V3_Q30",
+      "familyId": "FAM_ENG_N8_4",
+      "subject": "english",
+      "knowledgeNode": "ENG_N8_EXAM_CLOZE_LOGIC",
+      "stepRole": "verification",
+      "questionType": "single_choice",
+      "assessmentKind": "retrieval",
+      "allowMaterialReview": false,
+      "materialMd": "### 考场精讲：完形填空语境逻辑链\n- **逻辑锚点**：抓转折（however/yet）、因果（therefore/since）与递进（moreover）锁定语义方向。\n- **原词复现**：答案常在前后句以同义词、反义词或上下义词呼应。\n- **避坑**：切忌只看单句中译英硬套，必须通读上下两句情感色彩。",
+      "stemMd": "（完形情感色彩）Rather than blaming teammates for the setback, the captain quietly ______ responsibility and outlined a clearer recovery plan.",
+      "options": [
+        {
+          "key": "A",
+          "text": "assumed"
+        },
+        {
+          "key": "B",
+          "text": "escaped"
+        },
+        {
+          "key": "C",
+          "text": "doubted"
+        },
+        {
+          "key": "D",
+          "text": "delayed"
+        }
+      ],
+      "matchingPairs": [],
+      "stepsRubric": [],
+      "answerSpec": "A",
+      "partialRubric": "",
+      "hintMd": "",
+      "explanationMd": "① 语境线索：Rather than blaming（没有责怪队友），正面对比应为“主动承担责任”。② 拆解：assume responsibility 为地道高频搭配“承担责任”。③ 避坑：assume 除“假定”外，考场极常考“承担”。",
+      "difficulty": 4,
+      "weight": 12,
+      "estSeconds": 75,
+      "sourceLicense": "CC0-1.0",
+      "audioRefOptional": null
+    },
+    {
+      "questionId": "ENG_V3_Q31",
+      "familyId": "FAM_ENG_N8_5",
+      "subject": "english",
+      "knowledgeNode": "ENG_N8_EXAM_CLOZE_LOGIC",
+      "stepRole": "practice",
+      "questionType": "single_choice",
+      "assessmentKind": "application",
+      "allowMaterialReview": true,
+      "materialMd": "### 考场精讲：完形填空语境逻辑链\n- **逻辑锚点**：抓转折（however/yet）、因果（therefore/since）与递进（moreover）锁定语义方向。\n- **原词复现**：答案常在前后句以同义词、反义词或上下义词呼应。\n- **避坑**：切忌只看单句中译英硬套，必须通读上下两句情感色彩。",
+      "stemMd": "（完形微语篇）Good science rarely moves in a straight line. What looks like a dead end often ______ a hidden doorway to a better hypothesis.",
+      "options": [
+        {
+          "key": "A",
+          "text": "reveals"
+        },
+        {
+          "key": "B",
+          "text": "blocks"
+        },
+        {
+          "key": "C",
+          "text": "cancels"
+        },
+        {
+          "key": "D",
+          "text": "repeats"
+        }
+      ],
+      "matchingPairs": [],
+      "stepsRubric": [],
+      "answerSpec": "A",
+      "partialRubric": "",
+      "hintMd": "",
+      "explanationMd": "① 语境线索：死胡同（dead end）与通向更好假设的隐藏之门形成转折升华，动词应为“揭示、显露出”。② 拆解：选 reveals。③ 避坑：结合第一句科研非直线上升理解主旨。",
+      "difficulty": 2,
+      "weight": 10,
+      "estSeconds": 65,
+      "sourceLicense": "CC0-1.0",
+      "audioRefOptional": null
+    },
+    {
+      "questionId": "ENG_V3_Q32",
+      "familyId": "FAM_ENG_N8_5",
+      "subject": "english",
+      "knowledgeNode": "ENG_N8_EXAM_CLOZE_LOGIC",
+      "stepRole": "resource_check",
+      "questionType": "single_choice",
+      "assessmentKind": "application",
+      "allowMaterialReview": true,
+      "materialMd": "### 考场精讲：完形填空语境逻辑链\n- **逻辑锚点**：抓转折（however/yet）、因果（therefore/since）与递进（moreover）锁定语义方向。\n- **原词复现**：答案常在前后句以同义词、反义词或上下义词呼应。\n- **避坑**：切忌只看单句中译英硬套，必须通读上下两句情感色彩。",
+      "stemMd": "（完形微语篇）The violinist paused for a heartbeat before the final movement, letting silence ______ the tension across the entire hall.",
+      "options": [
+        {
+          "key": "A",
+          "text": "heighten"
+        },
+        {
+          "key": "B",
+          "text": "scatter"
+        },
+        {
+          "key": "C",
+          "text": "ignore"
+        },
+        {
+          "key": "D",
+          "text": "replace"
+        }
+      ],
+      "matchingPairs": [],
+      "stepsRubric": [],
+      "answerSpec": "A",
+      "partialRubric": "",
+      "hintMd": "",
+      "explanationMd": "① 语境线索：终乐章前刻意停顿一拍，让寂静“推高、增强”全场张力。② 拆解：heighten tension 为经典高级搭配。③ 避坑：scatter 意为“驱散”，与艺术蓄势相反。",
+      "difficulty": 4,
+      "weight": 12,
+      "estSeconds": 80,
+      "sourceLicense": "CC0-1.0",
+      "audioRefOptional": null
+    },
+    {
+      "questionId": "ENG_V3_Q33",
+      "familyId": "FAM_ENG_N8_5",
+      "subject": "english",
+      "knowledgeNode": "ENG_N8_EXAM_CLOZE_LOGIC",
+      "stepRole": "verification",
+      "questionType": "single_choice",
+      "assessmentKind": "retrieval",
+      "allowMaterialReview": false,
+      "materialMd": "### 考场精讲：完形填空语境逻辑链\n- **逻辑锚点**：抓转折（however/yet）、因果（therefore/since）与递进（moreover）锁定语义方向。\n- **原词复现**：答案常在前后句以同义词、反义词或上下义词呼应。\n- **避坑**：切忌只看单句中译英硬套，必须通读上下两句情感色彩。",
+      "stemMd": "（完形压轴）True resilience is not the absence of doubt; it is the quiet resolve to keep navigating ______ the fog has not yet lifted.",
+      "options": [
+        {
+          "key": "A",
+          "text": "even while"
+        },
+        {
+          "key": "B",
+          "text": "as though"
+        },
+        {
+          "key": "C",
+          "text": "in case"
+        },
+        {
+          "key": "D",
+          "text": "now that"
+        }
+      ],
+      "matchingPairs": [],
+      "stepsRubric": [],
+      "answerSpec": "A",
+      "partialRubric": "",
+      "hintMd": "",
+      "explanationMd": "① 语境线索：“真正的韧性不是毫无怀疑，而是在迷雾尚未散去之时依然坚定航行。”② 拆解：even while（即使在……期间）精准连接让步与持续背景。③ 避坑：now that 表“既然（因果）”，不合让步语境。",
+      "difficulty": 5,
+      "weight": 14,
+      "estSeconds": 85,
+      "sourceLicense": "CC0-1.0",
+      "audioRefOptional": null
+    },
+    {
+      "questionId": "ENG_V3_Q34",
+      "familyId": "FAM_ENG_N8_6",
+      "subject": "english",
+      "knowledgeNode": "ENG_N8_EXAM_CLOZE_LOGIC",
+      "stepRole": "practice",
+      "questionType": "matching",
+      "assessmentKind": "application",
+      "allowMaterialReview": true,
+      "materialMd": "### 考场精讲：完形填空语境逻辑链\n- **逻辑锚点**：抓转折（however/yet）、因果（therefore/since）与递进（moreover）锁定语义方向。\n- **原词复现**：答案常在前后句以同义词、反义词或上下义词呼应。\n- **避坑**：切忌只看单句中译英硬套，必须通读上下两句情感色彩。",
+      "stemMd": "将左侧完形逻辑连接词与右侧对应的语篇逻辑功能配对。",
+      "options": [],
+      "matchingPairs": [
+        {
+          "left": "however",
+          "right": "转折对比"
+        },
+        {
+          "left": "therefore",
+          "right": "因果推导"
+        },
+        {
+          "left": "meanwhile",
+          "right": "同时推进"
+        }
+      ],
+      "stepsRubric": [],
+      "answerSpec": "however=转折对比;therefore=因果推导;meanwhile=同时推进",
+      "partialRubric": "per_pair",
+      "hintMd": "",
+      "explanationMd": "① 语境线索：完形高频逻辑信号词定位。② 拆解：however 表转折、therefore 表结果、meanwhile 表同步发生。③ 避坑：做完形先圈出全篇所有逻辑副词。",
+      "difficulty": 2,
+      "weight": 10,
+      "estSeconds": 50,
+      "sourceLicense": "CC0-1.0",
+      "audioRefOptional": null
+    },
+    {
+      "questionId": "ENG_V3_Q35",
+      "familyId": "FAM_ENG_N8_6",
+      "subject": "english",
+      "knowledgeNode": "ENG_N8_EXAM_CLOZE_LOGIC",
+      "stepRole": "resource_check",
+      "questionType": "multi_choice",
+      "assessmentKind": "application",
+      "allowMaterialReview": true,
+      "materialMd": "### 考场精讲：完形填空语境逻辑链\n- **逻辑锚点**：抓转折（however/yet）、因果（therefore/since）与递进（moreover）锁定语义方向。\n- **原词复现**：答案常在前后句以同义词、反义词或上下义词呼应。\n- **避坑**：切忌只看单句中译英硬套，必须通读上下两句情感色彩。",
+      "stemMd": "（多选）下列高考完形高频“熟词生义”搭配解释正确的有（ ）。",
+      "options": [
+        {
+          "key": "A",
+          "text": "address a problem（着手解决一个问题）"
+        },
+        {
+          "key": "B",
+          "text": "digest complex ideas（消化理解复杂观点）"
+        },
+        {
+          "key": "C",
+          "text": "polish a draft（润色修改草稿）"
+        },
+        {
+          "key": "D",
+          "text": "abandon a plan（大幅丰富一项计划）"
+        }
+      ],
+      "matchingPairs": [],
+      "stepsRubric": [],
+      "answerSpec": "A|B|C",
+      "partialRubric": "partial_all_no_wrong:0.5",
+      "hintMd": "",
+      "explanationMd": "① 语境线索：熟词生义高频考场词库核查。② 拆解：address 意为“处理解决”、digest 意为“领会吸收”、polish 意为“润色打磨”；abandon 仅表“放弃”，并非“丰富”。③ 避坑：注意拼写相近词 abandon（放弃）与 abundant（丰富的）。",
+      "difficulty": 4,
+      "weight": 12,
+      "estSeconds": 75,
+      "sourceLicense": "CC0-1.0",
+      "audioRefOptional": null
+    },
+    {
+      "questionId": "ENG_V3_Q36",
+      "familyId": "FAM_ENG_N8_6",
+      "subject": "english",
+      "knowledgeNode": "ENG_N8_EXAM_CLOZE_LOGIC",
+      "stepRole": "verification",
+      "questionType": "single_choice",
+      "assessmentKind": "retrieval",
+      "allowMaterialReview": false,
+      "materialMd": "### 考场精讲：完形填空语境逻辑链\n- **逻辑锚点**：抓转折（however/yet）、因果（therefore/since）与递进（moreover）锁定语义方向。\n- **原词复现**：答案常在前后句以同义词、反义词或上下义词呼应。\n- **避坑**：切忌只看单句中译英硬套，必须通读上下两句情感色彩。",
+      "stemMd": "（完形压轴）In an ocean of instant data, what is truly scarce is not information itself, but the ______ to distinguish noise from meaningful signal.",
+      "options": [
+        {
+          "key": "A",
+          "text": "discernment"
+        },
+        {
+          "key": "B",
+          "text": "hesitation"
+        },
+        {
+          "key": "C",
+          "text": "obedience"
+        },
+        {
+          "key": "D",
+          "text": "convenience"
+        }
+      ],
+      "matchingPairs": [],
+      "stepsRubric": [],
+      "answerSpec": "A",
+      "partialRubric": "",
+      "hintMd": "",
+      "explanationMd": "① 语境线索：前句强调“面对海量数据，真正稀缺的不是信息本身”，后句点出“而是分辨噪音与信号的洞察力”。② 拆解：discernment 意为“敏锐洞察力、辨别力”，与 distinguish noise from signal 完美复现。③ 避坑：hesitation（犹豫）、obedience（服从）均偏离主线。",
+      "difficulty": 5,
+      "weight": 14,
+      "estSeconds": 85,
+      "sourceLicense": "CC0-1.0",
+      "audioRefOptional": null
+    },
+    {
+      "questionId": "ENG_V3_Q37",
+      "familyId": "FAM_ENG_N9_1",
+      "subject": "english",
+      "knowledgeNode": "ENG_N9_EXAM_READING_DEPTH",
+      "stepRole": "practice",
+      "questionType": "single_choice",
+      "assessmentKind": "application",
+      "allowMaterialReview": true,
+      "materialMd": "### 考场精讲：深度阅读与七选五\n- **阅读定位**：题干关键词回原文定位，正确项几乎必是原句的**同义改写**。\n- **七选五衔接**：紧盯代词指代（this/they/such）、段落主题句与过渡词。\n- **避坑**：警惕原词照搬却偷换主体或以偏概全的干扰项。",
+      "stemMd": "（阅读细节定位）\"Unlike traditional solar panels that lose efficiency under dust storms, the new self-cleaning coating uses electrostatic pulses to shake off fine particles within seconds.\" What is the key advantage of the new coating?",
+      "options": [
+        {
+          "key": "A",
+          "text": "It removes dust rapidly to maintain efficiency."
+        },
+        {
+          "key": "B",
+          "text": "It costs far less than traditional panels."
+        },
+        {
+          "key": "C",
+          "text": "It stores electricity during nighttime storms."
+        },
+        {
+          "key": "D",
+          "text": "It operates without any sunlight at all."
+        }
+      ],
+      "matchingPairs": [],
+      "stepsRubric": [],
+      "answerSpec": "A",
+      "partialRubric": "",
+      "hintMd": "",
+      "explanationMd": "① 语境线索：回原文定位 self-cleaning coating 与 shake off fine particles within seconds。② 拆解：removes dust rapidly 是 shake off fine particles within seconds 的精准同义改写。③ 避坑：B/C/D 均属原文未提及的“无中生有”。",
+      "difficulty": 1,
+      "weight": 10,
+      "estSeconds": 55,
+      "sourceLicense": "CC0-1.0",
+      "audioRefOptional": null
+    },
+    {
+      "questionId": "ENG_V3_Q38",
+      "familyId": "FAM_ENG_N9_1",
+      "subject": "english",
+      "knowledgeNode": "ENG_N9_EXAM_READING_DEPTH",
+      "stepRole": "resource_check",
+      "questionType": "single_choice",
+      "assessmentKind": "application",
+      "allowMaterialReview": true,
+      "materialMd": "### 考场精讲：深度阅读与七选五\n- **阅读定位**：题干关键词回原文定位，正确项几乎必是原句的**同义改写**。\n- **七选五衔接**：紧盯代词指代（this/they/such）、段落主题句与过渡词。\n- **避坑**：警惕原词照搬却偷换主体或以偏概全的干扰项。",
+      "stemMd": "（阅读词义猜测）\"Many coastal cities once built rigid concrete walls, yet engineers now favor **resilient** wetlands that absorb storm surges and recover naturally.\" What does \"resilient\" most likely mean?",
+      "options": [
+        {
+          "key": "A",
+          "text": "Able to bounce back quickly after impact"
+        },
+        {
+          "key": "B",
+          "text": "Extremely expensive to construct"
+        },
+        {
+          "key": "C",
+          "text": "Completely unchanged by water"
+        },
+        {
+          "key": "D",
+          "text": "Too fragile to support wildlife"
+        }
+      ],
+      "matchingPairs": [],
+      "stepsRubric": [],
+      "answerSpec": "A",
+      "partialRubric": "",
+      "hintMd": "",
+      "explanationMd": "① 语境线索：定语从句 absorb storm surges and recover naturally 直接解释词义。② 拆解：recover naturally 同义对应 bounce back quickly。③ 避坑：词义题答案几乎必在前后解释性定语或并列结构中。",
+      "difficulty": 2,
+      "weight": 10,
+      "estSeconds": 65,
+      "sourceLicense": "CC0-1.0",
+      "audioRefOptional": null
+    },
+    {
+      "questionId": "ENG_V3_Q39",
+      "familyId": "FAM_ENG_N9_1",
+      "subject": "english",
+      "knowledgeNode": "ENG_N9_EXAM_READING_DEPTH",
+      "stepRole": "verification",
+      "questionType": "single_choice",
+      "assessmentKind": "retrieval",
+      "allowMaterialReview": false,
+      "materialMd": "### 考场精讲：深度阅读与七选五\n- **阅读定位**：题干关键词回原文定位，正确项几乎必是原句的**同义改写**。\n- **七选五衔接**：紧盯代词指代（this/they/such）、段落主题句与过渡词。\n- **避坑**：警惕原词照搬却偷换主体或以偏概全的干扰项。",
+      "stemMd": "（阅读长难句主干）\"What surprised astronomers analyzing decades of archived telescope plates was not the brightness of the star, but the rhythmic dimming that hinted at orbiting dust rings.\" What actually surprised the astronomers?",
+      "options": [
+        {
+          "key": "A",
+          "text": "The star's periodic fading pattern"
+        },
+        {
+          "key": "B",
+          "text": "The age of the archived telescope plates"
+        },
+        {
+          "key": "C",
+          "text": "The extreme brightness of the star"
+        },
+        {
+          "key": "D",
+          "text": "The failure of the telescope sensors"
+        }
+      ],
+      "matchingPairs": [],
+      "stepsRubric": [],
+      "answerSpec": "A",
+      "partialRubric": "",
+      "hintMd": "",
+      "explanationMd": "① 语境线索：抓主干结构 not A, but B（不是亮度，而是有节律的变暗）。② 拆解：periodic fading pattern 精准改写 rhythmic dimming。③ 避坑：not...but... 句型重点永远在 but 之后。",
+      "difficulty": 3,
+      "weight": 10,
+      "estSeconds": 75,
+      "sourceLicense": "CC0-1.0",
+      "audioRefOptional": null
+    },
+    {
+      "questionId": "ENG_V3_Q40",
+      "familyId": "FAM_ENG_N9_2",
+      "subject": "english",
+      "knowledgeNode": "ENG_N9_EXAM_READING_DEPTH",
+      "stepRole": "practice",
+      "questionType": "single_choice",
+      "assessmentKind": "application",
+      "allowMaterialReview": true,
+      "materialMd": "### 考场精讲：深度阅读与七选五\n- **阅读定位**：题干关键词回原文定位，正确项几乎必是原句的**同义改写**。\n- **七选五衔接**：紧盯代词指代（this/they/such）、段落主题句与过渡词。\n- **避坑**：警惕原词照搬却偷换主体或以偏概全的干扰项。",
+      "stemMd": "（阅读主旨归纳）\"Short study breaks every forty minutes do not waste time; brain imaging shows that brief rest allows the hippocampus to replay and lock in newly learned patterns.\" What is the main idea of this passage?",
+      "options": [
+        {
+          "key": "A",
+          "text": "Brief breaks actually strengthen memory consolidation."
+        },
+        {
+          "key": "B",
+          "text": "Students should study continuously without pausing."
+        },
+        {
+          "key": "C",
+          "text": "Brain imaging is too complex for classroom use."
+        },
+        {
+          "key": "D",
+          "text": "Forty minutes is the maximum human lifespan of focus."
+        }
+      ],
+      "matchingPairs": [],
+      "stepsRubric": [],
+      "answerSpec": "A",
+      "partialRubric": "",
+      "hintMd": "",
+      "explanationMd": "① 语境线索：首句立论“短休不浪费时间”，后句用脑成像证据说明短休帮助海马体巩固记忆。② 拆解：A 精准概括全文中心。③ 避坑：警惕 D 项偷换概念与绝对化表述。",
+      "difficulty": 1,
+      "weight": 10,
+      "estSeconds": 55,
+      "sourceLicense": "CC0-1.0",
+      "audioRefOptional": null
+    },
+    {
+      "questionId": "ENG_V3_Q41",
+      "familyId": "FAM_ENG_N9_2",
+      "subject": "english",
+      "knowledgeNode": "ENG_N9_EXAM_READING_DEPTH",
+      "stepRole": "resource_check",
+      "questionType": "single_choice",
+      "assessmentKind": "application",
+      "allowMaterialReview": true,
+      "materialMd": "### 考场精讲：深度阅读与七选五\n- **阅读定位**：题干关键词回原文定位，正确项几乎必是原句的**同义改写**。\n- **七选五衔接**：紧盯代词指代（this/they/such）、段落主题句与过渡词。\n- **避坑**：警惕原词照搬却偷换主体或以偏概全的干扰项。",
+      "stemMd": "（阅读作者态度）\"While AI tutors can generate instant drills, they remain blind to a student's quiet hesitation or sudden spark of curiosity; the technology works best as an assistant rather than a replacement.\" What is the author's attitude toward AI tutors?",
+      "options": [
+        {
+          "key": "A",
+          "text": "Objective and balanced"
+        },
+        {
+          "key": "B",
+          "text": "Completely dismissive"
+        },
+        {
+          "key": "C",
+          "text": "Uncritically enthusiastic"
+        },
+        {
+          "key": "D",
+          "text": "Deeply indifferent"
+        }
+      ],
+      "matchingPairs": [],
+      "stepsRubric": [],
+      "answerSpec": "A",
+      "partialRubric": "",
+      "hintMd": "",
+      "explanationMd": "① 语境线索：While 既肯定优点（instant drills），又指出局限（blind to hesitation），结论定位为 assistant。② 拆解：客观理性平衡（objective and balanced）。③ 避坑：切忌被前半句或后半句单一情绪误导选极端态度词。",
+      "difficulty": 2,
+      "weight": 10,
+      "estSeconds": 65,
+      "sourceLicense": "CC0-1.0",
+      "audioRefOptional": null
+    },
+    {
+      "questionId": "ENG_V3_Q42",
+      "familyId": "FAM_ENG_N9_2",
+      "subject": "english",
+      "knowledgeNode": "ENG_N9_EXAM_READING_DEPTH",
+      "stepRole": "verification",
+      "questionType": "single_choice",
+      "assessmentKind": "retrieval",
+      "allowMaterialReview": false,
+      "materialMd": "### 考场精讲：深度阅读与七选五\n- **阅读定位**：题干关键词回原文定位，正确项几乎必是原句的**同义改写**。\n- **七选五衔接**：紧盯代词指代（this/they/such）、段落主题句与过渡词。\n- **避坑**：警惕原词照搬却偷换主体或以偏概全的干扰项。",
+      "stemMd": "（阅读推理判断）\"When the town replaced four-way traffic lights with a tree-lined roundabout, average wait times dropped by 35% and pedestrian injuries fell by half, prompting three neighboring towns to request the blueprint.\" What can be inferred from the passage?",
+      "options": [
+        {
+          "key": "A",
+          "text": "Neighboring towns are considering adopting a similar road design."
+        },
+        {
+          "key": "B",
+          "text": "All traffic lights across the country will soon be banned."
+        },
+        {
+          "key": "C",
+          "text": "Tree planting alone caused the drop in wait times."
+        },
+        {
+          "key": "D",
+          "text": "Pedestrians were no longer allowed near the town center."
+        }
+      ],
+      "matchingPairs": [],
+      "stepsRubric": [],
+      "answerSpec": "A",
+      "partialRubric": "",
+      "hintMd": "",
+      "explanationMd": "① 语境线索：末句 prompting three neighboring towns to request the blueprint（促使邻镇索要蓝图）。② 拆解：合理推断邻镇正考虑借鉴同类设计。③ 避坑：推断题严禁过度外推（如 B 项 all...banned）。",
+      "difficulty": 3,
+      "weight": 10,
+      "estSeconds": 70,
+      "sourceLicense": "CC0-1.0",
+      "audioRefOptional": null
+    },
+    {
+      "questionId": "ENG_V3_Q43",
+      "familyId": "FAM_ENG_N9_3",
+      "subject": "english",
+      "knowledgeNode": "ENG_N9_EXAM_READING_DEPTH",
+      "stepRole": "practice",
+      "questionType": "single_choice",
+      "assessmentKind": "application",
+      "allowMaterialReview": true,
+      "materialMd": "### 考场精讲：深度阅读与七选五\n- **阅读定位**：题干关键词回原文定位，正确项几乎必是原句的**同义改写**。\n- **七选五衔接**：紧盯代词指代（this/they/such）、段落主题句与过渡词。\n- **避坑**：警惕原词照搬却偷换主体或以偏概全的干扰项。",
+      "stemMd": "（七选五 · 段首主题句）\"______. First, set a fixed start ritual such as clearing your desk. Second, silence non-essential alerts for thirty minutes. Finally, review one concrete takeaway before standing up.\" Which sentence best opens this paragraph?",
+      "options": [
+        {
+          "key": "A",
+          "text": "Building a focus routine requires only three simple steps."
+        },
+        {
+          "key": "B",
+          "text": "Many students complain that smartphones are too expensive."
+        },
+        {
+          "key": "C",
+          "text": "History shows that great writers preferred working at dawn."
+        },
+        {
+          "key": "D",
+          "text": "Desks made of oak usually last longer than plastic ones."
+        }
+      ],
+      "matchingPairs": [],
+      "stepsRubric": [],
+      "answerSpec": "A",
+      "partialRubric": "",
+      "hintMd": "",
+      "explanationMd": "① 语境线索：后文清晰列出 First / Second / Finally 三步专注流程。② 拆解：段首主题句需总领“三步建立专注习惯”，选 A。③ 避坑：紧扣总分结构与数字线索 three。",
+      "difficulty": 1,
+      "weight": 10,
+      "estSeconds": 55,
+      "sourceLicense": "CC0-1.0",
+      "audioRefOptional": null
+    },
+    {
+      "questionId": "ENG_V3_Q44",
+      "familyId": "FAM_ENG_N9_3",
+      "subject": "english",
+      "knowledgeNode": "ENG_N9_EXAM_READING_DEPTH",
+      "stepRole": "resource_check",
+      "questionType": "single_choice",
+      "assessmentKind": "application",
+      "allowMaterialReview": true,
+      "materialMd": "### 考场精讲：深度阅读与七选五\n- **阅读定位**：题干关键词回原文定位，正确项几乎必是原句的**同义改写**。\n- **七选五衔接**：紧盯代词指代（this/they/such）、段落主题句与过渡词。\n- **避坑**：警惕原词照搬却偷换主体或以偏概全的干扰项。",
+      "stemMd": "（七选五 · 段中过渡句）\"Reading notes passively feels smooth and comforting. ______. By contrast, closing the book and recalling key steps forces the brain to rebuild pathways that last into exam day.\" Which sentence best fills the blank?",
+      "options": [
+        {
+          "key": "A",
+          "text": "Yet that smooth feeling often disguises shallow memory."
+        },
+        {
+          "key": "B",
+          "text": "Therefore, you should highlight every line in bright yellow."
+        },
+        {
+          "key": "C",
+          "text": "In addition, libraries stay open until nine on weekends."
+        },
+        {
+          "key": "D",
+          "text": "As a result, passive reading guarantees full marks."
+        }
+      ],
+      "matchingPairs": [],
+      "stepsRubric": [],
+      "answerSpec": "A",
+      "partialRubric": "",
+      "hintMd": "",
+      "explanationMd": "① 语境线索：前句说被动读笔记“顺滑舒适”，后句 By contrast 转向“合书回忆”才持久，中间必有转折指出被动阅读的局限。② 拆解：that smooth feeling 精准回指前句 smooth，Yet 引出转折。③ 避坑：代词 that 与词组复现是七选五制胜锚点。",
+      "difficulty": 3,
+      "weight": 10,
+      "estSeconds": 70,
+      "sourceLicense": "CC0-1.0",
+      "audioRefOptional": null
+    },
+    {
+      "questionId": "ENG_V3_Q45",
+      "familyId": "FAM_ENG_N9_3",
+      "subject": "english",
+      "knowledgeNode": "ENG_N9_EXAM_READING_DEPTH",
+      "stepRole": "verification",
+      "questionType": "single_choice",
+      "assessmentKind": "retrieval",
+      "allowMaterialReview": false,
+      "materialMd": "### 考场精讲：深度阅读与七选五\n- **阅读定位**：题干关键词回原文定位，正确项几乎必是原句的**同义改写**。\n- **七选五衔接**：紧盯代词指代（this/they/such）、段落主题句与过渡词。\n- **避坑**：警惕原词照搬却偷换主体或以偏概全的干扰项。",
+      "stemMd": "（七选五 · 段尾总结句）\"Keep an error log that records why you missed each question—not just the right letter. Review those brief notes before every weekly quiz. ______.\" Which sentence best concludes the paragraph?",
+      "options": [
+        {
+          "key": "A",
+          "text": "Over time, this targeted loop turns old mistakes into reliable points."
+        },
+        {
+          "key": "B",
+          "text": "For instance, some pencils break easily under heavy pressure."
+        },
+        {
+          "key": "C",
+          "text": "However, weekly quizzes are rarely held in primary schools."
+        },
+        {
+          "key": "D",
+          "text": "Meanwhile, neat handwriting takes years of calligraphy practice."
+        }
+      ],
+      "matchingPairs": [],
+      "stepsRubric": [],
+      "answerSpec": "A",
+      "partialRubric": "",
+      "hintMd": "",
+      "explanationMd": "① 语境线索：前两句说明记录错因+每周复盘的方法，段尾需总结该方法带来的长期效果。② 拆解：this targeted loop 精准回指前两步闭环，选 A。③ 避坑：段尾句忌突然引入新例子或无关转折。",
+      "difficulty": 3,
+      "weight": 10,
+      "estSeconds": 70,
+      "sourceLicense": "CC0-1.0",
+      "audioRefOptional": null
+    },
+    {
+      "questionId": "ENG_V3_Q46",
+      "familyId": "FAM_ENG_N9_4",
+      "subject": "english",
+      "knowledgeNode": "ENG_N9_EXAM_READING_DEPTH",
+      "stepRole": "practice",
+      "questionType": "single_choice",
+      "assessmentKind": "application",
+      "allowMaterialReview": true,
+      "materialMd": "### 考场精讲：深度阅读与七选五\n- **阅读定位**：题干关键词回原文定位，正确项几乎必是原句的**同义改写**。\n- **七选五衔接**：紧盯代词指代（this/they/such）、段落主题句与过渡词。\n- **避坑**：警惕原词照搬却偷换主体或以偏概全的干扰项。",
+      "stemMd": "（阅读段落作用）\"Why did the author open an article about urban heat islands with a vivid story of a cyclist touching a shaded park bench versus sun-baked asphalt?\"",
+      "options": [
+        {
+          "key": "A",
+          "text": "To introduce the topic through an everyday sensory contrast"
+        },
+        {
+          "key": "B",
+          "text": "To argue that cycling should replace public buses"
+        },
+        {
+          "key": "C",
+          "text": "To criticize park designers for using dark metal"
+        },
+        {
+          "key": "D",
+          "text": "To prove that rural winters are getting colder"
+        }
+      ],
+      "matchingPairs": [],
+      "stepsRubric": [],
+      "answerSpec": "A",
+      "partialRubric": "",
+      "hintMd": "",
+      "explanationMd": "① 语境线索：首段用“树荫长椅 vs 暴晒沥青”的直观触感对比引出“城市热岛效应”科普主题。② 拆解：科普文首段小故事/对比典型作用是生动引入话题。③ 避坑：切勿把引例细节当成全文主旨。",
+      "difficulty": 2,
+      "weight": 10,
+      "estSeconds": 65,
+      "sourceLicense": "CC0-1.0",
+      "audioRefOptional": null
+    },
+    {
+      "questionId": "ENG_V3_Q47",
+      "familyId": "FAM_ENG_N9_4",
+      "subject": "english",
+      "knowledgeNode": "ENG_N9_EXAM_READING_DEPTH",
+      "stepRole": "resource_check",
+      "questionType": "single_choice",
+      "assessmentKind": "application",
+      "allowMaterialReview": true,
+      "materialMd": "### 考场精讲：深度阅读与七选五\n- **阅读定位**：题干关键词回原文定位，正确项几乎必是原句的**同义改写**。\n- **七选五衔接**：紧盯代词指代（this/they/such）、段落主题句与过渡词。\n- **避坑**：警惕原词照搬却偷换主体或以偏概全的干扰项。",
+      "stemMd": "（阅读标题精选）\"Deep-sea vents once seemed too hot and toxic for life. Yet expeditions discovered tubeworms thriving on chemical energy instead of sunlight, expanding where scientists search for life beyond Earth.\" What is the best title?",
+      "options": [
+        {
+          "key": "A",
+          "text": "Life Without Sunlight: Lessons from Deep-Sea Vents"
+        },
+        {
+          "key": "B",
+          "text": "How to Build a Submarine for Polar Exploration"
+        },
+        {
+          "key": "C",
+          "text": "Why Sunlight Is Essential for All Living Things"
+        },
+        {
+          "key": "D",
+          "text": "The Decline of Ocean Fishing in the Last Century"
+        }
+      ],
+      "matchingPairs": [],
+      "stepsRubric": [],
+      "answerSpec": "A",
+      "partialRubric": "",
+      "hintMd": "",
+      "explanationMd": "① 语境线索：全文核心为深海热液口生物不靠阳光靠化学能存活，并启发地外生命探索。② 拆解：A 兼具准确性与高度概括力。③ 避坑：C 项与原文事实正好相反。",
+      "difficulty": 4,
+      "weight": 12,
+      "estSeconds": 75,
+      "sourceLicense": "CC0-1.0",
+      "audioRefOptional": null
+    },
+    {
+      "questionId": "ENG_V3_Q48",
+      "familyId": "FAM_ENG_N9_4",
+      "subject": "english",
+      "knowledgeNode": "ENG_N9_EXAM_READING_DEPTH",
+      "stepRole": "verification",
+      "questionType": "single_choice",
+      "assessmentKind": "retrieval",
+      "allowMaterialReview": false,
+      "materialMd": "### 考场精讲：深度阅读与七选五\n- **阅读定位**：题干关键词回原文定位，正确项几乎必是原句的**同义改写**。\n- **七选五衔接**：紧盯代词指代（this/they/such）、段落主题句与过渡词。\n- **避坑**：警惕原词照搬却偷换主体或以偏概全的干扰项。",
+      "stemMd": "（阅读隐含逻辑）\"Although the museum eliminated entry fees last spring, total donations rose by 28%, suggesting that visitors who feel welcomed without a barrier are often more generous.\" Why does the author cite the 28% rise?",
+      "options": [
+        {
+          "key": "A",
+          "text": "To support the idea that removing barriers can encourage voluntary generosity"
+        },
+        {
+          "key": "B",
+          "text": "To warn that free entry will soon bankrupt local museums"
+        },
+        {
+          "key": "C",
+          "text": "To prove that ticket prices had previously been illegal"
+        },
+        {
+          "key": "D",
+          "text": "To show that fewer people visited the museum in spring"
+        }
+      ],
+      "matchingPairs": [],
+      "stepsRubric": [],
+      "answerSpec": "A",
+      "partialRubric": "",
+      "hintMd": "",
+      "explanationMd": "① 语境线索：后半句 suggesting that... 直接点明数据论点：免费取消门槛反而激发更大慷慨。② 拆解：例证题答案永远紧贴数据前后的观点句（suggesting / showing / proving）。③ 避坑：不要自己脑补“免费会破产”。",
+      "difficulty": 4,
+      "weight": 12,
+      "estSeconds": 80,
+      "sourceLicense": "CC0-1.0",
+      "audioRefOptional": null
+    },
+    {
+      "questionId": "ENG_V3_Q49",
+      "familyId": "FAM_ENG_N9_5",
+      "subject": "english",
+      "knowledgeNode": "ENG_N9_EXAM_READING_DEPTH",
+      "stepRole": "practice",
+      "questionType": "single_choice",
+      "assessmentKind": "application",
+      "allowMaterialReview": true,
+      "materialMd": "### 考场精讲：深度阅读与七选五\n- **阅读定位**：题干关键词回原文定位，正确项几乎必是原句的**同义改写**。\n- **七选五衔接**：紧盯代词指代（this/they/such）、段落主题句与过渡词。\n- **避坑**：警惕原词照搬却偷换主体或以偏概全的干扰项。",
+      "stemMd": "（长难句精析）\"Only when historians cross-checked ship logs against tree-ring data did they realize the 1816 frost was triggered by a volcanic eruption half a world away.\" What helped historians uncover the cause?",
+      "options": [
+        {
+          "key": "A",
+          "text": "Comparing historical records with natural climate evidence"
+        },
+        {
+          "key": "B",
+          "text": "Interviewing surviving sailors from the nineteenth century"
+        },
+        {
+          "key": "C",
+          "text": "Planting new forests around coastal harbors"
+        },
+        {
+          "key": "D",
+          "text": "Ignoring volcanic records from other continents"
+        }
+      ],
+      "matchingPairs": [],
+      "stepsRubric": [],
+      "answerSpec": "A",
+      "partialRubric": "",
+      "hintMd": "",
+      "explanationMd": "① 语境线索：cross-checked ship logs（历史航海日志）against tree-ring data（年轮自然气候证据）。② 拆解：A 为精准同义概括。③ 避坑：注意 cross-check A against B 意为“将 A 与 B 交叉比对”。",
+      "difficulty": 3,
+      "weight": 10,
+      "estSeconds": 70,
+      "sourceLicense": "CC0-1.0",
+      "audioRefOptional": null
+    },
+    {
+      "questionId": "ENG_V3_Q50",
+      "familyId": "FAM_ENG_N9_5",
+      "subject": "english",
+      "knowledgeNode": "ENG_N9_EXAM_READING_DEPTH",
+      "stepRole": "resource_check",
+      "questionType": "single_choice",
+      "assessmentKind": "application",
+      "allowMaterialReview": true,
+      "materialMd": "### 考场精讲：深度阅读与七选五\n- **阅读定位**：题干关键词回原文定位，正确项几乎必是原句的**同义改写**。\n- **七选五衔接**：紧盯代词指代（this/they/such）、段落主题句与过渡词。\n- **避坑**：警惕原词照搬却偷换主体或以偏概全的干扰项。",
+      "stemMd": "（阅读批判推理）\"The study tracked 200 college volunteers for two weeks and found higher mood scores after morning walks; however, the authors note that self-selected participants may already favor outdoor exercise.\" What limitation is pointed out?",
+      "options": [
+        {
+          "key": "A",
+          "text": "Sample bias may have inflated the observed benefit."
+        },
+        {
+          "key": "B",
+          "text": "Two weeks is too long for any human study."
+        },
+        {
+          "key": "C",
+          "text": "Morning walks were proven harmful to college students."
+        },
+        {
+          "key": "D",
+          "text": "The volunteers refused to report their mood scores."
+        }
+      ],
+      "matchingPairs": [],
+      "stepsRubric": [],
+      "answerSpec": "A",
+      "partialRubric": "",
+      "hintMd": "",
+      "explanationMd": "① 语境线索：self-selected participants may already favor outdoor exercise（自愿报名者原本就偏好户外运动）。② 拆解：这就是科研阅读常考的“样本偏差（sample bias）”。③ 避坑：科研类阅读题极其高频考查研究局限（limitation）。",
+      "difficulty": 4,
+      "weight": 12,
+      "estSeconds": 80,
+      "sourceLicense": "CC0-1.0",
+      "audioRefOptional": null
+    },
+    {
+      "questionId": "ENG_V3_Q51",
+      "familyId": "FAM_ENG_N9_5",
+      "subject": "english",
+      "knowledgeNode": "ENG_N9_EXAM_READING_DEPTH",
+      "stepRole": "verification",
+      "questionType": "single_choice",
+      "assessmentKind": "retrieval",
+      "allowMaterialReview": false,
+      "materialMd": "### 考场精讲：深度阅读与七选五\n- **阅读定位**：题干关键词回原文定位，正确项几乎必是原句的**同义改写**。\n- **七选五衔接**：紧盯代词指代（this/they/such）、段落主题句与过渡词。\n- **避坑**：警惕原词照搬却偷换主体或以偏概全的干扰项。",
+      "stemMd": "（阅读压轴推断）\"In an era of algorithmic feeds that reward outrage, slow journalism faces an uphill climb—not because readers reject depth, but because attention is routinely auctioned to the loudest headline.\" What does the author imply about readers?",
+      "options": [
+        {
+          "key": "A",
+          "text": "Readers still value depth when not distracted by clickbait feeds."
+        },
+        {
+          "key": "B",
+          "text": "Readers have permanently lost the ability to read long texts."
+        },
+        {
+          "key": "C",
+          "text": "Journalists should abandon accuracy for louder headlines."
+        },
+        {
+          "key": "D",
+          "text": "Algorithms have solved every problem of modern media."
+        }
+      ],
+      "matchingPairs": [],
+      "stepsRubric": [],
+      "answerSpec": "A",
+      "partialRubric": "",
+      "hintMd": "",
+      "explanationMd": "① 语境线索：not because readers reject depth, but because attention is routinely auctioned...（不是读者排斥深度，而是注意力被哗众取宠的标题瓜分）。② 拆解：隐含意即读者依然看重深度内容。③ 避坑：精准拆解 not because...but because... 的否定范围。",
+      "difficulty": 5,
+      "weight": 14,
+      "estSeconds": 90,
+      "sourceLicense": "CC0-1.0",
+      "audioRefOptional": null
+    },
+    {
+      "questionId": "ENG_V3_Q52",
+      "familyId": "FAM_ENG_N9_6",
+      "subject": "english",
+      "knowledgeNode": "ENG_N9_EXAM_READING_DEPTH",
+      "stepRole": "practice",
+      "questionType": "matching",
+      "assessmentKind": "application",
+      "allowMaterialReview": true,
+      "materialMd": "### 考场精讲：深度阅读与七选五\n- **阅读定位**：题干关键词回原文定位，正确项几乎必是原句的**同义改写**。\n- **七选五衔接**：紧盯代词指代（this/they/such）、段落主题句与过渡词。\n- **避坑**：警惕原词照搬却偷换主体或以偏概全的干扰项。",
+      "stemMd": "将左侧阅读理解题型与右侧最有效的考场解题策略配对。",
+      "options": [],
+      "matchingPairs": [
+        {
+          "left": "细节理解题",
+          "right": "原文定位+同义改写"
+        },
+        {
+          "left": "词义猜测题",
+          "right": "看前后解释或反义对比"
+        },
+        {
+          "left": "态度推断题",
+          "right": "抓形容词与转折后立场"
+        }
+      ],
+      "stepsRubric": [],
+      "answerSpec": "细节理解题=原文定位+同义改写;词义猜测题=看前后解释或反义对比;态度推断题=抓形容词与转折后立场",
+      "partialRubric": "per_pair",
+      "hintMd": "",
+      "explanationMd": "① 语境线索：阅读理解三大高频题型对应解法。② 拆解：细节靠定位改写、词义靠语境解释、态度靠褒贬词与转折后观点。③ 避坑：切忌凭常识脱离原文臆断。",
+      "difficulty": 2,
+      "weight": 10,
+      "estSeconds": 55,
+      "sourceLicense": "CC0-1.0",
+      "audioRefOptional": null
+    },
+    {
+      "questionId": "ENG_V3_Q53",
+      "familyId": "FAM_ENG_N9_6",
+      "subject": "english",
+      "knowledgeNode": "ENG_N9_EXAM_READING_DEPTH",
+      "stepRole": "resource_check",
+      "questionType": "multi_choice",
+      "assessmentKind": "application",
+      "allowMaterialReview": true,
+      "materialMd": "### 考场精讲：深度阅读与七选五\n- **阅读定位**：题干关键词回原文定位，正确项几乎必是原句的**同义改写**。\n- **七选五衔接**：紧盯代词指代（this/they/such）、段落主题句与过渡词。\n- **避坑**：警惕原词照搬却偷换主体或以偏概全的干扰项。",
+      "stemMd": "（多选）在高考阅读理解中，下列哪些属于高频**干扰项陷阱**？",
+      "options": [
+        {
+          "key": "A",
+          "text": "使用原文未出现的绝对化词（all / never / solely）"
+        },
+        {
+          "key": "B",
+          "text": "保留原文关键词却偷换主语或颠倒因果"
+        },
+        {
+          "key": "C",
+          "text": "用不同词句准确同义转述原文核心事实"
+        },
+        {
+          "key": "D",
+          "text": "强行加入原文完全未提及的常识外推"
+        }
+      ],
+      "matchingPairs": [],
+      "stepsRubric": [],
+      "answerSpec": "A|B|D",
+      "partialRubric": "partial_all_no_wrong:0.5",
+      "hintMd": "",
+      "explanationMd": "① 语境线索：识别阅读干扰项三大典型特征。② 拆解：绝对化词（all/never/only）、偷换主体/因果倒置、无中生有均属高危干扰；同义替换恰恰是正确答案最常见特征。③ 避坑：遇到原词照搬却加了 only/never 的选项必回头核原文。",
+      "difficulty": 4,
+      "weight": 12,
+      "estSeconds": 75,
+      "sourceLicense": "CC0-1.0",
+      "audioRefOptional": null
+    },
+    {
+      "questionId": "ENG_V3_Q54",
+      "familyId": "FAM_ENG_N9_6",
+      "subject": "english",
+      "knowledgeNode": "ENG_N9_EXAM_READING_DEPTH",
+      "stepRole": "verification",
+      "questionType": "single_choice",
+      "assessmentKind": "retrieval",
+      "allowMaterialReview": false,
+      "materialMd": "### 考场精讲：深度阅读与七选五\n- **阅读定位**：题干关键词回原文定位，正确项几乎必是原句的**同义改写**。\n- **七选五衔接**：紧盯代词指代（this/they/such）、段落主题句与过渡词。\n- **避坑**：警惕原词照搬却偷换主体或以偏概全的干扰项。",
+      "stemMd": "（七选五压轴）\"Many learners equate sheer hours with real mastery. ______. In fact, controlled studies show that students who spend ten minutes diagnosing errors outperform peers who simply solve twice as many drills.\" Choose the best sentence to fill the blank.",
+      "options": [
+        {
+          "key": "A",
+          "text": "Without deliberate reflection, extra hours merely repeat the same blind spots."
+        },
+        {
+          "key": "B",
+          "text": "Most students prefer buying colorful notebooks before final exams."
+        },
+        {
+          "key": "C",
+          "text": "Therefore, sleep should be reduced to maximize practice volume."
+        },
+        {
+          "key": "D",
+          "text": "By contrast, speed alone defines mastery in every academic field."
+        }
+      ],
+      "matchingPairs": [],
+      "stepsRubric": [],
+      "answerSpec": "A",
+      "partialRubric": "",
+      "hintMd": "",
+      "explanationMd": "① 语境线索：前句讲“错把繁忙当成长的陷阱”，后句用具体数据例子支撑“刻意留出复盘时间反而更快进步”，空格需要衔接“为何单纯堆积时长无效，而反思才是关键”。② 拆解：Without reflection 紧扣后文复盘数据，选 A。③ 避坑：七选五压轴看逻辑闭环与核心概念复现。",
+      "difficulty": 5,
+      "weight": 14,
+      "estSeconds": 90,
+      "sourceLicense": "CC0-1.0",
+      "audioRefOptional": null
+    },
+    {
+      "questionId": "ENG_V3_Q55",
+      "familyId": "FAM_ENG_N10_1",
+      "subject": "english",
+      "knowledgeNode": "ENG_N10_EXAM_WRITING_EXPR",
+      "stepRole": "practice",
+      "questionType": "single_choice",
+      "assessmentKind": "application",
+      "allowMaterialReview": true,
+      "materialMd": "### 考场精讲：应用文与读后续写提分\n- **应用文**：开头直明目的，主体用清晰衔接词，结尾得体礼貌。\n- **读后续写**：用具体动作与神态替代空洞形容词（如 *hands trembling* 替代 *very nervous*）。\n- **避坑**：中式直译常见病句（如 *although...but* 连用、*there have* 误用）务必规避。",
+      "stemMd": "（应用文开头）写一封给外教的邀请信，邀请对方担任校园英语演讲比赛评委，最得体地道的开头表达是（ ）。",
+      "options": [
+        {
+          "key": "A",
+          "text": "I am writing to cordially invite you to serve as a judge for our upcoming English Speech Contest."
+        },
+        {
+          "key": "B",
+          "text": "You must come to be our judge next Friday."
+        },
+        {
+          "key": "C",
+          "text": "I tell you we have a contest and need you."
+        },
+        {
+          "key": "D",
+          "text": "Please judge our speech because we have no one else."
+        }
+      ],
+      "matchingPairs": [],
+      "stepsRubric": [],
+      "answerSpec": "A",
+      "partialRubric": "",
+      "hintMd": "",
+      "explanationMd": "① 语境线索：正式邀请信须礼貌得体，点明写信目的与受邀身份。② 拆解：I am writing to cordially invite you to serve as... 为高考高分模板级地道表达。③ 避坑：切忌用 must 或生硬命令语气。",
+      "difficulty": 1,
+      "weight": 10,
+      "estSeconds": 50,
+      "sourceLicense": "CC0-1.0",
+      "audioRefOptional": null
+    },
+    {
+      "questionId": "ENG_V3_Q56",
+      "familyId": "FAM_ENG_N10_1",
+      "subject": "english",
+      "knowledgeNode": "ENG_N10_EXAM_WRITING_EXPR",
+      "stepRole": "resource_check",
+      "questionType": "single_choice",
+      "assessmentKind": "application",
+      "allowMaterialReview": true,
+      "materialMd": "### 考场精讲：应用文与读后续写提分\n- **应用文**：开头直明目的，主体用清晰衔接词，结尾得体礼貌。\n- **读后续写**：用具体动作与神态替代空洞形容词（如 *hands trembling* 替代 *very nervous*）。\n- **避坑**：中式直译常见病句（如 *although...but* 连用、*there have* 误用）务必规避。",
+      "stemMd": "（应用文建议句式）在建议信中，想委婉建议对方“每天抽 15 分钟大声朗读”，最自然高级的表达是（ ）。",
+      "options": [
+        {
+          "key": "A",
+          "text": "It would be highly beneficial if you could spare fifteen minutes daily to read aloud."
+        },
+        {
+          "key": "B",
+          "text": "You had better read loud every day without excuse."
+        },
+        {
+          "key": "C",
+          "text": "Reading aloud is only thing you can do."
+        },
+        {
+          "key": "D",
+          "text": "I order you to spend fifteen minutes reading."
+        }
+      ],
+      "matchingPairs": [],
+      "stepsRubric": [],
+      "answerSpec": "A",
+      "partialRubric": "",
+      "hintMd": "",
+      "explanationMd": "① 语境线索：建议信讲究委婉礼貌与客观说服力。② 拆解：It would be highly beneficial if you could... 既礼貌又展示虚拟/高级句型。③ 避坑：avoid 命令式语气。",
+      "difficulty": 2,
+      "weight": 10,
+      "estSeconds": 60,
+      "sourceLicense": "CC0-1.0",
+      "audioRefOptional": null
+    },
+    {
+      "questionId": "ENG_V3_Q57",
+      "familyId": "FAM_ENG_N10_1",
+      "subject": "english",
+      "knowledgeNode": "ENG_N10_EXAM_WRITING_EXPR",
+      "stepRole": "verification",
+      "questionType": "single_choice",
+      "assessmentKind": "retrieval",
+      "allowMaterialReview": false,
+      "materialMd": "### 考场精讲：应用文与读后续写提分\n- **应用文**：开头直明目的，主体用清晰衔接词，结尾得体礼貌。\n- **读后续写**：用具体动作与神态替代空洞形容词（如 *hands trembling* 替代 *very nervous*）。\n- **避坑**：中式直译常见病句（如 *although...but* 连用、*there have* 误用）务必规避。",
+      "stemMd": "（应用文结尾）在求助信/咨询信末尾表达“期待早日回复并致谢”，最规范得体的句子是（ ）。",
+      "options": [
+        {
+          "key": "A",
+          "text": "I would deeply appreciate your timely reply at your earliest convenience."
+        },
+        {
+          "key": "B",
+          "text": "Reply me fast, thank you very much."
+        },
+        {
+          "key": "C",
+          "text": "I am waiting your answer right now."
+        },
+        {
+          "key": "D",
+          "text": "Thank you for already helping me before you reply."
+        }
+      ],
+      "matchingPairs": [],
+      "stepsRubric": [],
+      "answerSpec": "A",
+      "partialRubric": "",
+      "hintMd": "",
+      "explanationMd": "① 语境线索：正式书信结尾经典礼貌套语。② 拆解：appreciate your timely reply at your earliest convenience 无语法瑕疵且地道得体。③ 避坑：reply 为不及物动词，不可说 reply me，须说 reply to me；wait 后需加 for。",
+      "difficulty": 3,
+      "weight": 10,
+      "estSeconds": 65,
+      "sourceLicense": "CC0-1.0",
+      "audioRefOptional": null
+    },
+    {
+      "questionId": "ENG_V3_Q58",
+      "familyId": "FAM_ENG_N10_2",
+      "subject": "english",
+      "knowledgeNode": "ENG_N10_EXAM_WRITING_EXPR",
+      "stepRole": "practice",
+      "questionType": "single_choice",
+      "assessmentKind": "application",
+      "allowMaterialReview": true,
+      "materialMd": "### 考场精讲：应用文与读后续写提分\n- **应用文**：开头直明目的，主体用清晰衔接词，结尾得体礼貌。\n- **读后续写**：用具体动作与神态替代空洞形容词（如 *hands trembling* 替代 *very nervous*）。\n- **避坑**：中式直译常见病句（如 *although...but* 连用、*there have* 误用）务必规避。",
+      "stemMd": "（读后续写 · 情绪细节）想把平淡的 \"He was very nervous before going on stage\" 升级为更有画面感的高分描写，最佳选项是（ ）。",
+      "options": [
+        {
+          "key": "A",
+          "text": "With his palms sweating and heart pounding, he took a shaky breath before stepping onto the stage."
+        },
+        {
+          "key": "B",
+          "text": "He was very, very nervous and afraid before the stage."
+        },
+        {
+          "key": "C",
+          "text": "Nervousness was very big in his body."
+        },
+        {
+          "key": "D",
+          "text": "He felt nervous because he had to go on stage."
+        }
+      ],
+      "matchingPairs": [],
+      "stepsRubric": [],
+      "answerSpec": "A",
+      "partialRubric": "",
+      "hintMd": "",
+      "explanationMd": "① 语境线索：读后续写提分法宝“Show, don't tell（用身体动作和生理细节展现情绪）”。② 拆解：with 复合结构 + palms sweating / heart pounding 极富电影画面感。③ 避坑：避免重复堆砌 very nervous。",
+      "difficulty": 1,
+      "weight": 10,
+      "estSeconds": 55,
+      "sourceLicense": "CC0-1.0",
+      "audioRefOptional": null
+    },
+    {
+      "questionId": "ENG_V3_Q59",
+      "familyId": "FAM_ENG_N10_2",
+      "subject": "english",
+      "knowledgeNode": "ENG_N10_EXAM_WRITING_EXPR",
+      "stepRole": "resource_check",
+      "questionType": "single_choice",
+      "assessmentKind": "application",
+      "allowMaterialReview": true,
+      "materialMd": "### 考场精讲：应用文与读后续写提分\n- **应用文**：开头直明目的，主体用清晰衔接词，结尾得体礼貌。\n- **读后续写**：用具体动作与神态替代空洞形容词（如 *hands trembling* 替代 *very nervous*）。\n- **避坑**：中式直译常见病句（如 *although...but* 连用、*there have* 误用）务必规避。",
+      "stemMd": "（读后续写 · 感动升华）描写“听到掌声后，她眼眶湿润，嘴角绽放温暖笑容”，最地道生动的句子是（ ）。",
+      "options": [
+        {
+          "key": "A",
+          "text": "Hearing the applause, tears welled up in her eyes as a warm smile spread across her face."
+        },
+        {
+          "key": "B",
+          "text": "Her eyes had much water and her mouth became big."
+        },
+        {
+          "key": "C",
+          "text": "She cried water and smiled very happily."
+        },
+        {
+          "key": "D",
+          "text": "Tears dropped on her face and she laughed loudly."
+        }
+      ],
+      "matchingPairs": [],
+      "stepsRubric": [],
+      "answerSpec": "A",
+      "partialRubric": "",
+      "hintMd": "",
+      "explanationMd": "① 语境线索：经典无灵主语+情感细节句型。② 拆解：tears welled up in her eyes（泪水盈眶）与 a warm smile spread across her face（暖笑绽放）是读后续写满分高频表达。③ 避坑：avoid 中式直译 had much water。",
+      "difficulty": 2,
+      "weight": 10,
+      "estSeconds": 65,
+      "sourceLicense": "CC0-1.0",
+      "audioRefOptional": null
+    },
+    {
+      "questionId": "ENG_V3_Q60",
+      "familyId": "FAM_ENG_N10_2",
+      "subject": "english",
+      "knowledgeNode": "ENG_N10_EXAM_WRITING_EXPR",
+      "stepRole": "verification",
+      "questionType": "single_choice",
+      "assessmentKind": "retrieval",
+      "allowMaterialReview": false,
+      "materialMd": "### 考场精讲：应用文与读后续写提分\n- **应用文**：开头直明目的，主体用清晰衔接词，结尾得体礼貌。\n- **读后续写**：用具体动作与神态替代空洞形容词（如 *hands trembling* 替代 *very nervous*）。\n- **避坑**：中式直译常见病句（如 *although...but* 连用、*there have* 误用）务必规避。",
+      "stemMd": "（读后续写 · 动作链）用“三连动作链”刻画孩子冲向终点线并紧紧拥抱教练，最流畅紧凑的是（ ）。",
+      "options": [
+        {
+          "key": "A",
+          "text": "She sprinted across the finish line, dropped to her knees in relief, and threw her arms around her coach."
+        },
+        {
+          "key": "B",
+          "text": "She ran, then she kneeled, then she hugged her coach very hard."
+        },
+        {
+          "key": "C",
+          "text": "Running to the line, she was kneeling and hugging her coach at the same time."
+        },
+        {
+          "key": "D",
+          "text": "Across the line she went, and the coach was hugged by her."
+        }
+      ],
+      "matchingPairs": [],
+      "stepsRubric": [],
+      "answerSpec": "A",
+      "partialRubric": "",
+      "hintMd": "",
+      "explanationMd": "① 语境线索：读后续写高分结构“动作 A, 动作 B, and 动作 C”连贯流畅且动词精准。② 拆解：sprinted / dropped to her knees / threw her arms around 极具冲击力。③ 避坑：少用流水账 then...then...。",
+      "difficulty": 3,
+      "weight": 10,
+      "estSeconds": 70,
+      "sourceLicense": "CC0-1.0",
+      "audioRefOptional": null
+    },
+    {
+      "questionId": "ENG_V3_Q61",
+      "familyId": "FAM_ENG_N10_3",
+      "subject": "english",
+      "knowledgeNode": "ENG_N10_EXAM_WRITING_EXPR",
+      "stepRole": "practice",
+      "questionType": "single_choice",
+      "assessmentKind": "application",
+      "allowMaterialReview": true,
+      "materialMd": "### 考场精讲：应用文与读后续写提分\n- **应用文**：开头直明目的，主体用清晰衔接词，结尾得体礼貌。\n- **读后续写**：用具体动作与神态替代空洞形容词（如 *hands trembling* 替代 *very nervous*）。\n- **避坑**：中式直译常见病句（如 *although...but* 连用、*there have* 误用）务必规避。",
+      "stemMd": "（考场病句诊断）下列哪一句**没有**中式英语常见语法错误？",
+      "options": [
+        {
+          "key": "A",
+          "text": "Although the task was demanding, everyone completed it ahead of schedule."
+        },
+        {
+          "key": "B",
+          "text": "Although the task was demanding, but everyone completed it ahead of schedule."
+        },
+        {
+          "key": "C",
+          "text": "There have many students participating in the science fair."
+        },
+        {
+          "key": "D",
+          "text": "Because it rained heavily, so the outdoor match was postponed."
+        }
+      ],
+      "matchingPairs": [],
+      "stepsRubric": [],
+      "answerSpec": "A",
+      "partialRubric": "",
+      "hintMd": "",
+      "explanationMd": "① 语境线索：逐句排查高考作文三大高频红线错误。② 拆解：英文中 although 与 but、because 与 so 不可连用；“有”应用 There are 而非 There have。③ 避坑：考场写完作文务必专门自查这三类病句。",
+      "difficulty": 1,
+      "weight": 10,
+      "estSeconds": 50,
+      "sourceLicense": "CC0-1.0",
+      "audioRefOptional": null
+    },
+    {
+      "questionId": "ENG_V3_Q62",
+      "familyId": "FAM_ENG_N10_3",
+      "subject": "english",
+      "knowledgeNode": "ENG_N10_EXAM_WRITING_EXPR",
+      "stepRole": "resource_check",
+      "questionType": "short_fill",
+      "assessmentKind": "application",
+      "allowMaterialReview": true,
+      "materialMd": "### 考场精讲：应用文与读后续写提分\n- **应用文**：开头直明目的，主体用清晰衔接词，结尾得体礼貌。\n- **读后续写**：用具体动作与神态替代空洞形容词（如 *hands trembling* 替代 *very nervous*）。\n- **避坑**：中式直译常见病句（如 *although...but* 连用、*there have* 误用）务必规避。",
+      "stemMd": "（高分句型改写）用倒装句改写 \"We can achieve lasting progress only in this way\"：Only in this way ______ we achieve lasting progress.",
+      "options": [],
+      "matchingPairs": [],
+      "stepsRubric": [],
+      "answerSpec": "can",
+      "partialRubric": "",
+      "hintMd": "",
+      "explanationMd": "① 语境线索：Only + 状语置于句首，主句必须部分倒装。② 拆解：情态动词 can 提到主语 we 之前。③ 避坑：Only 修饰主语（如 Only he knows）时不需要倒装。",
+      "difficulty": 2,
+      "weight": 10,
+      "estSeconds": 60,
+      "sourceLicense": "CC0-1.0",
+      "audioRefOptional": null
+    },
+    {
+      "questionId": "ENG_V3_Q63",
+      "familyId": "FAM_ENG_N10_3",
+      "subject": "english",
+      "knowledgeNode": "ENG_N10_EXAM_WRITING_EXPR",
+      "stepRole": "verification",
+      "questionType": "short_fill",
+      "assessmentKind": "retrieval",
+      "allowMaterialReview": false,
+      "materialMd": "### 考场精讲：应用文与读后续写提分\n- **应用文**：开头直明目的，主体用清晰衔接词，结尾得体礼貌。\n- **读后续写**：用具体动作与神态替代空洞形容词（如 *hands trembling* 替代 *very nervous*）。\n- **避坑**：中式直译常见病句（如 *although...but* 连用、*there have* 误用）务必规避。",
+      "stemMd": "（高分句型改写）用非限制性定语从句合并两句 \"The workshop lasted three hours. This gave everyone ample time to practice.\"：The workshop lasted three hours, ______ gave everyone ample time to practice.",
+      "options": [],
+      "matchingPairs": [],
+      "stepsRubric": [],
+      "answerSpec": "which",
+      "partialRubric": "",
+      "hintMd": "",
+      "explanationMd": "① 语境线索：逗号后引导非限制性定语从句指代前面整个句子的内容。② 拆解：填 which。③ 避坑：非限制性定语从句绝不能用 that。",
+      "difficulty": 3,
+      "weight": 10,
+      "estSeconds": 65,
+      "sourceLicense": "CC0-1.0",
+      "audioRefOptional": null
+    },
+    {
+      "questionId": "ENG_V3_Q64",
+      "familyId": "FAM_ENG_N10_4",
+      "subject": "english",
+      "knowledgeNode": "ENG_N10_EXAM_WRITING_EXPR",
+      "stepRole": "practice",
+      "questionType": "single_choice",
+      "assessmentKind": "application",
+      "allowMaterialReview": true,
+      "materialMd": "### 考场精讲：应用文与读后续写提分\n- **应用文**：开头直明目的，主体用清晰衔接词，结尾得体礼貌。\n- **读后续写**：用具体动作与神态替代空洞形容词（如 *hands trembling* 替代 *very nervous*）。\n- **避坑**：中式直译常见病句（如 *although...but* 连用、*there have* 误用）务必规避。",
+      "stemMd": "（高分衔接升级）在议论文或倡议书中，想把平淡的 \"Also, we should save water\" 升级为更正式有力的过渡表达，最佳选择是（ ）。",
+      "options": [
+        {
+          "key": "A",
+          "text": "Furthermore, it is essential that we conserve water in our daily routines."
+        },
+        {
+          "key": "B",
+          "text": "And too, water should be saved by us."
+        },
+        {
+          "key": "C",
+          "text": "Beside, we must save water every day."
+        },
+        {
+          "key": "D",
+          "text": "What is more than, saving water is good."
+        }
+      ],
+      "matchingPairs": [],
+      "stepsRubric": [],
+      "answerSpec": "A",
+      "partialRubric": "",
+      "hintMd": "",
+      "explanationMd": "① 语境线索：识别正式书面递进衔接词 Furthermore / Moreover / Additionally。② 拆解：Furthermore + it is essential that 句型正式流畅；注意“此外”是 Besides（带 s），Beside 意为“在旁边”。③ 避坑：切勿漏写 Besides 末尾的 s。",
+      "difficulty": 2,
+      "weight": 10,
+      "estSeconds": 60,
+      "sourceLicense": "CC0-1.0",
+      "audioRefOptional": null
+    },
+    {
+      "questionId": "ENG_V3_Q65",
+      "familyId": "FAM_ENG_N10_4",
+      "subject": "english",
+      "knowledgeNode": "ENG_N10_EXAM_WRITING_EXPR",
+      "stepRole": "resource_check",
+      "questionType": "single_choice",
+      "assessmentKind": "application",
+      "allowMaterialReview": true,
+      "materialMd": "### 考场精讲：应用文与读后续写提分\n- **应用文**：开头直明目的，主体用清晰衔接词，结尾得体礼貌。\n- **读后续写**：用具体动作与神态替代空洞形容词（如 *hands trembling* 替代 *very nervous*）。\n- **避坑**：中式直译常见病句（如 *although...but* 连用、*there have* 误用）务必规避。",
+      "stemMd": "（高级词块替换）在活动报道中，想把 \"The lecture was very interesting and helpful\" 升级为更凝练出彩的考场高分句，最佳选项是（ ）。",
+      "options": [
+        {
+          "key": "A",
+          "text": "The lecture proved both engaging and illuminating, leaving the audience thoroughly inspired."
+        },
+        {
+          "key": "B",
+          "text": "The lecture was very nice and gave us many helps."
+        },
+        {
+          "key": "C",
+          "text": "Everyone thought the lecture is good and interesting."
+        },
+        {
+          "key": "D",
+          "text": "This lecture helped us very much and made us happy."
+        }
+      ],
+      "matchingPairs": [],
+      "stepsRubric": [],
+      "answerSpec": "A",
+      "partialRubric": "",
+      "hintMd": "",
+      "explanationMd": "① 语境线索：用精准形容词 engaging / illuminating 替代万金油 interesting / helpful，配合分词作结果状语。② 拆解：B 项 help 为不可数名词不可用 many helps；C 项时态不一致。③ 避坑：写作提分关键在精准词块+语法零失误。",
+      "difficulty": 4,
+      "weight": 12,
+      "estSeconds": 75,
+      "sourceLicense": "CC0-1.0",
+      "audioRefOptional": null
+    },
+    {
+      "questionId": "ENG_V3_Q66",
+      "familyId": "FAM_ENG_N10_4",
+      "subject": "english",
+      "knowledgeNode": "ENG_N10_EXAM_WRITING_EXPR",
+      "stepRole": "verification",
+      "questionType": "single_choice",
+      "assessmentKind": "retrieval",
+      "allowMaterialReview": false,
+      "materialMd": "### 考场精讲：应用文与读后续写提分\n- **应用文**：开头直明目的，主体用清晰衔接词，结尾得体礼貌。\n- **读后续写**：用具体动作与神态替代空洞形容词（如 *hands trembling* 替代 *very nervous*）。\n- **避坑**：中式直译常见病句（如 *although...but* 连用、*there have* 误用）务必规避。",
+      "stemMd": "（无灵主语高级句）表达“一想到重逢，他就充满希望”，最具地道英语韵味的无灵主语句是（ ）。",
+      "options": [
+        {
+          "key": "A",
+          "text": "The mere thought of their reunion filled him with renewed hope."
+        },
+        {
+          "key": "B",
+          "text": "He thought of reunion and his heart had full hope."
+        },
+        {
+          "key": "C",
+          "text": "Thinking reunion made him very hopeful inside."
+        },
+        {
+          "key": "D",
+          "text": "His hope was very full because he thought reunion."
+        }
+      ],
+      "matchingPairs": [],
+      "stepsRubric": [],
+      "answerSpec": "A",
+      "partialRubric": "",
+      "hintMd": "",
+      "explanationMd": "① 语境线索：以抽象名词 The mere thought of... 作主语配动词 filled him with...。② 拆解：无灵主语是高考读后续写冲击 22+ 分的标志性句式。③ 避坑：think of 不可省略介词 of。",
+      "difficulty": 4,
+      "weight": 12,
+      "estSeconds": 80,
+      "sourceLicense": "CC0-1.0",
+      "audioRefOptional": null
+    },
+    {
+      "questionId": "ENG_V3_Q67",
+      "familyId": "FAM_ENG_N10_5",
+      "subject": "english",
+      "knowledgeNode": "ENG_N10_EXAM_WRITING_EXPR",
+      "stepRole": "practice",
+      "questionType": "single_choice",
+      "assessmentKind": "application",
+      "allowMaterialReview": true,
+      "materialMd": "### 考场精讲：应用文与读后续写提分\n- **应用文**：开头直明目的，主体用清晰衔接词，结尾得体礼貌。\n- **读后续写**：用具体动作与神态替代空洞形容词（如 *hands trembling* 替代 *very nervous*）。\n- **避坑**：中式直译常见病句（如 *although...but* 连用、*there have* 误用）务必规避。",
+      "stemMd": "（通知文体）校园科创节通知需要客观简明告知时间与地点，最符合通知语域的句子是（ ）。",
+      "options": [
+        {
+          "key": "A",
+          "text": "The Science & Innovation Fair is scheduled to take place in the main auditorium from 2:00 p.m. to 5:00 p.m. this Friday."
+        },
+        {
+          "key": "B",
+          "text": "Hey guys, come to our cool fair this Friday afternoon!"
+        },
+        {
+          "key": "C",
+          "text": "I hope you maybe want to visit our science fair at 2 o'clock."
+        },
+        {
+          "key": "D",
+          "text": "There will have a big fair in our school hall on Friday."
+        }
+      ],
+      "matchingPairs": [],
+      "stepsRubric": [],
+      "answerSpec": "A",
+      "partialRubric": "",
+      "hintMd": "",
+      "explanationMd": "① 语境线索：通知（Notice）须正式、简洁、要素完整（活动+时间+地点）。② 拆解：be scheduled to take place... 是标准高分表达；D 项 There will have 为典型病句。③ 避坑：通知勿用口语化 Hey guys。",
+      "difficulty": 3,
+      "weight": 10,
+      "estSeconds": 65,
+      "sourceLicense": "CC0-1.0",
+      "audioRefOptional": null
+    },
+    {
+      "questionId": "ENG_V3_Q68",
+      "familyId": "FAM_ENG_N10_5",
+      "subject": "english",
+      "knowledgeNode": "ENG_N10_EXAM_WRITING_EXPR",
+      "stepRole": "resource_check",
+      "questionType": "single_choice",
+      "assessmentKind": "application",
+      "allowMaterialReview": true,
+      "materialMd": "### 考场精讲：应用文与读后续写提分\n- **应用文**：开头直明目的，主体用清晰衔接词，结尾得体礼貌。\n- **读后续写**：用具体动作与神态替代空洞形容词（如 *hands trembling* 替代 *very nervous*）。\n- **避坑**：中式直译常见病句（如 *although...but* 连用、*there have* 误用）务必规避。",
+      "stemMd": "（读后续写 · 主题升华结尾）在一篇关于“陌生人雪夜互助”的续写结尾，最自然凝练且不空洞的点题升华句是（ ）。",
+      "options": [
+        {
+          "key": "A",
+          "text": "That winter night taught me that even the smallest act of kindness can light the darkest road home."
+        },
+        {
+          "key": "B",
+          "text": "In conclusion, we should all be good people and help each other forever."
+        },
+        {
+          "key": "C",
+          "text": "This story tells us kindness is very important in our society today."
+        },
+        {
+          "key": "D",
+          "text": "So I will never forget that day and I became a better student."
+        }
+      ],
+      "matchingPairs": [],
+      "stepsRubric": [],
+      "answerSpec": "A",
+      "partialRubric": "",
+      "hintMd": "",
+      "explanationMd": "① 语境线索：续写结尾宜回扣故事意象（winter night / darkest road home），以小见大升华主题。② 拆解：A 项具象与哲理交融，高级感拉满。③ 避坑：避免生硬套用议论文腔 In conclusion。",
+      "difficulty": 4,
+      "weight": 12,
+      "estSeconds": 80,
+      "sourceLicense": "CC0-1.0",
+      "audioRefOptional": null
+    },
+    {
+      "questionId": "ENG_V3_Q69",
+      "familyId": "FAM_ENG_N10_5",
+      "subject": "english",
+      "knowledgeNode": "ENG_N10_EXAM_WRITING_EXPR",
+      "stepRole": "verification",
+      "questionType": "short_fill",
+      "assessmentKind": "retrieval",
+      "allowMaterialReview": false,
+      "materialMd": "### 考场精讲：应用文与读后续写提分\n- **应用文**：开头直明目的，主体用清晰衔接词，结尾得体礼貌。\n- **读后续写**：用具体动作与神态替代空洞形容词（如 *hands trembling* 替代 *very nervous*）。\n- **避坑**：中式直译常见病句（如 *although...but* 连用、*there have* 误用）务必规避。",
+      "stemMd": "（高分句型压轴）用“not until 倒装”升级句子 \"She did not realize the value of teamwork until the project succeeded\"：Not until the project succeeded ______ she realize the value of teamwork.",
+      "options": [],
+      "matchingPairs": [],
+      "stepsRubric": [],
+      "answerSpec": "did",
+      "partialRubric": "",
+      "hintMd": "",
+      "explanationMd": "① 语境线索：Not until 引导的时间状语从句置于句首，**主句**必须部分倒装（从句不倒装！）。② 拆解：原句为过去时 realize，借用助动词 did 置于主语 she 之前。③ 避坑：记住口诀“前不倒，后倒装”。",
+      "difficulty": 5,
+      "weight": 14,
+      "estSeconds": 85,
+      "sourceLicense": "CC0-1.0",
+      "audioRefOptional": null
+    },
+    {
+      "questionId": "ENG_V3_Q70",
+      "familyId": "FAM_ENG_N10_6",
+      "subject": "english",
+      "knowledgeNode": "ENG_N10_EXAM_WRITING_EXPR",
+      "stepRole": "practice",
+      "questionType": "matching",
+      "assessmentKind": "application",
+      "allowMaterialReview": true,
+      "materialMd": "### 考场精讲：应用文与读后续写提分\n- **应用文**：开头直明目的，主体用清晰衔接词，结尾得体礼貌。\n- **读后续写**：用具体动作与神态替代空洞形容词（如 *hands trembling* 替代 *very nervous*）。\n- **避坑**：中式直译常见病句（如 *although...but* 连用、*there have* 误用）务必规避。",
+      "stemMd": "将左侧逻辑功能与右侧考场高分书面衔接词配对。",
+      "options": [],
+      "matchingPairs": [
+        {
+          "left": "表递进",
+          "right": "Furthermore"
+        },
+        {
+          "left": "表转折",
+          "right": "Nevertheless"
+        },
+        {
+          "left": "表结果",
+          "right": "Consequently"
+        }
+      ],
+      "stepsRubric": [],
+      "answerSpec": "表递进=Furthermore;表转折=Nevertheless;表结果=Consequently",
+      "partialRubric": "per_pair",
+      "hintMd": "",
+      "explanationMd": "① 语境线索：书面高分衔接副词三剑客。② 拆解：Furthermore（此外）、Nevertheless（然而）、Consequently（因此）。③ 避坑：用高分衔接词替代全篇 and / but / so。",
+      "difficulty": 2,
+      "weight": 10,
+      "estSeconds": 50,
+      "sourceLicense": "CC0-1.0",
+      "audioRefOptional": null
+    },
+    {
+      "questionId": "ENG_V3_Q71",
+      "familyId": "FAM_ENG_N10_6",
+      "subject": "english",
+      "knowledgeNode": "ENG_N10_EXAM_WRITING_EXPR",
+      "stepRole": "resource_check",
+      "questionType": "multi_choice",
+      "assessmentKind": "application",
+      "allowMaterialReview": true,
+      "materialMd": "### 考场精讲：应用文与读后续写提分\n- **应用文**：开头直明目的，主体用清晰衔接词，结尾得体礼貌。\n- **读后续写**：用具体动作与神态替代空洞形容词（如 *hands trembling* 替代 *very nervous*）。\n- **避坑**：中式直译常见病句（如 *although...but* 连用、*there have* 误用）务必规避。",
+      "stemMd": "（多选）下列读后续写句子中，语法正确且极具画面表现力的有（ ）。",
+      "options": [
+        {
+          "key": "A",
+          "text": "A wave of relief washed over him as the alarm fell silent."
+        },
+        {
+          "key": "B",
+          "text": "With tears glistening in her eyes, she whispered a heartfelt thank-you."
+        },
+        {
+          "key": "C",
+          "text": "Exhausted yet proud, the crew watched the dawn break over the horizon."
+        },
+        {
+          "key": "D",
+          "text": "Very delighted made him jumped high on the floor."
+        }
+      ],
+      "matchingPairs": [],
+      "stepsRubric": [],
+      "answerSpec": "A|B|C",
+      "partialRubric": "partial_all_no_wrong:0.5",
+      "hintMd": "",
+      "explanationMd": "① 语境线索：甄别读后续写地道高分句式。② 拆解：A（无灵主语）、B（with 复合结构描神态）、C（形容词短语作状语）均精准优雅；D 项把动词 delighted 误作名词且结构残缺。③ 避坑：高分句式先保语法 100% 准确。",
+      "difficulty": 4,
+      "weight": 12,
+      "estSeconds": 75,
+      "sourceLicense": "CC0-1.0",
+      "audioRefOptional": null
+    },
+    {
+      "questionId": "ENG_V3_Q72",
+      "familyId": "FAM_ENG_N10_6",
+      "subject": "english",
+      "knowledgeNode": "ENG_N10_EXAM_WRITING_EXPR",
+      "stepRole": "verification",
+      "questionType": "short_fill",
+      "assessmentKind": "retrieval",
+      "allowMaterialReview": false,
+      "materialMd": "### 考场精讲：应用文与读后续写提分\n- **应用文**：开头直明目的，主体用清晰衔接词，结尾得体礼貌。\n- **读后续写**：用具体动作与神态替代空洞形容词（如 *hands trembling* 替代 *very nervous*）。\n- **避坑**：中式直译常见病句（如 *although...but* 连用、*there have* 误用）务必规避。",
+      "stemMd": "（写作压轴句型）在倡议书中使用虚拟语气强调“每个人都应当承担起守护校园环境的责任”，请补全情态动词：It is imperative that every student ______ take responsibility for protecting our campus environment.",
+      "options": [],
+      "matchingPairs": [],
+      "stepsRubric": [],
+      "answerSpec": "should",
+      "partialRubric": "",
+      "hintMd": "",
+      "explanationMd": "① 语境线索：建议信/倡议书高频虚拟语气 It is imperative/essential/suggested that sb. (should) do sth.，且此处横线需填单情态词体现虚拟语态。② 拆解：填 should。③ 避坑：在 insist/suggest/advise/essential 后的 that 从句中，谓语固定为 (should)+动词原形。",
+      "difficulty": 5,
+      "weight": 14,
+      "estSeconds": 80,
       "sourceLicense": "CC0-1.0",
       "audioRefOptional": null
     }
