@@ -407,6 +407,10 @@ export function QuestionStepCard({
   const [materialExpanded, setMaterialExpanded] = useState<boolean>(
     () => shouldAutoExpandMaterial,
   );
+  const hasFeedback = Boolean(feedback);
+  const [mobilePane, setMobilePane] = useState<'main' | 'side'>(() =>
+    hasFeedback ? 'side' : 'main',
+  );
 
   useEffect(() => {
     setSingleChoiceVal('');
@@ -419,7 +423,14 @@ export function QuestionStepCard({
     setHintExpanded(false);
     setHintUsedFlag(false);
     setMaterialExpanded(shouldAutoExpandMaterial);
+    setMobilePane('main');
   }, [activeQuestionId, shouldAutoExpandMaterial]);
+
+  useEffect(() => {
+    if (hasFeedback) {
+      setMobilePane('side');
+    }
+  }, [hasFeedback]);
 
   const isLocked = readOnly || busy || Boolean(feedback) || isWaitingForRoomDeadline;
 
@@ -609,6 +620,7 @@ export function QuestionStepCard({
     canReviewMaterialCard && hasMaterialContent && !materialExpanded;
   const hasFeedbackPanel = Boolean(feedback);
   const showRightCompanion = isDualMaterialScaffold || hasFeedbackPanel;
+  const effectiveMobilePane: 'main' | 'side' = showRightCompanion ? mobilePane : 'main';
 
   const showUtilityRow =
     Boolean(question) &&
@@ -905,8 +917,58 @@ export function QuestionStepCard({
                 showRightCompanion
                   ? 'lui-study-workspace--dual'
                   : 'lui-study-workspace--single'
+              } ${
+                effectiveMobilePane === 'side'
+                  ? 'lui-study-workspace--mobile-side'
+                  : 'lui-study-workspace--mobile-main'
               }`}
+              data-mobile-pane={effectiveMobilePane}
             >
+              {showRightCompanion ? (
+                <div className="lui-mobile-pane-bar" role="tablist" aria-label="作答与解析视图切换">
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={effectiveMobilePane === 'main'}
+                    className={`lui-mobile-pane-tab ${
+                      effectiveMobilePane === 'main' ? 'lui-mobile-pane-tab--active' : ''
+                    }`.trim()}
+                    onClick={() => setMobilePane('main')}
+                  >
+                    <span>题目</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={effectiveMobilePane === 'side'}
+                    className={`lui-mobile-pane-tab ${
+                      effectiveMobilePane === 'side' ? 'lui-mobile-pane-tab--active' : ''
+                    }`.trim()}
+                    onClick={() => setMobilePane('side')}
+                  >
+                    <span>
+                      {hasFeedbackPanel && isDualMaterialScaffold
+                        ? '精讲 / 解析'
+                        : hasFeedbackPanel
+                          ? '解析'
+                          : '精讲'}
+                    </span>
+                    {hasFeedbackPanel ? (
+                      <span
+                        className={`lui-mobile-pane-dot ${
+                          feedback?.isSkipped
+                            ? 'lui-mobile-pane-dot--warn'
+                            : feedback?.isCorrect
+                              ? 'lui-mobile-pane-dot--correct'
+                              : 'lui-mobile-pane-dot--incorrect'
+                        }`.trim()}
+                        aria-hidden="true"
+                      />
+                    ) : null}
+                  </button>
+                </div>
+              ) : null}
+
               <div className="lui-study-main">
                 {showUtilityRow ? (
                   <div className="lui-utility-row">
@@ -946,7 +1008,10 @@ export function QuestionStepCard({
                           type="button"
                           className="lui-ref-btn lui-ref-btn--highlight"
                           aria-expanded={false}
-                          onClick={() => setMaterialExpanded(true)}
+                          onClick={() => {
+                            setMaterialExpanded(true);
+                            setMobilePane('side');
+                          }}
                           data-testid="expand-material-btn"
                         >
                           <ScaffoldBookSvg />
@@ -1334,7 +1399,12 @@ export function QuestionStepCard({
                           type="button"
                           className="lui-scaffold-collapse-btn"
                           aria-expanded={true}
-                          onClick={() => setMaterialExpanded(false)}
+                          onClick={() => {
+                            setMaterialExpanded(false);
+                            if (!feedback) {
+                              setMobilePane('main');
+                            }
+                          }}
                           data-testid="collapse-material-btn"
                         >
                           <span>收起</span>

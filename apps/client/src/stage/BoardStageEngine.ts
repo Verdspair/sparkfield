@@ -17,6 +17,7 @@ import {
   type UnitLocation,
   type UnitStar,
 } from '@pkg/contracts';
+import { isCoarsePointerDevice } from '../platform/viewportProfile.js';
 import { PbrMaterialLibrary, buildProceduralStudioEnvMap } from './pbrMaterials.js';
 import {
   OUTLINE_LEVEL_PIXELS,
@@ -76,10 +77,11 @@ import type {
 } from './types.js';
 
 const CAMERA_FOV_DEG = 34;
-const HALF_FOV_TAN = Math.tan(THREE.MathUtils.degToRad(CAMERA_FOV_DEG * 0.5));
-const BOTTOM_OPEN_PITCH_RAD = THREE.MathUtils.degToRad(46);
+const BOTTOM_OPEN_PITCH_DEG = 46;
+const BOTTOM_OPEN_PITCH_RAD = THREE.MathUtils.degToRad(BOTTOM_OPEN_PITCH_DEG);
 const BOTTOM_OPEN_LOOK_Z = 2.35;
-const TOP_COLLAPSED_PITCH_RAD = THREE.MathUtils.degToRad(44);
+const TOP_COLLAPSED_PITCH_DEG = 44;
+const TOP_COLLAPSED_PITCH_RAD = THREE.MathUtils.degToRad(TOP_COLLAPSED_PITCH_DEG);
 const TOP_COLLAPSED_LOOK_Z = 0.85;
 const CAMERA_LAYOUT_TRANSITION_MS = 420;
 const INTRO_DIVE_DURATION_MS = 1100;
@@ -94,23 +96,60 @@ const TACTICIAN_ORB_MAGNET_RADIUS = 0.95;
 const TACTICIAN_DECK_X_LIMIT = 6.95;
 const TACTICIAN_DECK_Z_MIN = -5.75;
 const TACTICIAN_DECK_Z_MAX = 6.95;
+const MOUSE_DRAG_THRESHOLD_PX = 8;
+const TOUCH_DRAG_THRESHOLD_PX = 11;
+const MOUSE_HOLD_DRAG_DELAY_MS = 220;
+const TOUCH_HOLD_DRAG_DELAY_MS = 280;
+const TOUCH_DRAG_VISUAL_LIFT_PX = 44;
+const MOUSE_DRAG_HOVER_Y = 0.32;
+const TOUCH_DRAG_HOVER_Y = 0.54;
+const LOBBY_TAP_MAX_DIST_MOUSE = 6;
+const LOBBY_TAP_MAX_DIST_TOUCH = 11;
+const MOBILE_CINEMA_MAX_PIXEL_RATIO = 1.75;
 
 function computeMatchCameraMetrics(
   layout: ShopCameraLayout,
   aspect: number,
-): { pitchRad: number; lookZ: number; distance: number } {
-  const safeAspect = Math.max(0.6, aspect);
-  if (layout === 'bottom_open') {
-    return {
-      pitchRad: BOTTOM_OPEN_PITCH_RAD,
-      lookZ: BOTTOM_OPEN_LOOK_Z,
-      distance: Math.max(23.6, 8.6 / (HALF_FOV_TAN * safeAspect)),
-    };
+): { pitchRad: number; lookZ: number; distance: number; fovDeg: number } {
+  const safeAspect = THREE.MathUtils.clamp(
+    Number.isFinite(aspect) && aspect > 0 ? aspect : 16 / 9,
+    0.42,
+    3.2,
+  );
+  const isBottomOpen = layout === 'bottom_open';
+  const basePitchDeg = isBottomOpen ? BOTTOM_OPEN_PITCH_DEG : TOP_COLLAPSED_PITCH_DEG;
+  const baseLookZ = isBottomOpen ? BOTTOM_OPEN_LOOK_Z : TOP_COLLAPSED_LOOK_Z;
+  const baseDistance = isBottomOpen ? 23.6 : 22.0;
+
+  let fovDeg = CAMERA_FOV_DEG;
+  let pitchDeg = basePitchDeg;
+  let lookZ = baseLookZ;
+  let distance = baseDistance;
+
+  if (safeAspect < 1.55) {
+    const narrowT = THREE.MathUtils.clamp((1.55 - safeAspect) / (1.55 - 1.0), 0, 1);
+    fovDeg = CAMERA_FOV_DEG + narrowT * 2.4;
+    const halfTan = Math.tan(THREE.MathUtils.degToRad(fovDeg * 0.5));
+    let targetHalfSpan = isBottomOpen ? 10.6 : 10.2;
+    if (safeAspect < 1.0) {
+      const portraitT = THREE.MathUtils.clamp((1.0 - safeAspect) / 0.55, 0, 1);
+      targetHalfSpan -= portraitT * 2.2;
+    }
+    const requiredDistance = targetHalfSpan / (halfTan * safeAspect);
+    distance = Math.max(baseDistance, requiredDistance);
+    lookZ = baseLookZ - narrowT * (isBottomOpen ? 0.28 : 0.22);
+  } else if (safeAspect > 1.95) {
+    const wideT = THREE.MathUtils.clamp((safeAspect - 1.95) / (2.35 - 1.95), 0, 1);
+    pitchDeg = basePitchDeg + wideT * (isBottomOpen ? 2.6 : 2.4);
+    distance = baseDistance + wideT * (isBottomOpen ? 1.85 : 1.45);
+    lookZ = baseLookZ + wideT * (isBottomOpen ? 0.12 : -0.05);
   }
+
   return {
-    pitchRad: TOP_COLLAPSED_PITCH_RAD,
-    lookZ: TOP_COLLAPSED_LOOK_Z,
-    distance: Math.max(22.0, 8.2 / (HALF_FOV_TAN * safeAspect)),
+    pitchRad: THREE.MathUtils.degToRad(pitchDeg),
+    lookZ,
+    distance,
+    fovDeg,
   };
 }
 
@@ -251,8 +290,12 @@ export class BoardStageEngine {
   private inspectedInstanceId: string | null = null;
   private pendingDragUnitId: string | null = null;
   private pendingDragTimer: ReturnType<typeof setTimeout> | null = null;
+  private pendingTouchSwapSourceId: string | null = null;
   private draggingInstanceId: string | null = null;
   private pointerDownClient: { x: number; y: number } | null = null;
+  private activePointerId: number | null = null;
+  private activePointerType = 'mouse';
+  private lastPointerType = 'mouse';
   private lastLobbyPointerX = 0;
   private lobbyPointerDown = false;
   private nudgedFriendlyId: string | null = null;
@@ -271,6 +314,8 @@ export class BoardStageEngine {
   private readonly boundOnPointerDown = (e: PointerEvent) => this.handlePointerDown(e);
   private readonly boundOnPointerMove = (e: PointerEvent) => this.handlePointerMove(e);
   private readonly boundOnPointerUp = (e: PointerEvent) => this.handlePointerUp(e);
+  private readonly boundOnPointerCancel = (e: PointerEvent) => this.handlePointerCancel(e);
+  private readonly boundOnContextMenu = (e: MouseEvent) => this.handleContextMenu(e);
   private readonly boundOnWindowResize = () => this.handleResize();
   private readonly boundOnMotionPreferenceChange = () => {
     if (!this.motionPreference?.matches) return;
@@ -289,6 +334,10 @@ export class BoardStageEngine {
     this.cameraPitchRad = metrics.pitchRad;
     this.cameraBaseLookZ = metrics.lookZ;
     this.cameraDistance = metrics.distance;
+    if (Math.abs(this.camera.fov - metrics.fovDeg) > 0.01) {
+      this.camera.fov = metrics.fovDeg;
+      this.camera.updateProjectionMatrix();
+    }
     const origin = getSeatWorldOrigin(this.activeSeatIndex);
     this.cameraLookTarget.set(origin.x, 0, origin.z + this.cameraBaseLookZ);
     this.syncCameraFromLookTarget();
@@ -321,8 +370,8 @@ export class BoardStageEngine {
     this.scene.background = new THREE.Color(lightPreset.fogColor);
     this.scene.fog = new THREE.FogExp2(lightPreset.fogColor, lightPreset.fogDensity);
 
-    this.camera = new THREE.PerspectiveCamera(CAMERA_FOV_DEG, this.viewportAspect, 0.5, 180);
     const initialMetrics = computeMatchCameraMetrics(this.shopCameraLayout, this.viewportAspect);
+    this.camera = new THREE.PerspectiveCamera(initialMetrics.fovDeg, this.viewportAspect, 0.5, 180);
     this.cameraPitchRad = initialMetrics.pitchRad;
     this.cameraBaseLookZ = initialMetrics.lookZ;
     this.cameraDistance = initialMetrics.distance;
@@ -418,7 +467,11 @@ export class BoardStageEngine {
     const raw = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1;
     const presetCap = QUALITY_MAX_PIXEL_RATIO[this.graphicsSettings.qualityPreset];
     const hwCap = this.qualityTier === 'balanced' ? 1.5 : 2.0;
-    return Math.min(raw, presetCap, hwCap);
+    const mobileCap =
+      this.graphicsSettings.qualityPreset === 'cinema' && isCoarsePointerDevice()
+        ? MOBILE_CINEMA_MAX_PIXEL_RATIO
+        : Number.POSITIVE_INFINITY;
+    return Math.min(raw, presetCap, hwCap, mobileCap);
   }
 
   public applyGraphicsSettings(next: GraphicsSettings): void {
@@ -547,10 +600,15 @@ export class BoardStageEngine {
     );
 
     const eventSurface = this.renderer?.domElement ?? container;
+    if (eventSurface instanceof HTMLElement) {
+      eventSurface.style.touchAction = 'none';
+    }
     eventSurface.addEventListener('pointerdown', this.boundOnPointerDown);
+    eventSurface.addEventListener('contextmenu', this.boundOnContextMenu);
     if (typeof window !== 'undefined') {
       window.addEventListener('pointermove', this.boundOnPointerMove);
       window.addEventListener('pointerup', this.boundOnPointerUp);
+      window.addEventListener('pointercancel', this.boundOnPointerCancel);
       window.addEventListener('resize', this.boundOnWindowResize);
       this.motionPreference?.addEventListener('change', this.boundOnMotionPreferenceChange);
     }
@@ -669,6 +727,11 @@ export class BoardStageEngine {
       this.activeLayoutTween.stop();
       this.tweenGroup.remove(this.activeLayoutTween);
       this.activeLayoutTween = null;
+    }
+
+    if (Math.abs(this.camera.fov - target.fovDeg) > 0.01) {
+      this.camera.fov = target.fovDeg;
+      this.camera.updateProjectionMatrix();
     }
 
     const origin = getSeatWorldOrigin(this.activeSeatIndex);
@@ -896,6 +959,16 @@ export class BoardStageEngine {
     this.camera.updateMatrixWorld();
   }
 
+  private applyAdaptiveLobbyCamera(): void {
+    if (this.viewportAspect >= 1.35) return;
+    const narrowT = THREE.MathUtils.clamp((1.35 - this.viewportAspect) / (1.35 - 0.55), 0, 1);
+    const targetFov = 33 + narrowT * 8;
+    if (Math.abs(this.lobbyStage.camera.fov - targetFov) > 0.01) {
+      this.lobbyStage.camera.fov = targetFov;
+      this.lobbyStage.camera.updateProjectionMatrix();
+    }
+  }
+
   public handleResize(): void {
     const width = Math.max(1, this.container?.clientWidth || 1280);
     const height = Math.max(1, this.container?.clientHeight || 720);
@@ -906,6 +979,7 @@ export class BoardStageEngine {
     this.viewportAspect = aspect;
     this.camera.aspect = aspect;
     const metrics = computeMatchCameraMetrics(this.shopCameraLayout, aspect);
+    this.camera.fov = metrics.fovDeg;
     this.cameraDistance = metrics.distance;
     if (!this.activeLayoutTween) {
       this.cameraPitchRad = metrics.pitchRad;
@@ -917,6 +991,7 @@ export class BoardStageEngine {
     this.syncCameraFromLookTarget();
 
     this.lobbyStage.resize(width, height);
+    this.applyAdaptiveLobbyCamera();
 
     if (this.renderer) {
       this.renderer.setPixelRatio(dpr);
@@ -1973,19 +2048,27 @@ export class BoardStageEngine {
     const rect = surface.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return null;
 
-    const pick = this.pickAtClientPoint(clientX, clientY);
-    if (pick && (pick.kind === 'board_hex' || pick.kind === 'bench_slot') && pick.unitInstanceId) {
-      const st = this.unitStates.get(pick.unitInstanceId);
-      if (st && st.allegiance === 'ally' && (st.seatIndex ?? 0) === 0) {
-        const head = this.projectUnitPointToClient(st.instanceId, 1.38, rect);
-        return {
-          instanceId: st.instanceId,
-          screenX: head?.screenX ?? clientX,
-          screenY: head?.screenY ?? clientY,
-        };
+    const touchActive = this.lastPointerType === 'touch' || isCoarsePointerDevice();
+    const probeY = touchActive ? Math.max(rect.top + 8, clientY - 24) : clientY;
+
+    for (const sampleY of touchActive ? [probeY, clientY] : [clientY]) {
+      const pick = this.pickAtClientPoint(clientX, sampleY);
+      if (pick && (pick.kind === 'board_hex' || pick.kind === 'bench_slot') && pick.unitInstanceId) {
+        const st = this.unitStates.get(pick.unitInstanceId);
+        if (st && st.allegiance === 'ally' && (st.seatIndex ?? 0) === 0) {
+          const head = this.projectUnitPointToClient(st.instanceId, 1.38, rect);
+          return {
+            instanceId: st.instanceId,
+            screenX: head?.screenX ?? clientX,
+            screenY: head?.screenY ?? sampleY,
+          };
+        }
       }
     }
 
+    const maxDx = touchActive ? 46 : 36;
+    const minDy = touchActive ? -68 : -54;
+    const maxDy = touchActive ? 30 : 24;
     let bestId: string | null = null;
     let bestDistSq = Number.POSITIVE_INFINITY;
     for (const [id, st] of this.unitStates.entries()) {
@@ -1993,8 +2076,8 @@ export class BoardStageEngine {
       const torso = this.projectUnitPointToClient(id, 0.72, rect);
       if (!torso) continue;
       const dx = clientX - torso.screenX;
-      const dy = clientY - torso.screenY;
-      if (Math.abs(dx) > 36 || dy < -54 || dy > 24) continue;
+      const dy = probeY - torso.screenY;
+      if (Math.abs(dx) > maxDx || dy < minDy || dy > maxDy) continue;
       const distSq = dx * dx + dy * dy;
       if (distSq < bestDistSq) {
         bestDistSq = distSq;
@@ -2006,7 +2089,7 @@ export class BoardStageEngine {
     return {
       instanceId: bestId,
       screenX: head?.screenX ?? clientX,
-      screenY: head?.screenY ?? clientY,
+      screenY: head?.screenY ?? probeY,
     };
   }
 
@@ -2078,8 +2161,201 @@ export class BoardStageEngine {
     );
   }
 
+  private isTouchPointerEvent(e: PointerEvent): boolean {
+    return e.pointerType === 'touch';
+  }
+
+  private isSecondaryPointer(e: PointerEvent): boolean {
+    return (
+      this.activePointerId !== null &&
+      typeof e.pointerId === 'number' &&
+      e.pointerId !== this.activePointerId
+    );
+  }
+
+  private getDragThresholdPx(isTouch: boolean): number {
+    return isTouch ? TOUCH_DRAG_THRESHOLD_PX : MOUSE_DRAG_THRESHOLD_PX;
+  }
+
+  private resolveDragPickClientPoint(
+    clientX: number,
+    clientY: number,
+    isTouch: boolean,
+  ): { x: number; y: number } {
+    if (!isTouch) {
+      return { x: clientX, y: clientY };
+    }
+    const rawPick = this.pickAtClientPoint(clientX, clientY);
+    if (rawPick?.kind === 'sell_zone') {
+      return { x: clientX, y: clientY };
+    }
+    const surface = this.renderer?.domElement ?? this.container;
+    if (!surface) {
+      return { x: clientX, y: clientY - TOUCH_DRAG_VISUAL_LIFT_PX };
+    }
+    const rect = surface.getBoundingClientRect();
+    if (rect.height <= 0) {
+      return { x: clientX, y: clientY - TOUCH_DRAG_VISUAL_LIFT_PX };
+    }
+    const relY = (clientY - rect.top) / rect.height;
+    const bottomTaper =
+      relY >= 0.84 ? THREE.MathUtils.clamp((0.96 - relY) / 0.12, 0, 1) : 1;
+    const liftPx = TOUCH_DRAG_VISUAL_LIFT_PX * bottomTaper;
+    return {
+      x: clientX,
+      y: Math.max(rect.top + 12, clientY - liftPx),
+    };
+  }
+
+  private pickForPointer(
+    clientX: number,
+    clientY: number,
+    isTouch: boolean,
+  ): StagePickResult | null {
+    const basePick = this.pickAtClientPoint(clientX, clientY);
+    if (!isTouch || !basePick) return basePick;
+    if (basePick.kind === 'loot_orb') return basePick;
+    if ((basePick.kind === 'board_hex' || basePick.kind === 'bench_slot') && basePick.unitInstanceId) {
+      return basePick;
+    }
+
+    const surface = this.renderer?.domElement ?? this.container;
+    if (!surface) return basePick;
+    const rect = surface.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return basePick;
+
+    let bestId: string | null = null;
+    let bestDistSq = Number.POSITIVE_INFINITY;
+    for (const [id, st] of this.unitStates.entries()) {
+      if ((st.seatIndex ?? 0) !== this.activeSeatIndex) continue;
+      const torso = this.projectUnitPointToClient(id, 0.72, rect);
+      if (!torso) continue;
+      const dx = clientX - torso.screenX;
+      const dy = clientY - torso.screenY;
+      if (Math.abs(dx) > 44 || dy < -62 || dy > 26) continue;
+      const distSq = dx * dx + dy * dy;
+      if (distSq < bestDistSq) {
+        bestDistSq = distSq;
+        bestId = id;
+      }
+    }
+
+    if (!bestId) return basePick;
+    const matched = this.unitStates.get(bestId);
+    if (!matched) return basePick;
+    const worldXZ = this.resolvePlacementWorldXZ(matched.location, matched.seatIndex ?? 0);
+    if (matched.location.zone === 'board') {
+      const boardRow =
+        matched.location.coordSpace === 'deploy4x7'
+          ? deployRowToBoardRow(matched.location.row)
+          : matched.location.row;
+      return {
+        kind: 'board_hex',
+        row: boardRow,
+        col: matched.location.col,
+        deployRow: boardRowToDeployRow(boardRow),
+        worldX: worldXZ.x,
+        worldZ: worldXZ.z,
+        unitInstanceId: bestId,
+      };
+    }
+    return {
+      kind: 'bench_slot',
+      slot: matched.location.slot,
+      worldX: worldXZ.x,
+      worldZ: worldXZ.z,
+      unitInstanceId: bestId,
+    };
+  }
+
+  private emitSwapWithUnit(sourceInstanceId: string, targetInstanceId: string): boolean {
+    const targetState = this.unitStates.get(targetInstanceId);
+    if (!targetState || targetState.allegiance !== 'ally' || (targetState.seatIndex ?? 0) !== 0) {
+      return false;
+    }
+    if (targetState.location.zone === 'board') {
+      const boardRow =
+        targetState.location.coordSpace === 'deploy4x7'
+          ? deployRowToBoardRow(targetState.location.row)
+          : targetState.location.row;
+      const deployRow = boardRowToDeployRow(boardRow);
+      if (deployRow === null) return false;
+      this.emitUnifiedMove(
+        sourceInstanceId,
+        { zone: 'board', row: deployRow, col: targetState.location.col },
+        { row: boardRow, col: targetState.location.col },
+      );
+      return true;
+    }
+    this.emitUnifiedMove(
+      sourceInstanceId,
+      { zone: 'bench', slot: targetState.location.slot },
+      null,
+    );
+    return true;
+  }
+
+  private applyUnitRangeHighlight(instanceId: string): void {
+    const st = this.unitStates.get(instanceId);
+    const rig = this.unitRigs.get(instanceId);
+    if (st && rig && st.location.zone === 'board') {
+      const bRow =
+        st.location.coordSpace === 'deploy4x7'
+          ? deployRowToBoardRow(st.location.row)
+          : st.location.row;
+      this.arena.setRangeHighlight({ row: bRow, col: st.location.col }, rig.unitDef.stats.range);
+    } else {
+      this.arena.setRangeHighlight(null, 0);
+    }
+  }
+
+  private handleContextMenu(e: MouseEvent): void {
+    if (
+      this.lastPointerType === 'touch' ||
+      isCoarsePointerDevice() ||
+      this.sceneMode === 'match'
+    ) {
+      e.preventDefault();
+    }
+  }
+
   private handlePointerDown(e: PointerEvent): void {
+    const isTouch = this.isTouchPointerEvent(e);
+    this.lastPointerType = isTouch ? 'touch' : e.pointerType || 'mouse';
+
+    if (e.button === 2 && !isTouch) {
+      if (this.sceneMode !== 'match') return;
+      const pick = this.pickAtClientPoint(e.clientX, e.clientY);
+      const pickedUnitId =
+        pick && (pick.kind === 'board_hex' || pick.kind === 'bench_slot')
+          ? pick.unitInstanceId
+          : null;
+      if (pickedUnitId) {
+        if (this.inspectedInstanceId === pickedUnitId) {
+          this.clearSelectionAndHelpers();
+          this.inspectedInstanceId = null;
+          this.callbacks.onInspectUnit?.(null);
+        } else {
+          this.clearSelectionAndHelpers();
+          this.inspectedInstanceId = pickedUnitId;
+          this.callbacks.onInspectUnit?.(pickedUnitId, { x: e.clientX, y: e.clientY });
+          this.applyUnitRangeHighlight(pickedUnitId);
+        }
+      } else {
+        this.clearSelectionAndHelpers();
+        this.inspectedInstanceId = null;
+        this.callbacks.onInspectUnit?.(null);
+      }
+      return;
+    }
+
     if (e.button !== 0) return;
+    if ((this.draggingInstanceId || this.lobbyPointerDown) && this.isSecondaryPointer(e)) {
+      return;
+    }
+
+    this.activePointerId = typeof e.pointerId === 'number' ? e.pointerId : null;
+    this.activePointerType = isTouch ? 'touch' : 'mouse';
 
     if (this.sceneMode === 'splash') {
       this.lobbyStage.skipSplashIntro();
@@ -2096,7 +2372,7 @@ export class BoardStageEngine {
 
     if (this.sceneMode !== 'match') return;
 
-    const pick = this.pickAtClientPoint(e.clientX, e.clientY);
+    const pick = this.pickForPointer(e.clientX, e.clientY, isTouch);
     if (!pick) return;
 
     this.pointerDownClient = { x: e.clientX, y: e.clientY };
@@ -2115,16 +2391,22 @@ export class BoardStageEngine {
     if (pickedUnitId) {
       const st = this.unitStates.get(pickedUnitId);
       if (st && st.allegiance === 'ally' && this.canControlUnitsNow()) {
+        this.pendingTouchSwapSourceId =
+          isTouch && this.selectedInstanceId && this.selectedInstanceId !== pickedUnitId
+            ? this.selectedInstanceId
+            : null;
         this.pendingDragUnitId = pickedUnitId;
+        const holdDelayMs = isTouch ? TOUCH_HOLD_DRAG_DELAY_MS : MOUSE_HOLD_DRAG_DELAY_MS;
         this.pendingDragTimer = globalThis.setTimeout(() => {
           this.pendingDragTimer = null;
           if (this.pendingDragUnitId === pickedUnitId && !this.draggingInstanceId) {
             this.pendingDragUnitId = null;
+            this.pendingTouchSwapSourceId = null;
             this.inspectedInstanceId = null;
             this.callbacks.onInspectUnit?.(null);
             this.startDraggingUnit(pickedUnitId);
           }
-        }, 220);
+        }, holdDelayMs);
       } else if (this.inspectedInstanceId === pickedUnitId) {
         this.clearSelectionAndHelpers();
         this.inspectedInstanceId = null;
@@ -2193,6 +2475,11 @@ export class BoardStageEngine {
 
   private handlePointerMove(e: PointerEvent): void {
     if (this.loopPaused) return;
+    if (this.isSecondaryPointer(e)) return;
+
+    const isTouch =
+      this.isTouchPointerEvent(e) ||
+      (this.activePointerId !== null && this.activePointerType === 'touch');
 
     if (this.lobbyPointerDown && (this.sceneMode === 'lobby' || this.sceneMode === 'prep')) {
       const dx = e.clientX - this.lastLobbyPointerX;
@@ -2203,26 +2490,31 @@ export class BoardStageEngine {
 
     if (this.sceneMode !== 'match' || !this.container) return;
 
-    const pick = this.pickAtClientPoint(e.clientX, e.clientY);
-    if (!pick) return;
-
-    if (pick.kind === 'board_hex') {
-      this.arena.setHoveredHex({ row: pick.row, col: pick.col });
-    } else {
-      this.arena.setHoveredHex(null);
-    }
-
     if (!this.draggingInstanceId && this.pendingDragUnitId && this.pointerDownClient) {
       const moved = Math.hypot(
         e.clientX - this.pointerDownClient.x,
         e.clientY - this.pointerDownClient.y,
       );
-      if (moved >= 8) {
+      if (moved >= this.getDragThresholdPx(isTouch)) {
         const unitToDrag = this.pendingDragUnitId;
         this.cancelPendingDrag();
         this.inspectedInstanceId = null;
         this.callbacks.onInspectUnit?.(null);
         this.startDraggingUnit(unitToDrag);
+      }
+    }
+
+    const pickClient = this.draggingInstanceId
+      ? this.resolveDragPickClientPoint(e.clientX, e.clientY, isTouch)
+      : { x: e.clientX, y: e.clientY };
+    const pick = this.pickAtClientPoint(pickClient.x, pickClient.y);
+    if (!pick) return;
+
+    if (!isTouch || this.draggingInstanceId) {
+      if (pick.kind === 'board_hex') {
+        this.arena.setHoveredHex({ row: pick.row, col: pick.col });
+      } else {
+        this.arena.setHoveredHex(null);
       }
     }
 
@@ -2232,7 +2524,8 @@ export class BoardStageEngine {
     const dragState = this.unitStates.get(this.draggingInstanceId);
     if (!dragRig || !dragState) return;
 
-    dragRig.posSpring.setTarget(pick.worldX, 0.32, pick.worldZ);
+    const hoverY = isTouch ? TOUCH_DRAG_HOVER_Y : MOUSE_DRAG_HOVER_Y;
+    dragRig.posSpring.setTarget(pick.worldX, hoverY, pick.worldZ);
 
     const nextOverSell = pick.kind === 'sell_zone';
     if (nextOverSell !== this.overSellZone) {
@@ -2268,13 +2561,19 @@ export class BoardStageEngine {
   }
 
   private handlePointerUp(e: PointerEvent): void {
+    if (this.isSecondaryPointer(e)) return;
+
+    const isTouch = this.isTouchPointerEvent(e) || this.activePointerType === 'touch';
+    this.activePointerId = null;
+
     if (this.lobbyPointerDown) {
       this.lobbyPointerDown = false;
       this.lobbyStage.endTacticianDrag();
       const dragDist = this.pointerDownClient
         ? Math.hypot(e.clientX - this.pointerDownClient.x, e.clientY - this.pointerDownClient.y)
         : 999;
-      if (dragDist < 6) {
+      const tapLimit = isTouch ? LOBBY_TAP_MAX_DIST_TOUCH : LOBBY_TAP_MAX_DIST_MOUSE;
+      if (dragDist < tapLimit) {
         const variant = this.lobbyStage.triggerTacticianEmote('tap');
         this.callbacks.onTacticianTap?.(this.currentTacticianId, variant);
       }
@@ -2283,12 +2582,15 @@ export class BoardStageEngine {
 
     if (this.pendingDragUnitId && !this.draggingInstanceId) {
       const clickedId = this.pendingDragUnitId;
+      const swapSourceId = this.pendingTouchSwapSourceId;
       const moveDist = this.pointerDownClient
         ? Math.hypot(e.clientX - this.pointerDownClient.x, e.clientY - this.pointerDownClient.y)
         : 0;
+      const dragThreshold = this.getDragThresholdPx(isTouch);
       this.cancelPendingDrag();
-      if (moveDist >= 8 && this.canControlUnitsNow()) {
-        const dropPick = this.pickAtClientPoint(e.clientX, e.clientY);
+      if (moveDist >= dragThreshold && this.canControlUnitsNow()) {
+        const dropClient = this.resolveDragPickClientPoint(e.clientX, e.clientY, isTouch);
+        const dropPick = this.pickAtClientPoint(dropClient.x, dropClient.y);
         if (dropPick) {
           if (dropPick.kind === 'sell_zone') {
             this.callbacks.onSellUnitRequest?.(clickedId);
@@ -2307,6 +2609,18 @@ export class BoardStageEngine {
         this.callbacks.onInspectUnit?.(null);
         return;
       }
+      if (
+        isTouch &&
+        swapSourceId &&
+        swapSourceId !== clickedId &&
+        this.canControlUnitsNow() &&
+        this.emitSwapWithUnit(swapSourceId, clickedId)
+      ) {
+        this.clearSelectionAndHelpers();
+        this.inspectedInstanceId = null;
+        this.callbacks.onInspectUnit?.(null);
+        return;
+      }
       if (this.inspectedInstanceId === clickedId) {
         this.clearSelectionAndHelpers();
         this.inspectedInstanceId = null;
@@ -2315,17 +2629,10 @@ export class BoardStageEngine {
         this.selectedInstanceId = clickedId;
         this.inspectedInstanceId = clickedId;
         this.callbacks.onInspectUnit?.(clickedId, { x: e.clientX, y: e.clientY });
-        const st = this.unitStates.get(clickedId);
-        const rig = this.unitRigs.get(clickedId);
-        if (st && rig && st.location.zone === 'board') {
-          const bRow =
-            st.location.coordSpace === 'deploy4x7'
-              ? deployRowToBoardRow(st.location.row)
-              : st.location.row;
-          this.arena.setRangeHighlight({ row: bRow, col: st.location.col }, rig.unitDef.stats.range);
-        } else {
-          this.arena.setRangeHighlight(null, 0);
+        if (isTouch && this.canControlUnitsNow()) {
+          this.arena.setDeployHighlightActive(true);
         }
+        this.applyUnitRangeHighlight(clickedId);
       }
       return;
     }
@@ -2333,12 +2640,14 @@ export class BoardStageEngine {
     if (!this.draggingInstanceId) return;
     const instanceId = this.draggingInstanceId;
 
-    const pick = this.pickAtClientPoint(e.clientX, e.clientY);
+    const dropClient = this.resolveDragPickClientPoint(e.clientX, e.clientY, isTouch);
+    const pick = this.pickAtClientPoint(dropClient.x, dropClient.y);
     this.draggingInstanceId = null;
     this.overSellZone = false;
     this.callbacks.onDragStateChange?.(null, false);
     this.setNudgedFriendly(null);
     this.arena.setFriendlySwapArc(null, null);
+    this.arena.setHoveredHex(null);
 
     const st = this.unitStates.get(instanceId);
     const rig = this.unitRigs.get(instanceId);
@@ -2364,6 +2673,12 @@ export class BoardStageEngine {
 
     this.clearSelectionAndHelpers();
     this.inspectedInstanceId = null;
+  }
+
+  private handlePointerCancel(e: PointerEvent): void {
+    if (this.isSecondaryPointer(e)) return;
+    this.activePointerId = null;
+    this.cancelActiveInteraction();
   }
 
   private setNudgedFriendly(friendlyId: string | null): void {
@@ -2395,6 +2710,7 @@ export class BoardStageEngine {
 
   private cancelPendingDrag(): void {
     this.pendingDragUnitId = null;
+    this.pendingTouchSwapSourceId = null;
     if (this.pendingDragTimer !== null) {
       globalThis.clearTimeout(this.pendingDragTimer);
       this.pendingDragTimer = null;
@@ -2423,7 +2739,9 @@ export class BoardStageEngine {
       this.overSellZone = false;
       this.callbacks.onDragStateChange?.(null, false);
     }
+    this.activePointerId = null;
     this.lobbyPointerDown = false;
+    this.arena.setHoveredHex(null);
     this.setItemDropTargetUnit(null);
     this.clearSelectionAndHelpers();
   }
@@ -2484,6 +2802,7 @@ export class BoardStageEngine {
       this.stepMatchTactician(dt);
     } else {
       this.lobbyStage.update(dt);
+      this.applyAdaptiveLobbyCamera();
     }
   }
 
@@ -2643,9 +2962,11 @@ export class BoardStageEngine {
 
     const eventSurface = this.renderer?.domElement ?? this.container;
     eventSurface?.removeEventListener('pointerdown', this.boundOnPointerDown);
+    eventSurface?.removeEventListener('contextmenu', this.boundOnContextMenu);
     if (typeof window !== 'undefined') {
       window.removeEventListener('pointermove', this.boundOnPointerMove);
       window.removeEventListener('pointerup', this.boundOnPointerUp);
+      window.removeEventListener('pointercancel', this.boundOnPointerCancel);
       window.removeEventListener('resize', this.boundOnWindowResize);
       this.motionPreference?.removeEventListener('change', this.boundOnMotionPreferenceChange);
     }

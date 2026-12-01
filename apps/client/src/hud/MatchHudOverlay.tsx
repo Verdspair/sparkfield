@@ -338,6 +338,8 @@ export function MatchHudOverlay(): React.JSX.Element | null {
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [leftTab, setLeftTab] = useState<'traits' | 'items'>('traits');
   const [rightTab, setRightTab] = useState<'score' | 'damage'>('score');
+  const [mobileLeftOpen, setMobileLeftOpen] = useState<boolean>(false);
+  const [mobileRightOpen, setMobileRightOpen] = useState<boolean>(false);
   const [damageMetric, setDamageMetric] = useState<'dealt' | 'taken' | 'heal'>('dealt');
 
   const [peekingBattlefield, setPeekingBattlefield] = useState<boolean>(false);
@@ -1333,9 +1335,31 @@ export function MatchHudOverlay(): React.JSX.Element | null {
         </div>
       ) : null}
 
+      <button
+        type="button"
+        className={`sf-rail-toggle-btn sf-rail-toggle-btn--left ${mobileLeftOpen ? 'sf-rail-toggle-btn--open' : ''}`.trim()}
+        aria-expanded={mobileLeftOpen}
+        aria-label={mobileLeftOpen ? '收起羁绊与装备侧栏' : '展开羁绊与装备侧栏'}
+        onClick={() => {
+          audioBus.emit('onUiFeedback', { kind: 'click' });
+          setMobileLeftOpen((prev) => {
+            const next = !prev;
+            if (next) setMobileRightOpen(false);
+            return next;
+          });
+        }}
+        data-testid="hud-left-rail-toggle"
+      >
+        <span className="sf-rail-toggle-btn__label">羁绊</span>
+        <span className="sf-rail-toggle-btn__badge">
+          {activeTraits.filter((t) => t.activeTier > 0).length}/{self.inventoryItems.length}
+        </span>
+      </button>
+
       <aside
-        className={`ui-metal-frame blc-hud-left ${!isBottomOpen ? 'blc-hud-left--tall' : ''}`.trim()}
+        className={`ui-metal-frame blc-hud-left ${!isBottomOpen ? 'blc-hud-left--tall' : ''} ${mobileLeftOpen ? 'sf-hud-rail--mobile-open' : 'sf-hud-rail--mobile-collapsed'}`.trim()}
         data-testid="hud-left-rail"
+        data-mobile-open={mobileLeftOpen ? 'true' : 'false'}
         onMouseLeave={() => setHoveredBagIndex(null)}
       >
         <div className="sf-rail-tabs" role="tablist" aria-label="战术侧栏">
@@ -1358,6 +1382,17 @@ export function MatchHudOverlay(): React.JSX.Element | null {
             data-testid="hud-left-items-tab"
           >
             装备 ({self.inventoryItems.length})
+          </button>
+          <button
+            type="button"
+            className="sf-rail-close-mobile-btn"
+            aria-label="收起左侧栏"
+            onClick={() => { audioBus.emit('onUiFeedback', { kind: 'click' }); setMobileLeftOpen(false); }}
+            data-testid="hud-left-rail-close"
+          >
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+              <path d="M7.5 2.5L4 6L7.5 9.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
           </button>
         </div>
 
@@ -1949,11 +1984,44 @@ export function MatchHudOverlay(): React.JSX.Element | null {
         ) : null}
       </aside>
 
+      <button
+        type="button"
+        className={`sf-rail-toggle-btn sf-rail-toggle-btn--right ${mobileRightOpen ? 'sf-rail-toggle-btn--open' : ''}`.trim()}
+        aria-expanded={mobileRightOpen}
+        aria-label={mobileRightOpen ? '收起胜点与伤害侧栏' : '展开胜点与伤害侧栏'}
+        onClick={() => {
+          audioBus.emit('onUiFeedback', { kind: 'click' });
+          setMobileRightOpen((prev) => {
+            const next = !prev;
+            if (next) setMobileLeftOpen(false);
+            return next;
+          });
+        }}
+        data-testid="hud-right-rail-toggle"
+      >
+        <span className="sf-rail-toggle-btn__label">战况</span>
+        <span className="sf-rail-toggle-btn__badge">
+          #{Math.max(1, sortedSeats.findIndex((s) => s.seatId === matchSnapshot.seatId) + 1)}
+        </span>
+      </button>
+
       <aside
-        className={`ui-metal-frame blc-hud-right ${!isBottomOpen ? 'blc-hud-right--tall' : ''}`.trim()}
+        className={`ui-metal-frame blc-hud-right ${!isBottomOpen ? 'blc-hud-right--tall' : ''} ${mobileRightOpen ? 'sf-hud-rail--mobile-open' : 'sf-hud-rail--mobile-collapsed'}`.trim()}
         data-testid="hud-right-rail"
+        data-mobile-open={mobileRightOpen ? 'true' : 'false'}
       >
         <div className="sf-rail-tabs" role="tablist" aria-label="排行榜视图">
+          <button
+            type="button"
+            className="sf-rail-close-mobile-btn"
+            aria-label="收起右侧栏"
+            onClick={() => { audioBus.emit('onUiFeedback', { kind: 'click' }); setMobileRightOpen(false); }}
+            data-testid="hud-right-rail-close"
+          >
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+              <path d="M4.5 2.5L8 6L4.5 9.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
           <button
             type="button"
             role="tab"

@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "SparkField \u00b7 \u7075\u5149\u4e4b\u91ce",
+        "title": "SparkField · 灵光之野",
         "width": 1440,
         "height": 900,
         "minWidth": 960,
@@ -48,6 +48,16 @@
     },
     "android": {
       "minSdkVersion": 24
-    }
+    },
+    "linux": {
+      "deb": {
+        "section": "education",
+        "priority": "optional"
+      },
+      "appimage": {
+        "bundleMediaFramework": true
+      }
+    },
+    "longDescription": "SparkField (Beyond the Light Cone) - Hard sci-fi tactical auto-battler integrated with spaced-repetition study across Web, macOS, Windows, Linux, and Android."
   }
 }

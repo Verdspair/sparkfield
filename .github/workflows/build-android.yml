@@ -1,0 +1,88 @@
+name: Build Android Client (APK)
+
+on:
+  workflow_dispatch:
+    inputs:
+      default_server_url:
+        description: 'Default server URL baked into Android APK (e.g. http://192.168.0.252:3001)'
+        required: false
+        default: 'http://192.168.0.252:3001'
+        type: string
+
+jobs:
+  build-android:
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Android SDK & NDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android NDK 27 & build-tools
+        run: |
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager "platforms;android-34" "build-tools;34.0.0" "ndk;27.2.12479018"
+          echo "ANDROID_HOME=$ANDROID_SDK_ROOT" >> $GITHUB_ENV
+          echo "NDK_HOME=$ANDROID_SDK_ROOT/ndk/27.2.12479018" >> $GITHUB_ENV
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.18.0
+
+      - name: Setup Rust stable + Android targets
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi
+
+      - name: Install workspace dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Initialize Tauri 2 Android project & configure LAN cleartext + landscape
+        working-directory: apps/client
+        run: |
+          pnpm exec tauri android init --ci
+          MANIFEST="src-tauri/gen/android/app/src/main/AndroidManifest.xml"
+          python3 -c '
+          from pathlib import Path
+          p = Path("src-tauri/gen/android/app/src/main/AndroidManifest.xml")
+          txt = p.read_text(encoding="utf-8")
+          if "usesCleartextTraffic" not in txt:
+              txt = txt.replace("<application", "<application\n        android:usesCleartextTraffic=\"true\"", 1)
+          if "screenOrientation" not in txt:
+              txt = txt.replace("<activity", "<activity\n            android:screenOrientation=\"sensorLandscape\"", 1)
+          p.write_text(txt, encoding="utf-8")
+          '
+          head -n 35 "$MANIFEST"
+
+      - name: Build Android APK (aarch64 release unsigned + debug installable)
+        working-directory: apps/client
+        env:
+          VITE_DEFAULT_SERVER_URL: ${{ inputs.default_server_url || 'http://192.168.0.252:3001' }}
+        run: |
+          echo "Baking default native server URL: $VITE_DEFAULT_SERVER_URL"
+          pnpm exec tauri android build --apk --target aarch64 --debug --config src-tauri/tauri.android.conf.json
+          mkdir -p ../../workspace/dist-android
+          find src-tauri/gen/android/app/build/outputs/apk -name '*.apk' -exec cp {} ../../workspace/dist-android/ \;
+          ls -lh ../../workspace/dist-android/
+
+      - name: Upload Android APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SparkField-Android-APK
+          path: workspace/dist-android/*.apk
+          if-no-files-found: error

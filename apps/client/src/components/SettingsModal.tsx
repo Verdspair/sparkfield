@@ -24,8 +24,8 @@ import { TacticianPortrait } from './UnitPortrait.js';
 
 const SETTINGS_SCOPED_CSS = `
 .sf-set-shell {
-  width: min(860px, 92vw);
-  height: min(604px, 86vh);
+  width: min(860px, calc(100vw - 24px - var(--sf-safe-left, 0px) - var(--sf-safe-right, 0px)));
+  height: min(604px, calc(100dvh - 24px - var(--sf-safe-top, 0px) - var(--sf-safe-bottom, 0px)));
   border-radius: var(--sf-radius-modal, 10px);
   border: 1px solid rgba(216, 194, 148, 0.24);
   background: linear-gradient(180deg, rgba(16, 25, 44, 0.95) 0%, rgba(11, 18, 33, 0.97) 100%);
@@ -73,10 +73,12 @@ const SETTINGS_SCOPED_CSS = `
   transition: border-color 150ms ease, color 150ms ease, background-color 150ms ease;
 }
 
-.sf-set-close:hover {
-  border-color: rgba(216, 194, 148, 0.42);
-  color: var(--gold-light, #f2e1bc);
-  background: rgba(216, 194, 148, 0.1);
+@media (hover: hover) and (pointer: fine) {
+  .sf-set-close:hover {
+    border-color: rgba(216, 194, 148, 0.42);
+    color: var(--gold-light, #f2e1bc);
+    background: rgba(216, 194, 148, 0.1);
+  }
 }
 
 .sf-set-body {
@@ -115,9 +117,11 @@ const SETTINGS_SCOPED_CSS = `
   transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
 }
 
-.sf-set-nav__item:hover {
-  background: rgba(255, 255, 255, 0.045);
-  color: var(--text-primary, #f2f5fa);
+@media (hover: hover) and (pointer: fine) {
+  .sf-set-nav__item:hover {
+    background: rgba(255, 255, 255, 0.045);
+    color: var(--text-primary, #f2f5fa);
+  }
 }
 
 .sf-set-nav__item--active {
@@ -222,9 +226,11 @@ const SETTINGS_SCOPED_CSS = `
   transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
 }
 
-.sf-set-seg__btn:hover:not(:disabled) {
-  color: var(--text-primary, #f2f5fa);
-  background: rgba(255, 255, 255, 0.04);
+@media (hover: hover) and (pointer: fine) {
+  .sf-set-seg__btn:hover:not(:disabled) {
+    color: var(--text-primary, #f2f5fa);
+    background: rgba(255, 255, 255, 0.04);
+  }
 }
 
 .sf-set-seg__btn:disabled {
@@ -324,8 +330,10 @@ const SETTINGS_SCOPED_CSS = `
   transition: transform 120ms ease;
 }
 
-.sf-set-range::-webkit-slider-thumb:hover {
-  transform: scale(1.1);
+@media (hover: hover) and (pointer: fine) {
+  .sf-set-range::-webkit-slider-thumb:hover {
+    transform: scale(1.1);
+  }
 }
 
 .sf-set-range::-moz-range-thumb {
@@ -361,9 +369,11 @@ const SETTINGS_SCOPED_CSS = `
   transition: border-color 150ms ease, transform 150ms var(--ease-out-quart, ease), background-color 150ms ease;
 }
 
-.sf-set-arena-card:hover {
-  border-color: rgba(216, 194, 148, 0.48);
-  transform: translate3d(0, -1px, 0);
+@media (hover: hover) and (pointer: fine) {
+  .sf-set-arena-card:hover {
+    border-color: rgba(216, 194, 148, 0.48);
+    transform: translate3d(0, -1px, 0);
+  }
 }
 
 .sf-set-arena-card--active {
@@ -431,9 +441,11 @@ const SETTINGS_SCOPED_CSS = `
   transition: border-color 150ms ease, transform 150ms var(--ease-out-quart, ease), background-color 150ms ease;
 }
 
-.sf-set-tactician-card:hover:not(:disabled) {
-  border-color: rgba(216, 194, 148, 0.48);
-  transform: translate3d(0, -1px, 0);
+@media (hover: hover) and (pointer: fine) {
+  .sf-set-tactician-card:hover:not(:disabled) {
+    border-color: rgba(216, 194, 148, 0.48);
+    transform: translate3d(0, -1px, 0);
+  }
 }
 
 .sf-set-tactician-card--active {
@@ -510,11 +522,13 @@ const SETTINGS_SCOPED_CSS = `
   box-shadow: none;
 }
 
-.sf-set-danger-btn:hover:not(:disabled) {
-  border-color: rgba(224, 122, 134, 0.68);
-  background: rgba(184, 72, 88, 0.22);
-  color: #ffe4e8;
-  box-shadow: none;
+@media (hover: hover) and (pointer: fine) {
+  .sf-set-danger-btn:hover:not(:disabled) {
+    border-color: rgba(224, 122, 134, 0.68);
+    background: rgba(184, 72, 88, 0.22);
+    color: #ffe4e8;
+    box-shadow: none;
+  }
 }
 
 .sf-set-seg__btn:focus-visible,
@@ -527,22 +541,174 @@ const SETTINGS_SCOPED_CSS = `
   outline-offset: 2px;
 }
 
-@media (max-width: 980px) {
+.sf-set-panel {
+  -webkit-overflow-scrolling: touch;
+}
+
+.sf-set-nav::-webkit-scrollbar {
+  display: none;
+}
+
+html[data-input-mode="touch"] .sf-set-range {
+  height: 6px;
+  touch-action: none;
+}
+
+html[data-input-mode="touch"] .sf-set-range::-webkit-slider-thumb {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+}
+
+html[data-input-mode="touch"] .sf-set-range::-moz-range-thumb {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+}
+
+html[data-input-mode="touch"] .sf-set-close {
+  width: 40px;
+  height: 40px;
+}
+
+html[data-input-mode="touch"] .sf-set-nav__item {
+  min-height: 40px;
+}
+
+html[data-input-mode="touch"] .sf-set-seg__btn {
+  min-height: 38px;
+}
+
+html[data-input-mode="touch"] .sf-set-switch {
+  width: 48px;
+  height: 28px;
+}
+
+html[data-input-mode="touch"] .sf-set-switch__thumb {
+  width: 20px;
+  height: 20px;
+}
+
+html[data-input-mode="touch"] .sf-set-switch--on .sf-set-switch__thumb {
+  transform: translateX(20px);
+}
+
+@media (pointer: coarse) {
+  .sf-set-range {
+    height: 6px;
+    touch-action: none;
+  }
+
+  .sf-set-range::-webkit-slider-thumb {
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
+  }
+
+  .sf-set-range::-moz-range-thumb {
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
+  }
+}
+
+html[data-viewport-tier="phone"] .sf-set-shell {
+  width: calc(100vw - 16px - var(--sf-safe-left, 0px) - var(--sf-safe-right, 0px));
+  height: calc(100dvh - 16px - var(--sf-safe-top, 0px) - var(--sf-safe-bottom, 0px));
+}
+
+html[data-viewport-tier="phone"] .sf-set-header {
+  height: 44px;
+  padding: 0 14px;
+}
+
+html[data-viewport-tier="phone"] .sf-set-body {
+  grid-template-columns: 1fr;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+html[data-viewport-tier="phone"] .sf-set-nav {
+  flex-direction: row;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
+  padding: 8px 10px;
+  gap: 4px;
+  border-right: 0;
+  border-bottom: 1px solid rgba(216, 194, 148, 0.14);
+}
+
+html[data-viewport-tier="phone"] .sf-set-nav__item {
+  flex: 0 0 auto;
+  width: auto;
+  height: 36px;
+  padding: 0 11px;
+  gap: 6px;
+  font-size: 12.5px;
+  white-space: nowrap;
+  scroll-snap-align: start;
+}
+
+html[data-viewport-tier="phone"] .sf-set-nav__item--active::before {
+  left: 10px;
+  right: 10px;
+  top: auto;
+  bottom: 0;
+  width: auto;
+  height: 2px;
+  border-radius: 2px 2px 0 0;
+}
+
+html[data-viewport-tier="phone"] .sf-set-panel {
+  padding: 12px 14px 16px;
+}
+
+html[data-viewport-tier="phone"] .sf-set-stack {
+  gap: 14px;
+}
+
+html[data-viewport-tier="phone"] .sf-set-row {
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  min-height: 44px;
+  padding: 9px 0;
+}
+
+html[data-viewport-tier="phone"] .sf-set-slider-row {
+  grid-template-columns: 96px minmax(0, 1fr) 40px;
+  gap: 10px;
+  min-height: 46px;
+}
+
+html[data-viewport-tier="phone"] .sf-set-select-row {
+  grid-template-columns: 60px minmax(0, 1fr);
+  gap: 10px;
+}
+
+@media (max-width: 980px), (max-height: 540px) {
   .sf-set-body {
     grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(0, 1fr);
   }
 
   .sf-set-nav {
     flex-direction: row;
     overflow-x: auto;
-    padding: 10px 12px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    scroll-snap-type: x proximity;
+    padding: 8px 12px;
+    gap: 4px;
     border-right: 0;
-    border-bottom: 1px solid rgba(216, 194, 148, 0.12);
+    border-bottom: 1px solid rgba(216, 194, 148, 0.14);
   }
 
   .sf-set-nav__item {
+    flex: 0 0 auto;
     width: auto;
     white-space: nowrap;
+    scroll-snap-align: start;
   }
 
   .sf-set-nav__item--active::before {
@@ -556,8 +722,13 @@ const SETTINGS_SCOPED_CSS = `
   }
 
   .sf-set-panel {
-    padding: 18px;
+    padding: 16px;
   }
+}
+
+html[data-viewport-tier="ultrawide"] .sf-set-shell {
+  width: min(920px, 68vw);
+  height: min(650px, 82dvh);
 }
 `;
 

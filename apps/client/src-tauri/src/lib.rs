@@ -21,8 +21,7 @@ fn host_platform_info() -> HostPlatformInfo {
     }
 }
 
-#[cfg_attr(mobile, tauri::mobile_entry_point)]
-#[cfg(unix)]
+#[cfg(all(unix, not(any(target_os = "android", target_os = "ios"))))]
 fn terminate_residual_client_instances() {
     let self_pid = std::process::id();
     let Ok(exe) = std::env::current_exe() else {
@@ -53,9 +52,10 @@ fn terminate_residual_client_instances() {
     }
 }
 
-#[cfg(not(unix))]
+#[cfg(not(all(unix, not(any(target_os = "android", target_os = "ios")))))]
 fn terminate_residual_client_instances() {}
 
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     terminate_residual_client_instances();
     tauri::Builder::default()

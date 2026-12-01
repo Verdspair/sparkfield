@@ -1,5 +1,6 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useRef } from 'react';
 import { getMatchChoiceKind, MODE_BUDGETS, type ArenaThemeId } from '@pkg/contracts';
+import { useViewportProfile } from '../platform/viewportProfile.js';
 import {
   BoardStageEngine,
   DEFAULT_TACTICIAN_ID,
@@ -49,6 +50,7 @@ export function PersistentStageCanvas({
   const engineRef = useRef<BoardStageEngine | null>(null);
   const onTacticianTapRef = useRef(onTacticianTap);
   onTacticianTapRef.current = onTacticianTap;
+  const viewport = useViewportProfile();
 
   const {
     audioBus,
@@ -165,13 +167,44 @@ export function PersistentStageCanvas({
     engineRef.current?.setShopCameraLayout(resolvedShopCameraLayout);
   }, [resolvedShopCameraLayout]);
 
+  useEffect(() => {
+    engineRef.current?.handleResize();
+  }, [viewport.width, viewport.height, viewport.orientation, viewport.coarsePointer]);
+
+  const handleContextMenu = useCallback(
+    (event: React.MouseEvent<HTMLDivElement>) => {
+      if (
+        viewport.inputMode === 'touch' ||
+        viewport.coarsePointer ||
+        derivedSceneMode === 'match'
+      ) {
+        event.preventDefault();
+      }
+    },
+    [viewport.inputMode, viewport.coarsePointer, derivedSceneMode],
+  );
+
+  const handleNativeDragStart = useCallback((event: React.DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+  }, []);
+
   return (
     <div
       ref={containerRef}
       className="blc-persistent-stage"
       data-testid="persistent-stage-canvas"
       data-scene-mode={derivedSceneMode}
+      data-input-mode={viewport.inputMode}
+      data-viewport-tier={viewport.tier}
       aria-label="SparkField 灵光之野 3D 舞台"
+      onContextMenu={handleContextMenu}
+      onDragStart={handleNativeDragStart}
+      style={{
+        touchAction: 'none',
+        userSelect: 'none',
+        WebkitUserSelect: 'none',
+        WebkitTouchCallout: 'none',
+      }}
     />
   );
 }
